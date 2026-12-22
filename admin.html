@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — SSC MIND MAP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen font-sans text-slate-800">
+
+  <!-- LOGIN SCREEN -->
+  <div id="login-view" class="min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white max-w-md w-full rounded-2xl shadow-xl p-6 space-y-4 border border-slate-200">
+      <div class="text-center">
+        <span class="inline-block bg-teal-700 text-white text-xs font-bold px-3 py-1 rounded-full">OWNER CONTROL</span>
+        <h1 class="text-xl font-extrabold text-slate-900 mt-2">SSC MIND MAP — Admin Panel</h1>
+        <p class="text-xs text-slate-500 mt-1">Login with your Admin Email (suresh978464@gmail.com)</p>
+      </div>
+      <input id="admin-email" type="email" value="suresh978464@gmail.com" class="w-full border rounded-xl p-3 text-sm" placeholder="Admin Email">
+      <input id="admin-pass" type="password" class="w-full border rounded-xl p-3 text-sm" placeholder="Admin Password">
+      <button onclick="adminLogin()" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-bold py-3 rounded-xl text-sm shadow">Login to Admin Dashboard</button>
+      <p id="login-err" class="text-xs text-red-600 font-semibold text-center hidden"></p>
+    </div>
+  </div>
+
+  <!-- ADMIN DASHBOARD -->
+  <div id="dash-view" class="hidden max-w-6xl mx-auto p-4 space-y-6">
+    <header class="bg-gradient-to-r from-[#007a99] to-[#004e66] text-white rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow">
+      <div>
+        <h1 class="font-extrabold text-lg">SSC MIND MAP — Live Admin Control</h1>
+        <p class="text-xs text-cyan-100">Logged in as: <span id="logged-email" class="font-bold"></span></p>
+      </div>
+      <button onclick="adminLogout()" class="bg-white/20 hover:bg-white/30 px-4 py-1.5 rounded-full text-xs font-bold">Logout</button>
+    </header>
+
+    <!-- Nav Tabs -->
+    <div class="flex flex-wrap gap-2">
+      <button onclick="showSection('classes')" class="tab-btn bg-teal-700 text-white px-4 py-2 rounded-xl text-xs font-bold" data-sec="classes">1. Live & Recorded Classes</button>
+      <button onclick="showSection('materials')" class="tab-btn bg-white text-slate-700 border px-4 py-2 rounded-xl text-xs font-bold" data-sec="materials">2. PDFs, Study & CA</button>
+      <button onclick="showSection('mindmaps')" class="tab-btn bg-white text-slate-700 border px-4 py-2 rounded-xl text-xs font-bold" data-sec="mindmaps">3. Mind Maps</button>
+      <button onclick="showSection('tests')" class="tab-btn bg-white text-slate-700 border px-4 py-2 rounded-xl text-xs font-bold" data-sec="tests">4. Mock Tests & MCQs</button>
+      <button onclick="showSection('payments')" class="tab-btn bg-white text-slate-700 border px-4 py-2 rounded-xl text-xs font-bold" data-sec="payments">5. Payments & Students</button>
+      <button onclick="showSection('doubts')" class="tab-btn bg-white text-slate-700 border px-4 py-2 rounded-xl text-xs font-bold" data-sec="doubts">6. Doubts & Alerts</button>
+    </div>
+
+    <!-- 1. CLASSES -->
+    <section id="sec-classes" class="grid md:grid-cols-2 gap-4">
+      <div class="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
+        <h2 class="font-bold text-base">Add New Class (Live / Recorded)</h2>
+        <input id="c-title" type="text" placeholder="Class Title (e.g., Polity Marathon)" class="w-full border rounded-xl p-2.5 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <select id="c-type" class="border rounded-xl p-2.5 text-xs"><option value="live">Live Class</option><option value="recorded">Recorded Lecture</option></select>
+          <select id="c-subject" class="border rounded-xl p-2.5 text-xs">
+            <option>History</option><option>Geography</option><option>Polity</option><option>Economics</option><option>Biology</option><option>Physics</option><option>Chemistry</option><option>Static GK</option><option>Computer</option><option>Mathematics</option><option>Reasoning</option><option>General Awareness</option>
+          </select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="c-teacher" type="text" placeholder="Teacher Name (e.g., Suresh Sir)" class="border rounded-xl p-2.5 text-xs">
+          <input id="c-time" type="text" placeholder="Time / Duration (e.g., LIVE NOW or 45 mins)" class="border rounded-xl p-2.5 text-xs">
+        </div>
+        <input id="c-url" type="url" placeholder="Video Link (YouTube Unlisted / Drive / MP4 URL)" class="w-full border rounded-xl p-2.5 text-xs">
+        <select id="c-free" class="w-full border rounded-xl p-2.5 text-xs"><option value="true">Free (Sabhi ke liye)</option><option value="false">Premium Only</option></select>
+        <button onclick="addClass()" class="w-full bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold">Publish Class to App</button>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border shadow-sm">
+        <h2 class="font-bold text-base mb-3">Published Classes</h2>
+        <div id="list-classes" class="space-y-2 max-h-96 overflow-y-auto text-xs"></div>
+      </div>
+    </section>
+
+    <!-- 2. MATERIALS -->
+    <section id="sec-materials" class="hidden grid md:grid-cols-2 gap-4">
+      <div class="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
+        <h2 class="font-bold text-base">Add Study Material / PDF / Current Affairs / PYQ</h2>
+        <input id="m-title" type="text" placeholder="Title (e.g., History Complete PDF Hindi+Eng)" class="w-full border rounded-xl p-2.5 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <select id="m-cat" class="border rounded-xl p-2.5 text-xs">
+            <option value="study">SSC Study Material</option>
+            <option value="ca">Daily Current Affairs</option>
+            <option value="pdf">PDF Notes</option>
+            <option value="pyq">Previous Year Questions (PYQ)</option>
+          </select>
+          <select id="m-subject" class="border rounded-xl p-2.5 text-xs">
+            <option>All</option><option>History</option><option>Geography</option><option>Polity</option><option>Economics</option><option>Biology</option><option>Physics</option><option>Chemistry</option><option>Static GK</option><option>Computer</option><option>Mathematics</option><option>Reasoning</option><option>General Awareness</option>
+          </select>
+        </div>
+        <select id="m-exam" class="w-full border rounded-xl p-2.5 text-xs">
+          <option>All SSC Exams</option><option>SSC CGL</option><option>SSC CHSL</option><option>SSC GD</option><option>Delhi Police</option><option>SSC MTS</option><option>Railway Exams</option>
+        </select>
+        <input id="m-url" type="url" placeholder="PDF / Google Drive Link (Anyone with link can view)" class="w-full border rounded-xl p-2.5 text-xs">
+        <select id="m-free" class="w-full border rounded-xl p-2.5 text-xs"><option value="true">Free</option><option value="false">Premium Only</option></select>
+        <button onclick="addMaterial()" class="w-full bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold">Publish Material to App</button>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border shadow-sm">
+        <h2 class="font-bold text-base mb-3">Published Materials</h2>
+        <div id="list-materials" class="space-y-2 max-h-96 overflow-y-auto text-xs"></div>
+      </div>
+    </section>
+
+    <!-- 3. MIND MAPS -->
+    <section id="sec-mindmaps" class="hidden grid md:grid-cols-2 gap-4">
+      <div class="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
+        <h2 class="font-bold text-base">Add Mind Map Branch</h2>
+        <select id="mm-subject" class="w-full border rounded-xl p-2.5 text-xs">
+          <option>History</option><option>Geography</option><option>Polity</option><option>Economics</option><option>Biology</option><option>Physics</option><option>Chemistry</option><option>Static GK</option><option>Computer</option><option>Mathematics</option><option>Reasoning</option><option>General Awareness</option>
+        </select>
+        <input id="mm-root" type="text" placeholder="Main Topic (e.g., Indian Freedom Struggle)" class="w-full border rounded-xl p-2.5 text-xs">
+        <input id="mm-branch" type="text" placeholder="Branch Title (e.g., 1857 Revolt)" class="w-full border rounded-xl p-2.5 text-xs">
+        <textarea id="mm-points" rows="4" placeholder="Har line mein 1 point likhein:&#10;Started: 10 May 1857 (Meerut)&#10;Kanpur: Nana Saheb" class="w-full border rounded-xl p-2.5 text-xs"></textarea>
+        <select id="mm-free" class="w-full border rounded-xl p-2.5 text-xs"><option value="true">Free</option><option value="false">Premium Only</option></select>
+        <button onclick="addMindMap()" class="w-full bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold">Publish Mind Map</button>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border shadow-sm">
+        <h2 class="font-bold text-base mb-3">Published Mind Maps</h2>
+        <div id="list-mindmaps" class="space-y-2 max-h-96 overflow-y-auto text-xs"></div>
+      </div>
+    </section>
+
+    <!-- 4. MOCK TESTS -->
+    <section id="sec-tests" class="hidden grid md:grid-cols-2 gap-4">
+      <div class="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
+        <h2 class="font-bold text-base">Create Mock Test / MCQ Quiz</h2>
+        <input id="t-title" type="text" placeholder="Test Title (e.g., SSC CGL Mock Test #15)" class="w-full border rounded-xl p-2.5 text-xs">
+        <div class="grid grid-cols-3 gap-2">
+          <select id="t-tag" class="border rounded-xl p-2 text-xs"><option>Mock Test</option><option>Test Series</option><option>PYQ</option><option>MCQ Practice</option></select>
+          <input id="t-mins" type="number" value="15" placeholder="Mins" class="border rounded-xl p-2 text-xs">
+          <select id="t-free" class="border rounded-xl p-2 text-xs"><option value="true">Free</option><option value="false">Premium</option></select>
+        </div>
+        <div class="bg-slate-50 p-3 rounded-xl border space-y-2">
+          <p class="font-bold text-xs text-teal-800">Add Question to Test (<span id="q-count">0</span> added)</p>
+          <input id="q-en" type="text" placeholder="Question (English)" class="w-full border rounded-lg p-2 text-xs">
+          <input id="q-hi" type="text" placeholder="Question (Hindi - Optional)" class="w-full border rounded-lg p-2 text-xs">
+          <div class="grid grid-cols-2 gap-1.5">
+            <input id="q-o0" type="text" placeholder="Option A" class="border rounded-lg p-1.5 text-xs">
+            <input id="q-o1" type="text" placeholder="Option B" class="border rounded-lg p-1.5 text-xs">
+            <input id="q-o2" type="text" placeholder="Option C" class="border rounded-lg p-1.5 text-xs">
+            <input id="q-o3" type="text" placeholder="Option D" class="border rounded-lg p-1.5 text-xs">
+          </div>
+          <select id="q-ans" class="w-full border rounded-lg p-1.5 text-xs">
+            <option value="0">Correct: Option A</option><option value="1">Correct: Option B</option><option value="2">Correct: Option C</option><option value="3">Correct: Option D</option>
+          </select>
+          <button onclick="pushQuestion()" class="w-full bg-slate-800 text-white py-2 rounded-lg text-xs font-bold">+ Add Question to List</button>
+        </div>
+        <button onclick="publishTest()" class="w-full bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold">Publish Complete Test to App</button>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border shadow-sm">
+        <h2 class="font-bold text-base mb-3">Published Tests</h2>
+        <div id="list-tests" class="space-y-2 max-h-96 overflow-y-auto text-xs"></div>
+      </div>
+    </section>
+
+    <!-- 5. PAYMENTS & STUDENTS -->
+    <section id="sec-payments" class="hidden space-y-4">
+      <div class="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
+        <h2 class="font-bold text-base">Payment Settings (Razorpay / UPI)</h2>
+        <div class="grid md:grid-cols-3 gap-2">
+          <input id="cfg-price" type="text" placeholder="Price Text (e.g., ₹499/month)" class="border rounded-xl p-2.5 text-xs">
+          <input id="cfg-upi" type="text" placeholder="Your UPI ID (e.g., suresh@ybl)" class="border rounded-xl p-2.5 text-xs">
+          <input id="cfg-rzp" type="url" placeholder="Razorpay Payment Link (Optional)" class="border rounded-xl p-2.5 text-xs">
+        </div>
+        <button onclick="saveConfig()" class="bg-orange-500 text-white px-5 py-2 rounded-xl text-xs font-bold">Save Payment Settings</button>
+      </div>
+
+      <div class="grid md:grid-cols-2 gap-4">
+        <div class="bg-white p-5 rounded-2xl border shadow-sm">
+          <h2 class="font-bold text-base mb-3">Payment Approvals (UTR Requests)</h2>
+          <div id="list-payments" class="space-y-2 max-h-80 overflow-y-auto text-xs"></div>
+        </div>
+        <div class="bg-white p-5 rounded-2xl border shadow-sm">
+          <h2 class="font-bold text-base mb-3">Registered Students (1-Click Premium ON/OFF)</h2>
+          <div id="list-users" class="space-y-2 max-h-80 overflow-y-auto text-xs"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. DOUBTS & ALERTS -->
+    <section id="sec-doubts" class="hidden grid md:grid-cols-2 gap-4">
+      <div class="bg-white p-5 rounded-2xl border shadow-sm space-y-3">
+        <h2 class="font-bold text-base">Send Announcement / Notification</h2>
+        <input id="a-title" type="text" placeholder="Tag (e.g., LIVE NOW / NEW PDF / EXAM ALERT)" class="w-full border rounded-xl p-2.5 text-xs">
+        <input id="a-msg" type="text" placeholder="Message for all students..." class="w-full border rounded-xl p-2.5 text-xs">
+        <button onclick="addAnnouncement()" class="w-full bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold">Send Notification</button>
+        <div id="list-announcements" class="space-y-2 pt-2 text-xs"></div>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border shadow-sm">
+        <h2 class="font-bold text-base mb-3">Student Doubts (Reply Here)</h2>
+        <div id="list-doubts" class="space-y-2 max-h-96 overflow-y-auto text-xs"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const ADMIN_EMAIL = "suresh978464@gmail.com";
+    const firebaseConfig = {
+      apiKey: "AIzaSyByY30iyKLqAN8c--fLkxRp-DKQWUuixNA",
+      authDomain: "ssc-mind-map.firebaseapp.com",
+      projectId: "ssc-mind-map",
+      storageBucket: "ssc-mind-map.firebasestorage.app",
+      messagingSenderId: "1059569176818",
+      appId: "1:1059569176818:web:71cbe6b4cab4c87cc2806b"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+    let tempQuestions = [];
+
+    auth.onAuthStateChanged(user => {
+      if (user && user.email === ADMIN_EMAIL) {
+        document.getElementById('login-view').classList.add('hidden');
+        document.getElementById('dash-view').classList.remove('hidden');
+        document.getElementById('logged-email').innerText = user.email;
+        startListeners();
+      } else {
+        if (user) auth.signOut();
+        document.getElementById('login-view').classList.remove('hidden');
+        document.getElementById('dash-view').classList.add('hidden');
+      }
+    });
+
+    function adminLogin() {
+      const email = document.getElementById('admin-email').value.trim();
+      const pass = document.getElementById('admin-pass').value;
+      const err = document.getElementById('login-err');
+      err.classList.add('hidden');
+      if (email !== ADMIN_EMAIL) {
+        err.innerText = "Sirf " + ADMIN_EMAIL + " se hi Admin login allowed hai!";
+        err.classList.remove('hidden');
+        return;
+      }
+      auth.signInWithEmailAndPassword(email, pass).catch(e => {
+        err.innerText = e.message;
+        err.classList.remove('hidden');
+      });
+    }
+
+    function adminLogout() { auth.signOut(); }
+
+    function showSection(sec) {
+      ['classes','materials','mindmaps','tests','payments','doubts'].forEach(s => {
+        document.getElementById('sec-' + s).classList.add('hidden');
+      });
+      document.getElementById('sec-' + sec).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.className = b.dataset.sec === sec
+          ? "tab-btn bg-teal-700 text-white px-4 py-2 rounded-xl text-xs font-bold"
+          : "tab-btn bg-white text-slate-700 border px-4 py-2 rounded-xl text-xs font-bold";
+      });
+    }
+
+    async function addClass() {
+      const title = document.getElementById('c-title').value.trim();
+      if (!title) return alert("Title likhein!");
+      await db.collection('classes').add({
+        title,
+        type: document.getElementById('c-type').value,
+        subject: document.getElementById('c-subject').value,
+        teacher: document.getElementById('c-teacher').value.trim() || "Suresh Sir",
+        time: document.getElementById('c-time').value.trim() || "NEW",
+        url: document.getElementById('c-url').value.trim(),
+        free: document.getElementById('c-free').value === 'true',
+        createdAt: Date.now()
+      });
+      document.getElementById('c-title').value = '';
+      document.getElementById('c-url').value = '';
+    }
+
+    async function addMaterial() {
+      const title = document.getElementById('m-title').value.trim();
+      if (!title) return alert("Title likhein!");
+      await db.collection('materials').add({
+        title,
+        category: document.getElementById('m-cat').value,
+        subject: document.getElementById('m-subject').value,
+        exam: document.getElementById('m-exam').value,
+        url: document.getElementById('m-url').value.trim(),
+        free: document.getElementById('m-free').value === 'true',
+        createdAt: Date.now()
+      });
+      document.getElementById('m-title').value = '';
+      document.getElementById('m-url').value = '';
+    }
+
+    async function addMindMap() {
+      const root = document.getElementById('mm-root').value.trim();
+      const branch = document.getElementById('mm-branch').value.trim();
+      const points = document.getElementById('mm-points').value.split('\n').map(x => x.trim()).filter(Boolean);
+      if (!root || !branch || !points.length) return alert("Saare fields bharein!");
+      await db.collection('mindmaps').add({
+        subject: document.getElementById('mm-subject').value,
+        root, branch, points,
+        free: document.getElementById('mm-free').value === 'true',
+        createdAt: Date.now()
+      });
+      document.getElementById('mm-branch').value = '';
+      document.getElementById('mm-points').value = '';
+    }
+
+    function pushQuestion() {
+      const q_en = document.getElementById('q-en').value.trim();
+      const q_hi = document.getElementById('q-hi').value.trim() || q_en;
+      const opts = [0,1,2,3].map(i => document.getElementById('q-o'+i).value.trim());
+      if (!q_en || opts.some(o => !o)) return alert("Question aur 4 options bharein!");
+      tempQuestions.push({
+        q_en, q_hi, opts_en: opts, opts_hi: opts,
+        ans: parseInt(document.getElementById('q-ans').value)
+      });
+      document.getElementById('q-count').innerText = tempQuestions.length;
+      ['q-en','q-hi','q-o0','q-o1','q-o2','q-o3'].forEach(id => document.getElementById(id).value = '');
+    }
+
+    async function publishTest() {
+      const title = document.getElementById('t-title').value.trim();
+      if (!title || !tempQuestions.length) return alert("Test title aur kam se kam 1 question add karein!");
+      await db.collection('tests').add({
+        title,
+        tag: document.getElementById('t-tag').value,
+        mins: parseInt(document.getElementById('t-mins').value) || 15,
+        free: document.getElementById('t-free').value === 'true',
+        questions: tempQuestions,
+        createdAt: Date.now()
+      });
+      tempQuestions = [];
+      document.getElementById('q-count').innerText = '0';
+      document.getElementById('t-title').value = '';
+      alert("Test Publish Ho Gaya!");
+    }
+
+    async function saveConfig() {
+      await db.collection('app_config').doc('main').set({
+        priceText: document.getElementById('cfg-price').value.trim() || "₹499/month",
+        upiId: document.getElementById('cfg-upi').value.trim(),
+        razorpayLink: document.getElementById('cfg-rzp').value.trim()
+      }, { merge: true });
+      alert("Payment Settings Saved!");
+    }
+
+    async function addAnnouncement() {
+      const tag = document.getElementById('a-title').value.trim() || "UPDATE";
+      const msg = document.getElementById('a-msg').value.trim();
+      if (!msg) return;
+      await db.collection('announcements').add({ tag, msg, createdAt: Date.now() });
+      document.getElementById('a-msg').value = '';
+    }
+
+    async function delDoc(col, id) {
+      if (confirm("Delete karein?")) await db.collection(col).doc(id).delete();
+    }
+
+    async function approvePayment(payId, userId) {
+      await db.collection('payment_requests').doc(payId).update({ status: 'approved' });
+      await db.collection('users').doc(userId).update({ isPremium: true });
+      alert("Student Premium Activated!");
+    }
+
+    async function toggleUserPremium(uid, current) {
+      await db.collection('users').doc(uid).update({ isPremium: !current });
+    }
+
+    async function replyDoubt(id) {
+      const reply = prompt("Faculty Reply likhein:");
+      if (!reply) return;
+      await db.collection('doubts').doc(id).update({ reply, status: 'resolved' });
+    }
+
+    function startListeners() {
+      db.collection('app_config').doc('main').get().then(doc => {
+        if (doc.exists) {
+          const d = doc.data();
+          document.getElementById('cfg-price').value = d.priceText || '';
+          document.getElementById('cfg-upi').value = d.upiId || '';
+          document.getElementById('cfg-rzp').value = d.razorpayLink || '';
+        }
+      });
+
+      db.collection('classes').orderBy('createdAt','desc').onSnapshot(snap => {
+        document.getElementById('list-classes').innerHTML = snap.docs.map(doc => {
+          const d = doc.data();
+          return `<div class="p-2.5 border rounded-xl flex justify-between items-center">
+            <div><b>${d.title}</b><br><span class="text-slate-500">${d.subject} • ${d.type} • ${d.free?'Free':'Premium'}</span></div>
+            <button onclick="delDoc('classes','${doc.id}')" class="text-red-600 font-bold">Delete</button>
+          </div>`;
+        }).join('') || '<p class="text-slate-400">Abhi koi class nahi hai.</p>';
+      });
+
+      db.collection('materials').orderBy('createdAt','desc').onSnapshot(snap => {
+        document.getElementById('list-materials').innerHTML = snap.docs.map(doc => {
+          const d = doc.data();
+          return `<div class="p-2.5 border rounded-xl flex justify-between items-center">
+            <div><b>${d.title}</b><br><span class="text-slate-500">${d.category} • ${d.subject} • ${d.free?'Free':'Premium'}</span></div>
+            <button onclick="delDoc('materials','${doc.id}')" class="text-red-600 font-bold">Delete</button>
+          </div>`;
+        }).join('') || '<p class="text-slate-400">Abhi koi material nahi hai.</p>';
+      });
+
+      db.collection('mindmaps').orderBy('createdAt','desc').onSnapshot(snap => {
+        document.getElementById('list-mindmaps').innerHTML = snap.docs.map(doc => {
+          const d = doc.data();
+          return `<div class="p-2.5 border rounded-xl flex justify-between items-center">
+            <div><b>${d.subject}: ${d.branch}</b><br><span class="text-slate-500">${d.root} (${d.points.length} points)</span></div>
+            <button onclick="delDoc('mindmaps','${doc.id}')" class="text-red-600 font-bold">Delete</button>
+          </div>`;
+        }).join('') || '<p class="text-slate-400">Abhi koi mind map nahi hai.</p>';
+      });
+
+      db.collection('tests').orderBy('createdAt','desc').onSnapshot(snap => {
+        document.getElementById('list-tests').innerHTML = snap.docs.map(doc => {
+          const d = doc.data();
+          return `<div class="p-2.5 border rounded-xl flex justify-between items-center">
+            <div><b>${d.title}</b><br><span class="text-slate-500">${(d.questions||[]).length} Qs • ${d.mins}m • ${d.free?'Free':'Premium'}</span></div>
+            <button onclick="delDoc('tests','${doc.id}')" class="text-red-600 font-bold">Delete</button>
+          </div>`;
+        }).join('') || '<p class="text-slate-400">Abhi koi test nahi hai.</p>';
+      });
+
+      db.collection('payment_requests').orderBy('createdAt','desc').onSnapshot(snap => {
+        document.getElementById('list-payments').innerHTML = snap.docs.map(doc => {
+          const d = doc.data();
+          return `<div class="p-2.5 border rounded-xl flex justify-between items-center">
+            <div><b>${d.userName || d.email}</b><br><span class="text-slate-500">UTR: ${d.utr} • Status: ${d.status}</span></div>
+            ${d.status === 'pending'
+              ? `<button onclick="approvePayment('${doc.id}','${d.userId}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold">Approve</button>`
+              : `<span class="text-emerald-700 font-bold">Approved</span>`}
+          </div>`;
+        }).join('') || '<p class="text-slate-400">Koi pending payment request nahi.</p>';
+      });
+
+      db.collection('users').onSnapshot(snap => {
+        document.getElementById('list-users').innerHTML = snap.docs.map(doc => {
+          const d = doc.data();
+          return `<div class="p-2.5 border rounded-xl flex justify-between items-center">
+            <div><b>${d.name || 'Student'}</b> (${d.email || ''})<br><span class="text-slate-500">Exam: ${d.targetExam || 'SSC'} • ${d.isPremium ? 'PREMIUM' : 'FREE'}</span></div>
+            <button onclick="toggleUserPremium('${doc.id}', ${!!d.isPremium})" class="${d.isPremium ? 'bg-orange-500' : 'bg-teal-700'} text-white px-2.5 py-1 rounded-lg font-bold">${d.isPremium ? 'Make Free' : 'Give Premium'}</button>
+          </div>`;
+        }).join('') || '<p class="text-slate-400">Abhi koi student register nahi hua.</p>';
+      });
+
+      db.collection('announcements').orderBy('createdAt','desc').onSnapshot(snap => {
+        document.getElementById('list-announcements').innerHTML = snap.docs.map(doc => {
+          const d = doc.data();
+          return `<div class="p-2 border rounded-lg flex justify-between"><span><b>${d.tag}:</b> ${d.msg}</span><button onclick="delDoc('announcements','${doc.id}')" class="text-red-600 font-bold">X</button></div>`;
+        }).join('');
+      });
+
+      db.collection('doubts').orderBy('createdAt','desc').onSnapshot(snap => {
+        document.getElementById('list-doubts').innerHTML = snap.docs.map(doc => {
+          const d = doc.data();
+          return `<div class="p-2.5 border rounded-xl space-y-1">
+            <div class="flex justify-between"><b>${d.userName || 'Student'} (${d.subject})</b><span class="text-[10px] font-bold">${d.status}</span></div>
+            <p>${d.question}</p>
+            ${d.reply ? `<p class="text-emerald-700"><b>Reply:</b> ${d.reply}</p>` : `<button onclick="replyDoubt('${doc.id}')" class="bg-violet-600 text-white px-2.5 py-1 rounded-lg font-bold">Reply</button>`}
+          </div>`;
+        }).join('') || '<p class="text-slate-400">Abhi koi doubt nahi hai.</p>';
+      });
+    }
+  </script>
+</body>
+</html>
