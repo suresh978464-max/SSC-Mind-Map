@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SSC MIND MAP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .header-gradient { background: linear-gradient(135deg, #007a99 0%, #004e66 100%); }
+    .continue-gradient { background: linear-gradient(135deg, #dcebfa 0%, #edf5fc 100%); }
+    .premium-banner-gradient { background: linear-gradient(135deg, #0b5e73 0%, #053344 100%); }
+    .mindmap-line { border-left: 2px dashed #0ea5e9; }
+  </style>
+</head>
+<body class="w-full h-screen bg-[#f8fafc] overflow-hidden flex flex-col">
+
+  <div class="relative w-full h-full bg-[#f8fafc] overflow-hidden flex flex-col">
+
+    <header class="header-gradient text-white px-4 pt-3 pb-3 shrink-0 shadow-md z-20">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('home')">
+          <div class="w-9 h-9 rounded-xl bg-white/10 flex items-center justify-center p-1 border border-white/20">
+            <svg viewBox="0 0 24 24" class="w-7 h-7" fill="none" stroke-width="1.8">
+              <path d="M12 4.5C9.5 4.5 7.5 6 7 8c-1.8.4-3 2-3 3.8 0 1.3.7 2.5 1.8 3.2-.3 1.5.5 3.1 2 3.8.8.4 1.8.5 2.7.2.5.6 1 .9 1.5 1V4.5z" stroke="#38bdf8" stroke-linecap="round"/>
+              <path d="M12 4.5c2.5 0 4.5 1.5 5 3.5 1.8.4 3 2 3 3.8 0 1.3-.7 2.5-1.8 3.2.3 1.5-.5 3.1-2 3.8-.8.4-1.8.5-2.7.2-.5.6-1 .9-1.5 1V4.5z" stroke="#fb923c" stroke-linecap="round"/>
+              <circle cx="9" cy="10" r="1" fill="#38bdf8"/><circle cx="15" cy="10" r="1" fill="#fb923c"/>
+              <circle cx="8.5" cy="14" r="1" fill="#38bdf8"/><circle cx="15.5" cy="14" r="1" fill="#fb923c"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="font-extrabold text-lg tracking-tight leading-none">SSC MIND MAP</h1>
+            <p class="text-[10px] text-cyan-100 opacity-90 mt-0.5" data-i18n="tagline">Smart Coaching Platform</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button onclick="toggleLanguage()" class="bg-white text-slate-800 text-xs font-bold px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
+            <span id="lang-hi" class="text-slate-400">HI</span>
+            <span class="text-slate-300">|</span>
+            <span id="lang-en" class="text-teal-700 font-extrabold">EN</span>
+          </button>
+
+          <button onclick="openModal('notificationsModal')" class="relative p-1.5 rounded-full">
+            <i data-lucide="bell" class="w-5 h-5"></i>
+            <span class="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border border-teal-900"></span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar pb-24">
+
+      <section id="tab-home" class="p-4 space-y-5">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div onclick="openModal('authModal')" class="w-11 h-11 rounded-full bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 font-bold text-base shadow-sm" id="user-avatar">SC</div>
+            <div>
+              <h2 class="font-bold text-slate-900 text-[15px]" id="greeting-name">Hello, Suresh Choudhary!</h2>
+              <p class="text-[11px] text-slate-500" data-i18n="readyMsg">Ready to crack your SSC exam today?</p>
+            </div>
+          </div>
+          <span onclick="openModal('paymentModal')" class="bg-orange-500 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
+            <i data-lucide="crown" class="w-3 h-3"></i>
+            <span id="plan-badge">Premium Active</span>
+          </span>
+        </div>
+
+        <div class="continue-gradient rounded-2xl p-3.5 border border-blue-200/70 shadow-sm">
+          <p class="font-bold text-slate-800 text-sm" data-i18n="continueLearning">Continue Learning</p>
+          <p class="text-xs text-slate-600 mt-0.5" data-i18n="continueSub">History — Mind Maps • 72% Complete</p>
+          <div class="flex items-center justify-between gap-3 mt-3">
+            <div class="flex-1 flex items-center gap-2">
+              <div class="w-full h-2 bg-white rounded-full overflow-hidden">
+                <div class="h-full bg-teal-600 rounded-full" style="width: 72%"></div>
+              </div>
+              <span class="text-xs font-bold text-teal-700">72%</span>
+            </div>
+            <button onclick="openMindMap('History')" class="bg-[#008299] text-white text-xs font-semibold px-3.5 py-1.5 rounded-full flex items-center gap-1 shadow-sm">
+              <span data-i18n="continueBtn">Continue</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-bold text-slate-900 text-base" data-i18n="quickAccess">Quick Access</h3>
+            <span class="text-[11px] font-semibold text-teal-700 border border-teal-600/40 bg-teal-50 px-2.5 py-0.5 rounded-full" data-i18n="freePlusPremium">Free + Premium</span>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2.5">
+            <button onclick="openFeature('classes', 'live')" class="flex flex-col items-center gap-1.5">
+              <div class="w-full aspect-square rounded-2xl bg-[#fff1f0] border border-red-100 shadow-sm flex items-center justify-center"><i data-lucide="radio" class="w-7 h-7 text-red-500"></i></div>
+              <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight" data-i18n="f_live">Live Classes</span>
+            </button>
+            <button onclick="openFeature('classes', 'recorded')" class="flex flex-col items-center gap-1.5">
+              <div class="w-full aspect-square rounded-2xl bg-[#eff6ff] border border-blue-100 shadow-sm flex items-center justify-center"><i data-lucide="play-circle" class="w-7 h-7 text-blue-600"></i></div>
+              <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight" data-i18n="f_recorded">Recorded Lectures</span>
+            </button>
+            <button onclick="openFeature('materials', 'study')" class="flex flex-col items-center gap-1.5">
+              <div class="w-full aspect-square rounded-2xl bg-[#ecfdf5] border border-emerald-100 shadow-sm flex items-center justify-center"><i data-lucide="book-open" class="w-7 h-7 text-emerald-600"></i></div>
+              <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight" data-i18n="f_study">SSC Study Material</span>
+            </button>
+            <button onclick="switchTab('mindmaps')" class="flex flex-col items-center gap-1.5">
+              <div class="w-full aspect-square rounded-2xl bg-[#f5f3ff] border border-purple-100 shadow-sm flex items-center justify-center"><i data-lucide="git-fork" class="w-7 h-7 text-purple-600"></i></div>
+              <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight" data-i18n="f_mindmaps">Mind Maps</span>
+            </button>
+            <button onclick="openFeature('materials', 'ca')" class="flex flex-col items-center gap-1.5">
+              <div class="w-full aspect-square rounded-2xl bg-[#fff7ed] border border-orange-100 shadow-sm flex items-center justify-center"><i data-lucide="newspaper" class="w-7 h-7 text-orange-500"></i></div>
+              <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight" data-i18n="f_ca">Current Affairs</span>
+            </button>
+            <button onclick="openFeature('materials', 'pdf')" class="flex flex-col items-center gap-1.5">
+              <div class="w-full aspect-square rounded-2xl bg-[#fef2f2] border border-rose-100 shadow-sm flex items-center justify-center"><i data-lucide="file-text" class="w-7 h-7 text-rose-500"></i></div>
+              <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight" data-i18n="f_pdf">PDF Notes</span>
+            </button>
+            <button onclick="startQuiz('Topic-wise MCQ Practice')" class="flex flex-col items-center gap-1.5">
+              <div class="w-full aspect-square rounded-2xl bg-[#eff6ff] border border-indigo-100 shadow-sm flex items-center justify-center"><i data-lucide="list-checks" class="w-7 h-7 text-indigo-600"></i></div>
+              <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight" data-i18n="f_mcq">MCQ Practice</span>
+            </button>
+            <button onclick="switchTab('tests')" class="flex flex-col items-center gap-1.5">
+              <div class="w-full aspect-square rounded-2xl bg-[#fefce8] border border-amber-100 shadow-sm flex items-center justify-center"><i data-lucide="trophy" class="w-7 h-7 text-amber-500"></i></div>
+              <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight" data-i18n="f_mock">Mock Tests</span>
+            </button>
+            <button onclick="openFeature('materials', 'pyq')" class="flex flex-col items-center gap-1.5">
+              <div class="w-full aspect-square rounded-2xl bg-[#e2e8f0] border border-slate-300 shadow-sm flex items-center justify-center"><i data-lucide="history" class="w-7 h-7 text-slate-700"></i></div>
+              <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight" data-i18n="f_pyq">PYQ</span>
+            </button>
+            <button onclick="switchTab('tests')" class="flex flex-col items-center gap-1.5">
+              <div class="w-full aspect-square rounded-2xl bg-[#ccfbf1] border border-teal-200 shadow-sm flex items-center justify-center"><i data-lucide="clipboard-check" class="w-7 h-7 text-teal-700"></i></div>
+              <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight" data-i18n="f_series">Test Series</span>
+            </button>
+            <button onclick="openModal('rankModal')" class="flex flex-col items-center gap-1.5">
+              <div class="w-full aspect-square rounded-2xl bg-[#dcfce7] border border-green-200 shadow-sm flex items-center justify-center"><i data-lucide="bar-chart-3" class="w-7 h-7 text-green-600"></i></div>
+              <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight" data-i18n="f_rank">Performance & Rank</span>
+            </button>
+            <button onclick="openModal('doubtModal')" class="flex flex-col items-center gap-1.5">
+              <div class="w-full aspect-square rounded-2xl bg-[#ede9fe] border border-violet-200 shadow-sm flex items-center justify-center"><i data-lucide="message-square-question" class="w-7 h-7 text-violet-600"></i></div>
+              <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight" data-i18n="f_doubt">Doubt Support</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-slate-900 text-base mb-2.5" data-i18n="exploreSubjects">Explore Subjects</h3>
+          <div id="subjects-list" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div>
+          <h3 class="font-bold text-slate-900 text-base mb-2.5" data-i18n="examsCovered">Exams Covered</h3>
+          <div id="exams-list" class="flex flex-wrap gap-2"></div>
+        </div>
+
+        <div class="premium-banner-gradient rounded-2xl p-4 text-center text-white shadow-md">
+          <h4 class="font-bold text-base" data-i18n="unlockTitle">Unlock All Premium Content</h4>
+          <p class="text-xs text-cyan-100 mt-1" data-i18n="unlockSub">Full access to tests, PDFs, live classes & more</p>
+          <button onclick="openModal('paymentModal')" class="mt-3 bg-[#e67e22] text-white text-xs font-bold px-5 py-2 rounded-full inline-flex items-center gap-1.5 shadow">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+            <span data-i18n="upgradeBtn">Upgrade Now • ₹499/month</span>
+          </button>
+        </div>
+      </section>
+
+      <section id="tab-classes" class="hidden p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-lg text-slate-900" data-i18n="classesTitle">Live & Recorded Classes</h2>
+          <div class="flex bg-slate-200 p-0.5 rounded-lg text-xs font-semibold">
+            <button onclick="filterClasses('live')" id="btn-live" class="px-3 py-1 rounded-md bg-white text-teal-700 shadow-sm">Live</button>
+            <button onclick="filterClasses('recorded')" id="btn-rec" class="px-3 py-1 rounded-md text-slate-600">Recorded</button>
+          </div>
+        </div>
+        <div id="classes-container" class="space-y-3"></div>
+      </section>
+
+      <section id="tab-tests" class="hidden p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="font-bold text-lg text-slate-900" data-i18n="testsTitle">Mock Tests & PYQ Series</h2>
+          <button onclick="openModal('rankModal')" class="text-xs font-bold text-teal-700 bg-teal-50 px-3 py-1 rounded-full border border-teal-200">My Rank: #42</button>
+        </div>
+        <div id="tests-container" class="space-y-3"></div>
+      </section>
+
+      <section id="tab-mindmaps" class="hidden p-4 space-y-4">
+        <div>
+          <h2 class="font-bold text-lg text-slate-900" data-i18n="mindmapTitle">Visual Mind Maps</h2>
+          <p class="text-xs text-slate-500">Tap any branch to revise key SSC facts in seconds.</p>
+        </div>
+        <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1" id="mindmap-subject-tabs"></div>
+        <div id="mindmap-canvas" class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"></div>
+      </section>
+
+      <section id="tab-profile" class="hidden p-4 space-y-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center gap-3.5">
+          <div class="w-14 h-14 rounded-full bg-teal-600 text-white font-bold text-xl flex items-center justify-center" id="profile-avatar">SC</div>
+          <div class="flex-1">
+            <h3 class="font-bold text-slate-900" id="profile-name">Suresh Choudhary</h3>
+            <p class="text-xs text-slate-500">Target: SSC CGL & CHSL • Medium: <span id="profile-lang-label">English</span></p>
+            <span class="inline-block mt-1 text-[10px] font-bold bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full">Premium Active (Valid till Dec 2027)</span>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-sm">
+          <button onclick="openModal('authModal')" class="w-full px-4 py-3 flex items-center justify-between text-sm font-medium text-slate-700">
+            <span class="flex items-center gap-2.5"><i data-lucide="user-plus" class="w-4 h-4 text-teal-600"></i> Student Login / Registration</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          </button>
+          <button onclick="openModal('rankModal')" class="w-full px-4 py-3 flex items-center justify-between text-sm font-medium text-slate-700">
+            <span class="flex items-center gap-2.5"><i data-lucide="award" class="w-4 h-4 text-amber-500"></i> Performance & All-India Rank</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          </button>
+          <button onclick="openModal('doubtModal')" class="w-full px-4 py-3 flex items-center justify-between text-sm font-medium text-slate-700">
+            <span class="flex items-center gap-2.5"><i data-lucide="help-circle" class="w-4 h-4 text-violet-600"></i> Ask a Doubt (Mentor Support)</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+          </button>
+          <button onclick="openModal('adminModal')" class="w-full px-4 py-3 flex items-center justify-between text-sm font-bold text-teal-700 bg-teal-50/50">
+            <span class="flex items-center gap-2.5"><i data-lucide="shield-check" class="w-4 h-4 text-teal-700"></i> Admin Panel (Upload Videos, PDFs & Tests)</span>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-teal-700"></i>
+          </button>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-20">
+      <nav class="grid grid-cols-5 pt-2 pb-1">
+        <button onclick="switchTab('home')" class="nav-btn flex flex-col items-center gap-0.5 text-teal-700" data-tab="home">
+          <i data-lucide="home" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold" data-i18n="nav_home">Home</span>
+        </button>
+        <button onclick="switchTab('classes')" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400" data-tab="classes">
+          <i data-lucide="play-circle" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium" data-i18n="nav_classes">Classes</span>
+        </button>
+        <button onclick="switchTab('tests')" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400" data-tab="tests">
+          <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium" data-i18n="nav_tests">Tests</span>
+        </button>
+        <button onclick="switchTab('mindmaps')" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400" data-tab="mindmaps">
+          <i data-lucide="brain-circuit" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium" data-i18n="nav_mindmaps">Mind Maps</span>
+        </button>
+        <button onclick="switchTab('profile')" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400" data-tab="profile">
+          <i data-lucide="user" class="w-5 h-5"></i>
+          <span class="text-[10px] font-medium" data-i18n="nav_profile">Profile</span>
+        </button>
+      </nav>
+      <p class="text-[9px] text-center text-slate-400 pb-1.5">Language: Hindi | English • Free & Premium Content Available</p>
+    </footer>
+
+    <div id="materialsModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-end">
+      <div class="bg-white w-full rounded-t-3xl p-5 max-h-[80%] overflow-y-auto">
+        <div class="flex justify-between items-center mb-3">
+          <h3 id="mat-modal-title" class="font-bold text-base text-slate-900">Study Material</h3>
+          <button onclick="closeModal('materialsModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div id="mat-modal-body" class="space-y-2.5"></div>
+      </div>
+    </div>
+
+    <div id="quizModal" class="hidden fixed inset-0 bg-white z-50 flex flex-col">
+      <div class="header-gradient text-white p-4 flex items-center justify-between">
+        <div>
+          <h3 id="quiz-title" class="font-bold text-sm">SSC CGL Mock Test</h3>
+          <p class="text-[11px] text-cyan-100" id="quiz-progress">Question 1 of 3</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="quiz-timer" class="bg-white/20 px-2.5 py-1 rounded-full text-xs font-mono font-bold">04:59</span>
+          <button onclick="closeModal('quizModal')" class="p-1 rounded-full"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+      <div id="quiz-body" class="flex-1 p-4 overflow-y-auto space-y-4"></div>
+    </div>
+
+    <div id="rankModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+      <div class="bg-white w-full rounded-2xl p-5 space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="font-bold text-base text-slate-900">Performance & All-India Rank</h3>
+          <button onclick="closeModal('rankModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-teal-50 p-2.5 rounded-xl border border-teal-100"><p class="text-lg font-extrabold text-teal-700">#42</p><p class="text-[10px] text-slate-500">AIR Rank</p></div>
+          <div class="bg-emerald-50 p-2.5 rounded-xl border border-emerald-100"><p class="text-lg font-extrabold text-emerald-700">86%</p><p class="text-[10px] text-slate-500">Accuracy</p></div>
+          <div class="bg-amber-50 p-2.5 rounded-xl border border-amber-100"><p class="text-lg font-extrabold text-amber-700">164/200</p><p class="text-[10px] text-slate-500">Avg Score</p></div>
+        </div>
+        <div class="space-y-2 text-xs">
+          <p class="font-bold text-slate-700">Top Leaderboard (SSC CGL Tier-1)</p>
+          <div class="flex justify-between bg-slate-50 p-2 rounded-lg"><span>1. Ankit Verma</span><span class="font-bold text-teal-700">189.5 / 200</span></div>
+          <div class="flex justify-between bg-slate-50 p-2 rounded-lg"><span>2. Priya Singh</span><span class="font-bold text-teal-700">185.0 / 200</span></div>
+          <div class="flex justify-between bg-teal-50 border border-teal-200 p-2 rounded-lg font-bold" id="rank-user-row"><span>42. Suresh Choudhary (You)</span><span class="text-teal-700">164.0 / 200</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="notificationsModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-end">
+      <div class="bg-white w-full rounded-t-3xl p-5 space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 class="font-bold text-base">Announcements & Notifications</h3>
+          <button onclick="closeModal('notificationsModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-3 bg-red-50 border border-red-100 rounded-xl text-xs"><strong class="text-red-700">LIVE NOW:</strong> Polity Marathon for SSC CGL & Delhi Police!</div>
+        <div class="p-3 bg-blue-50 border border-blue-100 rounded-xl text-xs"><strong class="text-blue-700">NEW PDF:</strong> Daily Current Affairs (Hindi & English) uploaded.</div>
+        <div class="p-3 bg-amber-50 border border-amber-100 rounded-xl text-xs"><strong class="text-amber-700">EXAM ALERT:</strong> SSC CHSL Mock Test #12 goes live at 6:00 PM.</div>
+      </div>
+    </div>
+
+    <div id="doubtModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+      <div class="bg-white w-full rounded-2xl p-5 space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 class="font-bold text-base">Doubt Support (Ask Faculty)</h3>
+          <button onclick="closeModal('doubtModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <select class="w-full border border-slate-200 rounded-xl p-2 text-xs">
+          <option>Mathematics</option><option>Reasoning</option><option>History</option><option>Polity</option><option>General Awareness</option>
+        </select>
+        <textarea id="doubt-input" rows="3" placeholder="Type your question or paste PYQ number..." class="w-full border border-slate-200 rounded-xl p-2.5 text-xs"></textarea>
+        <button onclick="submitDoubt()" class="w-full bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold">Submit Doubt to Mentor</button>
+        <p id="doubt-status" class="hidden text-xs text-emerald-600 font-semibold text-center">Doubt submitted! Faculty will reply within 2 hours.</p>
+      </div>
+    </div>
+
+    <div id="paymentModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+      <div class="bg-white w-full rounded-2xl p-5 space-y-4">
+        <div class="flex justify-between items-center">
+          <h3 class="font-bold text-base">SSC MIND MAP Premium Pass</h3>
+          <button onclick="closeModal('paymentModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="bg-orange-50 border border-orange-200 rounded-xl p-3 space-y-1">
+          <p class="font-extrabold text-orange-700 text-lg">₹499 <span class="text-xs font-normal">/ month</span></p>
+          <p class="text-[11px] text-slate-600">Includes All 6 Exams • Live + Recorded • All Mind Maps • 500+ Mock Tests • Bilingual PDFs</p>
+        </div>
+        <div class="space-y-2 text-xs">
+          <label class="flex items-center gap-2 p-2.5 border rounded-xl"><input type="radio" name="pay" checked> UPI (PhonePe / GPay / Paytm)</label>
+          <label class="flex items-center gap-2 p-2.5 border rounded-xl"><input type="radio" name="pay"> Debit / Credit Card / NetBanking</label>
+        </div>
+        <button onclick="alert('Razorpay Payment Gateway triggered for ₹499/month!'); closeModal('paymentModal')" class="w-full bg-[#e67e22] text-white py-2.5 rounded-xl text-xs font-bold shadow">Proceed to Pay ₹499</button>
+      </div>
+    </div>
+
+    <div id="authModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
+      <div class="bg-white w-full rounded-2xl p-5 space-y-3">
+        <div class="flex justify-between items-center">
+          <h3 class="font-bold text-base">Student Login / Register</h3>
+          <button onclick="closeModal('authModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <input type="text" id="auth-name" placeholder="Full Name (e.g., Suresh Choudhary)" class="w-full border rounded-xl p-2.5 text-xs">
+        <input type="tel" placeholder="Mobile Number (+91)" class="w-full border rounded-xl p-2.5 text-xs">
+        <select class="w-full border rounded-xl p-2.5 text-xs">
+          <option>Target Exam: SSC CGL</option><option>SSC CHSL</option><option>SSC GD</option><option>Delhi Police</option><option>SSC MTS</option><option>Railway Exams</option>
+        </select>
+        <button onclick="updateProfileName()" class="w-full bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold">Verify OTP & Login</button>
+      </div>
+    </div>
+
+    <div id="adminModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+      <div class="bg-white w-full rounded-2xl p-5 space-y-3 max-h-[85%] overflow-y-auto">
+        <div class="flex justify-between items-center">
+          <h3 class="font-bold text-base text-teal-800 flex items-center gap-1.5"><i data-lucide="shield-check" class="w-4 h-4"></i> Admin Content Uploader</h3>
+          <button onclick="closeModal('adminModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <select id="admin-type" class="w-full border rounded-xl p-2 text-xs">
+          <option value="Video Lecture">Upload Recorded / Live Video</option>
+          <option value="PDF Notes">Upload PDF Notes / Current Affairs</option>
+          <option value="Mind Map">Upload Subject Mind Map</option>
+          <option value="Mock Test">Upload MCQ / Mock Test</option>
+        </select>
+        <input id="admin-title" type="text" placeholder="Content Title (English / Hindi)" class="w-full border rounded-xl p-2 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <select id="admin-subject" class="border rounded-xl p-2 text-xs">
+            <option>History</option><option>Polity</option><option>Mathematics</option><option>Reasoning</option><option>Static GK</option>
+          </select>
+          <select id="admin-tier" class="border rounded-xl p-2 text-xs">
+            <option>Free</option><option>Premium</option>
+          </select>
+        </div>
+        <input type="file" class="w-full text-xs border rounded-xl p-2 bg-slate-50">
+        <button onclick="adminPublish()" class="w-full bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold">Publish to App Now</button>
+        <p id="admin-msg" class="hidden text-xs text-emerald-600 font-bold text-center"></p>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let currentLang = 'en';
+
+    const i18n = {
+      en: {
+        tagline: "Smart Coaching Platform",
+        readyMsg: "Ready to crack your SSC exam today?",
+        continueLearning: "Continue Learning",
+        continueSub: "History — Mind Maps • 72% Complete",
+        continueBtn: "Continue",
+        quickAccess: "Quick Access",
+        freePlusPremium: "Free + Premium",
+        f_live: "Live Classes", f_recorded: "Recorded Lectures", f_study: "SSC Study Material",
+        f_mindmaps: "Mind Maps", f_ca: "Current Affairs", f_pdf: "PDF Notes",
+        f_mcq: "MCQ Practice", f_mock: "Mock Tests", f_pyq: "PYQ",
+        f_series: "Test Series", f_rank: "Performance & Rank", f_doubt: "Doubt Support",
+        exploreSubjects: "Explore Subjects", examsCovered: "Exams Covered",
+        unlockTitle: "Unlock All Premium Content",
+        unlockSub: "Full access to tests, PDFs, live classes & more",
+        upgradeBtn: "Upgrade Now • ₹499/month",
+        nav_home: "Home", nav_classes: "Classes", nav_tests: "Tests", nav_mindmaps: "Mind Maps", nav_profile: "Profile",
+        classesTitle: "Live & Recorded Classes", testsTitle: "Mock Tests & PYQ Series", mindmapTitle: "Visual Mind Maps"
+      },
+      hi: {
+        tagline: "स्मार्ट कोचिंग प्लेटफॉर्म",
+        readyMsg: "क्या आप आज अपनी SSC परीक्षा की तैयारी के लिए तैयार हैं?",
+        continueLearning: "पढ़ाई जारी रखें",
+        continueSub: "इतिहास — माइंड मैप्स • 72% पूर्ण",
+        continueBtn: "जारी रखें",
+        quickAccess: "त्वरित पहुंच",
+        freePlusPremium: "मुफ़्त + प्रीमियम",
+        f_live: "लाइव क्लासेस", f_recorded: "रिकॉर्डेड लेक्चर", f_study: "SSC स्टडी मटेरियल",
+        f_mindmaps: "माइंड मैप्स", f_ca: "करेंट अफेयर्स", f_pdf: "PDF नोट्स",
+        f_mcq: "MCQ अभ्यास", f_mock: "मॉक टेस्ट", f_pyq: "पिछले वर्ष के प्रश्न",
+        f_series: "टेस्ट सीरीज़", f_rank: "रैंक और प्रदर्शन", f_doubt: "डाउट सपोर्ट",
+        exploreSubjects: "सभी विषय देखें", examsCovered: "परीक्षाएं",
+        unlockTitle: "सभी प्रीमियम कंटेंट अनलॉक करें",
+        unlockSub: "टेस्ट, PDF, लाइव क्लासेस और बहुत कुछ",
+        upgradeBtn: "अभी अपग्रेड करें • ₹499/माह",
+        nav_home: "होम", nav_classes: "क्लासेस", nav_tests: "टेस्ट", nav_mindmaps: "माइंड मैप", nav_profile: "प्रोफ़ाइल",
+        classesTitle: "लाइव और रिकॉर्डेड क्लासेस", testsTitle: "मॉक टेस्ट और PYQ सीरीज़", mindmapTitle: "विजुअल माइंड मैप्स"
+      }
+    };
+
+    const subjects = [
+      { en: "History", hi: "इतिहास", bg: "bg-[#8eb8d9]" },
+      { en: "Geography", hi: "भूगोल", bg: "bg-[#22b573]" },
+      { en: "Polity", hi: "राजव्यवस्था", bg: "bg-[#7c4dff]" },
+      { en: "Economics", hi: "अर्थशास्त्र", bg: "bg-[#f39221]" },
+      { en: "Biology", hi: "जीव विज्ञान", bg: "bg-[#29b6f6]" },
+      { en: "Physics", hi: "भौतिकी", bg: "bg-[#1e88e5]" },
+      { en: "Chemistry", hi: "रसायन विज्ञान", bg: "bg-[#e93f64]" },
+      { en: "Static GK", hi: "स्टैटिक GK", bg: "bg-[#00897b]" },
+      { en: "Computer", hi: "कंप्यूटर", bg: "bg-[#546e7a]" },
+      { en: "Mathematics", hi: "गणित", bg: "bg-[#103778]" },
+      { en: "Reasoning", hi: "रीजनिंग", bg: "bg-[#e0b819]" },
+      { en: "General Awareness", hi: "सामान्य ज्ञान", bg: "bg-[#6d4c41]" }
+    ];
+
+    const exams = [
+      { name: "SSC CGL", bg: "bg-[#0073ce]" },
+      { name: "SSC CHSL", bg: "bg-[#0097a7]" },
+      { name: "SSC GD", bg: "bg-[#f7941d]" },
+      { name: "Delhi Police", bg: "bg-[#0d3b66]" },
+      { name: "SSC MTS", bg: "bg-[#009245]" },
+      { name: "Railway Exams", bg: "bg-[#5e35b1]" }
+    ];
+
+    const classesData = [
+      { type: "live", subject: "Polity", title: "Fundamental Rights (Articles 12–35) Live Marathon", teacher: "Rakesh Sir", time: "LIVE NOW", free: true },
+      { type: "live", subject: "Mathematics", title: "Trigonometry PYQ Shortcuts for SSC CGL Tier-2", teacher: "Gagan Sir", time: "Today, 6:00 PM", free: false },
+      { type: "recorded", subject: "History", title: "Indus Valley to Mauryan Empire (Mind Map Method)", teacher: "Ankit Sir", time: "54 mins • HD", free: true },
+      { type: "recorded", subject: "Reasoning", title: "Syllogism & Coding-Decoding Complete Batch", teacher: "Deepak Sir", time: "1 hr 12m • HD", free: false }
+    ];
+
+    const testsData = [
+      { title: "SSC CGL 2026 Full Mock Test #14", tag: "Test Series", qs: 100, mins: 60, free: true },
+      { title: "SSC CHSL Previous Year Paper (Shift 1)", tag: "PYQ", qs: 100, mins: 60, free: true },
+      { title: "Delhi Police Constable Complete Test #08", tag: "Mock Test", qs: 100, mins: 90, free: false },
+      { title: "Daily Current Affairs & Static GK Quiz", tag: "MCQ Practice", qs: 25, mins: 15, free: true }
+    ];
+
+    const mindMaps = {
+      "History": {
+        root: "Indian Freedom Struggle (1857–1947)",
+        branches: [
+          { title: "1857 Revolt", points: ["Started: 10 May 1857 (Meerut)", "Delhi Leader: Bahadur Shah Zafar", "Kanpur: Nana Saheb"] },
+          { title: "Gandhian Era", points: ["1917: Champaran Satyagraha", "1920: Non-Cooperation Movement", "1930: Dandi March (Salt Law)", "1942: Quit India ('Do or Die')"] },
+          { title: "Important Acts", points: ["1909: Morley-Minto (Separate Electorate)", "1919: Rowlatt Act & Jallianwala Bagh", "1935: Govt of India Act (Federal Court)"] }
+        ]
+      },
+      "Polity": {
+        root: "Constitution of India — Key Articles",
+        branches: [
+          { title: "Fundamental Rights (Part III)", points: ["Art 14–18: Right to Equality", "Art 17: Abolition of Untouchability", "Art 21A: Right to Education", "Art 32: Heart & Soul (Writs)"] },
+          { title: "Parliament & President", points: ["Art 52: President of India", "Art 61: Impeachment", "Art 110: Money Bill (Lok Sabha only)"] }
+        ]
+      },
+      "Biology": {
+        root: "Human Systems & Vitamins",
+        branches: [
+          { title: "Vitamins & Deficiencies", points: ["Vit A: Night Blindness", "Vit B1: Beri-Beri", "Vit C: Scurvy", "Vit D: Rickets"] },
+          { title: "Blood & Heart", points: ["Universal Donor: O-", "Universal Acceptor: AB+", "Normal BP: 120/80 mmHg"] }
+        ]
+      }
+    };
+
+    const sampleQuestions = [
+      {
+        q_en: "Which Article of the Indian Constitution abolishes 'Untouchability'?",
+        q_hi: "भारतीय संविधान का कौन सा अनुच्छेद 'अस्पृश्यता' (छुआछूत) को समाप्त करता है?",
+        opts_en: ["Article 15", "Article 17", "Article 21", "Article 24"],
+        opts_hi: ["अनुच्छेद 15", "अनुच्छेद 17", "अनुच्छेद 21", "अनुच्छेद 24"],
+        ans: 1
+      },
+      {
+        q_en: "Who led the 1857 Revolt in Kanpur?",
+        q_hi: "कानपुर में 1857 के विद्रोह का नेतृत्व किसने किया था?",
+        opts_en: ["Rani Lakshmibai", "Nana Saheb", "Kunwar Singh", "Begum Hazrat Mahal"],
+        opts_hi: ["रानी लक्ष्मीबाई", "नाना साहेब", "कुंवर सिंह", "बेगम हज़रत महल"],
+        ans: 1
+      },
+      {
+        q_en: "If x + 1/x = 5, what is the value of x² + 1/x²?",
+        q_hi: "यदि x + 1/x = 5 है, तो x² + 1/x² का मान क्या होगा?",
+        opts_en: ["25", "27", "23", "21"],
+        opts_hi: ["25", "27", "23", "21"],
+        ans: 2
+      }
+    ];
+
+    function renderHomePills() {
+      document.getElementById('subjects-list').innerHTML = subjects.map(s => `
+        <button onclick="openSubjectDetail('${s.en}')" class="${s.bg} text-white text-[11px] font-semibold px-3 py-1 rounded-full shadow-sm">
+          ${currentLang === 'en' ? s.en : s.hi}
+        </button>
+      `).join('');
+
+      document.getElementById('exams-list').innerHTML = exams.map(e => `
+        <button onclick="openFeature('materials', 'pyq', '${e.name}')" class="${e.bg} text-white text-[11px] font-semibold px-3 py-1 rounded-full shadow-sm">
+          ${e.name}
+        </button>
+      `).join('');
+    }
+
+    function filterClasses(type) {
+      document.getElementById('btn-live').className = type === 'live' ? "px-3 py-1 rounded-md bg-white text-teal-700 shadow-sm" : "px-3 py-1 rounded-md text-slate-600";
+      document.getElementById('btn-rec').className = type === 'recorded' ? "px-3 py-1 rounded-md bg-white text-teal-700 shadow-sm" : "px-3 py-1 rounded-md text-slate-600";
+
+      const list = classesData.filter(c => c.type === type);
+      document.getElementById('classes-container').innerHTML = list.map(c => `
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${c.type === 'live' ? 'bg-red-100 text-red-600' : 'bg-blue-100 text-blue-600'}">${c.time}</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${c.free ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${c.free ? 'FREE' : 'PREMIUM'}</span>
+            </div>
+            <h4 class="font-bold text-xs text-slate-800">${c.title}</h4>
+            <p class="text-[11px] text-slate-500">${c.subject} • By ${c.teacher}</p>
+          </div>
+          <button onclick="alert('Playing ${c.title} in HD Player...')" class="shrink-0 w-10 h-10 rounded-full bg-teal-600 text-white flex items-center justify-center shadow">
+            <i data-lucide="play" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function renderTests() {
+      document.getElementById('tests-container').innerHTML = testsData.map(t => `
+        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+          <div>
+            <div class="flex items-center gap-1.5 mb-1">
+              <span class="text-[10px] font-bold bg-teal-50 text-teal-700 px-2 py-0.5 rounded-full">${t.tag}</span>
+              <span class="text-[10px] font-bold ${t.free ? 'text-emerald-600' : 'text-orange-600'}">${t.free ? 'Free' : 'Premium'}</span>
+            </div>
+            <h4 class="font-bold text-xs text-slate-800">${t.title}</h4>
+            <p class="text-[11px] text-slate-500">${t.qs} Questions • ${t.mins} Mins</p>
+          </div>
+          <button onclick="startQuiz('${t.title}')" class="bg-teal-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm">Start</button>
+        </div>
+      `).join('');
+    }
+
+    function openMindMap(subject = 'History') {
+      switchTab('mindmaps');
+      const keys = Object.keys(mindMaps);
+      if (!mindMaps[subject]) subject = 'History';
+
+      document.getElementById('mindmap-subject-tabs').innerHTML = keys.map(k => `
+        <button onclick="openMindMap('${k}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold shrink-0 ${k === subject ? 'bg-teal-700 text-white' : 'bg-slate-200 text-slate-700'}">${k}</button>
+      `).join('');
+
+      const data = mindMaps[subject];
+      document.getElementById('mindmap-canvas').innerHTML = `
+        <div class="text-center mb-4">
+          <span class="inline-block bg-teal-700 text-white font-bold text-xs px-4 py-2 rounded-xl shadow">${data.root}</span>
+        </div>
+        <div class="space-y-3 pl-3 mindmap-line">
+          ${data.branches.map(b => `
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+              <h4 class="font-bold text-xs text-teal-800 mb-1.5 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-orange-500"></span> ${b.title}
+              </h4>
+              <ul class="space-y-1 text-[11px] text-slate-600 list-disc pl-4">
+                ${b.points.map(p => `<li>${p}</li>`).join('')}
+              </ul>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    let quizIdx = 0, quizScore = 0, quizTimerInterval;
+
+    function startQuiz(title) {
+      quizIdx = 0; quizScore = 0;
+      document.getElementById('quiz-title').innerText = title;
+      openModal('quizModal');
+      renderQuestion();
+
+      clearInterval(quizTimerInterval);
+      let secs = 299;
+      quizTimerInterval = setInterval(() => {
+        secs--;
+        const m = String(Math.floor(secs / 60)).padStart(2, '0');
+        const s = String(secs % 60).padStart(2, '0');
+        document.getElementById('quiz-timer').innerText = `${m}:${s}`;
+        if (secs <= 0) clearInterval(quizTimerInterval);
+      }, 1000);
+    }
+
+    function renderQuestion() {
+      const q = sampleQuestions[quizIdx];
+      document.getElementById('quiz-progress').innerText = `Question ${quizIdx + 1} of ${sampleQuestions.length}`;
+      const questionText = currentLang === 'en' ? q.q_en : q.q_hi;
+      const opts = currentLang === 'en' ? q.opts_en : q.opts_hi;
+
+      document.getElementById('quiz-body').innerHTML = `
+        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
+          <span class="text-[10px] font-bold text-teal-700 bg-teal-100 px-2 py-0.5 rounded-full">Bilingual (${currentLang.toUpperCase()})</span>
+          <p class="font-bold text-sm text-slate-900 mt-2">${questionText}</p>
+        </div>
+        <div class="space-y-2.5">
+          ${opts.map((o, i) => `
+            <button onclick="answerQuestion(${i})" class="w-full text-left p-3.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700">
+              ${String.fromCharCode(65 + i)}. ${o}
+            </button>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function answerQuestion(chosen) {
+      if (chosen === sampleQuestions[quizIdx].ans) quizScore++;
+      quizIdx++;
+      if (quizIdx < sampleQuestions.length) {
+        renderQuestion();
+      } else {
+        clearInterval(quizTimerInterval);
+        document.getElementById('quiz-body').innerHTML = `
+          <div class="text-center py-8 space-y-3">
+            <div class="w-16 h-16 mx-auto bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center font-extrabold text-xl">${quizScore}/${sampleQuestions.length}</div>
+            <h3 class="font-bold text-lg text-slate-900">Test Completed!</h3>
+            <p class="text-xs text-slate-500">Accuracy: ${Math.round((quizScore / sampleQuestions.length) * 100)}% • Estimated Rank: #18</p>
+            <button onclick="closeModal('quizModal')" class="bg-teal-700 text-white px-6 py-2.5 rounded-full text-xs font-bold">Back to Dashboard</button>
+          </div>
+        `;
+      }
+    }
+
+    function switchTab(tabId) {
+      ['home', 'classes', 'tests', 'mindmaps', 'profile'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.add('hidden');
+      });
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = `nav-btn flex flex-col items-center gap-0.5 ${active ? 'text-teal-700 font-bold' : 'text-slate-400'}`;
+      });
+      document.getElementById('main-scroll').scrollTop = 0;
+    }
+
+    function openFeature(type, subType, label = '') {
+      if (type === 'classes') {
+        switchTab('classes');
+        filterClasses(subType);
+        return;
+      }
+      const titles = {
+        study: 'SSC Study Material (Hindi & English)',
+        ca: 'Daily Current Affairs (Dec 2026)',
+        pdf: 'Topic-wise PDF Notes',
+        pyq: `${label || 'SSC'} Previous Year Questions (PYQ)`
+      };
+      document.getElementById('mat-modal-title').innerText = titles[subType] || 'Study Material';
+      document.getElementById('mat-modal-body').innerHTML = `
+        <div class="p-3 border rounded-xl flex justify-between items-center">
+          <div><p class="font-bold text-xs">Complete Chapter PDF (English + Hindi)</p><p class="text-[10px] text-slate-500">2.4 MB • Free Access</p></div>
+          <button onclick="alert('Opening Encrypted In-App PDF Viewer...')" class="bg-teal-700 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">Read PDF</button>
+        </div>
+        <div class="p-3 border rounded-xl flex justify-between items-center bg-amber-50/40">
+          <div><p class="font-bold text-xs">One-Liner Revision Capsule + 200 PYQs</p><p class="text-[10px] text-orange-600 font-semibold">Premium Content</p></div>
+          <button onclick="alert('Opening Premium Revision Sheet...')" class="bg-orange-500 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">Open</button>
+        </div>
+      `;
+      openModal('materialsModal');
+    }
+
+    function openSubjectDetail(sub) {
+      document.getElementById('mat-modal-title').innerText = `${sub} — Complete Pack`;
+      document.getElementById('mat-modal-body').innerHTML = `
+        <button onclick="closeModal('materialsModal'); openMindMap('${sub}')" class="w-full p-3 bg-purple-50 border border-purple-200 rounded-xl text-left text-xs font-bold text-purple-800">1. Open ${sub} Visual Mind Maps</button>
+        <button onclick="closeModal('materialsModal'); switchTab('classes')" class="w-full p-3 bg-blue-50 border border-blue-200 rounded-xl text-left text-xs font-bold text-blue-800">2. Watch ${sub} Video Lectures</button>
+        <button onclick="closeModal('materialsModal'); startQuiz('${sub} MCQ Practice')" class="w-full p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-left text-xs font-bold text-emerald-800">3. Attempt ${sub} Topic-wise MCQs</button>
+      `;
+      openModal('materialsModal');
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'en' ? 'hi' : 'en';
+      document.getElementById('lang-hi').className = currentLang === 'hi' ? 'text-teal-700 font-extrabold' : 'text-slate-400';
+      document.getElementById('lang-en').className = currentLang === 'en' ? 'text-teal-700 font-extrabold' : 'text-slate-400';
+      document.getElementById('profile-lang-label').innerText = currentLang === 'en' ? 'English' : 'हिंदी (Hindi)';
+
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.dataset.i18n;
+        if (i18n[currentLang][key]) el.innerText = i18n[currentLang][key];
+      });
+      renderHomePills();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); lucide.createIcons(); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function submitDoubt() {
+      if (!document.getElementById('doubt-input').value.trim()) return;
+      document.getElementById('doubt-status').classList.remove('hidden');
+      document.getElementById('doubt-input').value = '';
+    }
+
+    function updateProfileName() {
+      const val = document.getElementById('auth-name').value.trim();
+      if (val) {
+        const initials = val.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+        document.getElementById('greeting-name').innerText = `Hello, ${val}!`;
+        document.getElementById('user-avatar').innerText = initials;
+        document.getElementById('profile-name').innerText = val;
+        document.getElementById('profile-avatar').innerText = initials;
+        document.getElementById('rank-user-row').innerHTML = `<span>42. ${val} (You)</span><span class="text-teal-700">164.0 / 200</span>`;
+      }
+      closeModal('authModal');
+    }
+
+    function adminPublish() {
+      const title = document.getElementById('admin-title').value.trim() || "New SSC Material";
+      const type = document.getElementById('admin-type').value;
+      const tier = document.getElementById('admin-tier').value;
+      const msg = document.getElementById('admin-msg');
+      msg.innerText = `Published "${title}" (${type} • ${tier}) to Student App!`;
+      msg.classList.remove('hidden');
+    }
+
+    renderHomePills();
+    filterClasses('live');
+    renderTests();
+    openMindMap('History');
+    switchTab('home');
+    lucide.createIcons();
+  </script>
+</body>
+</html>
