@@ -1,4 +1,4 @@
-name: Build SSC MIND MAP APK
+ name: Build SSC MIND MAP APK
 
 on:
   push:
@@ -17,9 +17,6 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -329,7 +326,8 @@ jobs:
 
       - name: Accept Android Licenses and Build APK
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
           gradle assembleDebug --no-daemon
 
       - name: Upload APK
