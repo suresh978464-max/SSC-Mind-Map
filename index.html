@@ -72,7 +72,7 @@
             <div onclick="openModal('authModal')" class="w-11 h-11 rounded-full bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 font-bold text-base shadow-sm cursor-pointer" id="user-avatar">SC</div>
             <div>
               <h2 class="font-bold text-slate-900 text-[15px]" id="greeting-name">Welcome, Aspirant!</h2>
-              <p class="text-[11px] text-slate-500" id="greeting-sub" data-i18n="readyMsg">Tap avatar to Login / Register</p>
+              <p class="text-[11px] text-slate-500" id="greeting-sub" data-i18n="readyMsg">Tap avatar to Register / Login</p>
             </div>
           </div>
           <span onclick="openModal('paymentModal')" id="plan-badge-wrap" class="cursor-pointer bg-slate-700 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
@@ -91,7 +91,7 @@
               </div>
               <span class="text-xs font-bold text-teal-700">72%</span>
             </div>
-            <button onclick="openMindMap('History')" class="bg-[#008299] text-white text-xs font-semibold px-3.5 py-1.5 rounded-full flex items-center gap-1 shadow-sm">
+            <button onclick="switchTab('mindmaps')" class="bg-[#008299] text-white text-xs font-semibold px-3.5 py-1.5 rounded-full flex items-center gap-1 shadow-sm">
               <span data-i18n="continueBtn">Continue</span>
               <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
             </button>
@@ -213,14 +213,14 @@
           <div class="w-14 h-14 rounded-full bg-teal-600 text-white font-bold text-xl flex items-center justify-center" id="profile-avatar">SC</div>
           <div class="flex-1">
             <h3 class="font-bold text-slate-900" id="profile-name">Guest Aspirant</h3>
-            <p class="text-xs text-slate-500" id="profile-meta">Login to save progress & unlock courses</p>
+            <p class="text-xs text-slate-500" id="profile-meta">Login / Register to save progress</p>
             <span id="profile-plan-pill" class="inline-block mt-1 text-[10px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">Free Account</span>
           </div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-sm">
           <button onclick="openModal('authModal')" class="w-full px-4 py-3 flex items-center justify-between text-sm font-medium text-slate-700">
-            <span class="flex items-center gap-2.5"><i data-lucide="user-plus" class="w-4 h-4 text-teal-600"></i> <span id="auth-btn-label">Student Login / Register</span></span>
+            <span class="flex items-center gap-2.5"><i data-lucide="user-plus" class="w-4 h-4 text-teal-600"></i> <span id="auth-btn-label">Student Register / Login</span></span>
             <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
           </button>
           <button onclick="openModal('paymentModal')" class="w-full px-4 py-3 flex items-center justify-between text-sm font-medium text-slate-700">
@@ -231,9 +231,9 @@
             <span class="flex items-center gap-2.5"><i data-lucide="help-circle" class="w-4 h-4 text-violet-600"></i> My Doubts & Mentor Replies</span>
             <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
           </button>
-          <button id="owner-admin-btn" onclick="window.open('https://suresh978464-max.github.io/SSC-Mind-Map/admin.html','_blank')" class="hidden w-full px-4 py-3 flex items-center justify-between text-sm font-bold text-teal-700 bg-teal-50/60">
-            <span class="flex items-center gap-2.5"><i data-lucide="shield-check" class="w-4 h-4 text-teal-700"></i> Open Live Admin Control Panel</span>
-            <i data-lucide="external-link" class="w-4 h-4 text-teal-700"></i>
+          <button id="owner-admin-btn" onclick="openAdminPanel()" class="hidden w-full px-4 py-3.5 flex items-center justify-between text-sm font-bold text-white bg-teal-700">
+            <span class="flex items-center gap-2.5"><i data-lucide="shield-check" class="w-4 h-4"></i> Open Live Admin Control (Upload/Edit)</span>
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
           </button>
           <button id="logout-btn" onclick="logoutUser()" class="hidden w-full px-4 py-3 flex items-center justify-between text-sm font-semibold text-red-600">
             <span class="flex items-center gap-2.5"><i data-lucide="log-out" class="w-4 h-4"></i> Logout</span>
@@ -332,7 +332,7 @@
       </div>
     </div>
 
-    <!-- REAL PAYMENT MODAL -->
+    <!-- PAYMENT MODAL -->
     <div id="paymentModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
       <div class="bg-white w-full rounded-2xl p-5 space-y-3 max-h-[88%] overflow-y-auto">
         <div class="flex justify-between items-center">
@@ -353,25 +353,161 @@
       </div>
     </div>
 
-    <!-- REAL STUDENT AUTH MODAL -->
+    <!-- STUDENT REGISTER / LOGIN MODAL (Defaults to New Register) -->
     <div id="authModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
       <div class="bg-white w-full rounded-2xl p-5 space-y-3">
         <div class="flex justify-between items-center">
-          <h3 class="font-bold text-base" id="auth-modal-title">Student Login / Register</h3>
+          <h3 class="font-bold text-base">Student Account</h3>
           <button onclick="closeModal('authModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
         <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
-          <button onclick="setAuthMode('login')" id="tab-login" class="flex-1 py-1.5 rounded-lg bg-white text-teal-700 shadow-sm">Login</button>
-          <button onclick="setAuthMode('register')" id="tab-register" class="flex-1 py-1.5 rounded-lg text-slate-500">New Register</button>
+          <button onclick="setAuthMode('register')" id="tab-register" class="flex-1 py-1.5 rounded-lg bg-white text-teal-700 shadow-sm">New Register</button>
+          <button onclick="setAuthMode('login')" id="tab-login" class="flex-1 py-1.5 rounded-lg text-slate-500">Login</button>
         </div>
-        <input type="text" id="auth-name" placeholder="Full Name (e.g., Rahul Kumar)" class="hidden w-full border rounded-xl p-2.5 text-xs">
+        <p id="auth-hint" class="text-[11px] text-teal-800 bg-teal-50 p-2 rounded-lg">Pehli baar aaye hain? Apna naam, email aur naya password banayein:</p>
+        <input type="text" id="auth-name" placeholder="Full Name (e.g., Rahul Kumar)" class="w-full border rounded-xl p-2.5 text-xs">
         <input type="email" id="auth-email" placeholder="Email Address" class="w-full border rounded-xl p-2.5 text-xs">
-        <input type="password" id="auth-pass" placeholder="Password (min 6 chars)" class="w-full border rounded-xl p-2.5 text-xs">
-        <select id="auth-exam" class="hidden w-full border rounded-xl p-2.5 text-xs">
+        <input type="password" id="auth-pass" placeholder="Create App Password (min 6 chars)" class="w-full border rounded-xl p-2.5 text-xs">
+        <select id="auth-exam" class="w-full border rounded-xl p-2.5 text-xs">
           <option>SSC CGL</option><option>SSC CHSL</option><option>SSC GD</option><option>Delhi Police</option><option>SSC MTS</option><option>Railway Exams</option>
         </select>
         <p id="auth-err" class="hidden text-xs text-red-600 font-semibold"></p>
-        <button onclick="handleAuthSubmit()" id="auth-submit-btn" class="w-full bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold">Login</button>
+        <button onclick="handleAuthSubmit()" id="auth-submit-btn" class="w-full bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold">Create Free Account</button>
+      </div>
+    </div>
+
+    <!-- IN-APP LIVE ADMIN CONTROL MODAL (ONLY FOR suresh978464@gmail.com) -->
+    <div id="adminModal" class="hidden fixed inset-0 bg-slate-100 z-50 flex flex-col">
+      <div class="header-gradient text-white p-4 flex items-center justify-between shrink-0">
+        <div>
+          <h3 class="font-extrabold text-sm">Live Admin Control Panel</h3>
+          <p class="text-[10px] text-cyan-100">Changes yahan se turant sabhi phones par dikhenge</p>
+        </div>
+        <button onclick="closeModal('adminModal')" class="bg-white/20 px-3 py-1 rounded-full text-xs font-bold">Close</button>
+      </div>
+
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar p-2.5 bg-white border-b shrink-0">
+        <button onclick="showAdmSec('classes')" class="adm-tab bg-teal-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0" data-sec="classes">Classes</button>
+        <button onclick="showAdmSec('materials')" class="adm-tab bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0" data-sec="materials">PDF/CA/PYQ</button>
+        <button onclick="showAdmSec('mindmaps')" class="adm-tab bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0" data-sec="mindmaps">Mind Maps</button>
+        <button onclick="showAdmSec('tests')" class="adm-tab bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0" data-sec="tests">Mock Tests</button>
+        <button onclick="showAdmSec('payments')" class="adm-tab bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0" data-sec="payments">Payments & Users</button>
+        <button onclick="showAdmSec('doubts')" class="adm-tab bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0" data-sec="doubts">Alerts & Doubts</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-3.5 space-y-4">
+        <!-- 1. Classes -->
+        <div id="adm-sec-classes" class="space-y-3">
+          <div class="bg-white p-3.5 rounded-2xl border space-y-2.5">
+            <h4 class="font-bold text-xs text-teal-800">Add Live / Recorded Class</h4>
+            <input id="adm-c-title" type="text" placeholder="Class Title" class="w-full border rounded-xl p-2 text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <select id="adm-c-type" class="border rounded-xl p-2 text-xs"><option value="live">Live Class</option><option value="recorded">Recorded</option></select>
+              <select id="adm-c-subject" class="border rounded-xl p-2 text-xs"><option>History</option><option>Polity</option><option>Geography</option><option>Economics</option><option>Biology</option><option>Physics</option><option>Chemistry</option><option>Static GK</option><option>Computer</option><option>Mathematics</option><option>Reasoning</option><option>General Awareness</option></select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="adm-c-teacher" type="text" placeholder="Teacher (Suresh Sir)" class="border rounded-xl p-2 text-xs">
+              <input id="adm-c-time" type="text" placeholder="Time (LIVE NOW / 40m)" class="border rounded-xl p-2 text-xs">
+            </div>
+            <input id="adm-c-url" type="url" placeholder="YouTube / Google Drive Video Link" class="w-full border rounded-xl p-2 text-xs">
+            <select id="adm-c-free" class="w-full border rounded-xl p-2 text-xs"><option value="true">Free</option><option value="false">Premium Only</option></select>
+            <button onclick="admAddClass()" class="w-full bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold">Publish Class</button>
+          </div>
+          <div id="adm-list-classes" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- 2. Materials -->
+        <div id="adm-sec-materials" class="hidden space-y-3">
+          <div class="bg-white p-3.5 rounded-2xl border space-y-2.5">
+            <h4 class="font-bold text-xs text-teal-800">Add Study Material / PDF / Current Affairs / PYQ</h4>
+            <input id="adm-m-title" type="text" placeholder="Title (e.g., History Notes PDF)" class="w-full border rounded-xl p-2 text-xs">
+            <div class="grid grid-cols-2 gap-2">
+              <select id="adm-m-cat" class="border rounded-xl p-2 text-xs"><option value="study">SSC Study Material</option><option value="ca">Current Affairs</option><option value="pdf">PDF Notes</option><option value="pyq">PYQ</option></select>
+              <select id="adm-m-subject" class="border rounded-xl p-2 text-xs"><option>All</option><option>History</option><option>Polity</option><option>Geography</option><option>Mathematics</option><option>Reasoning</option><option>Static GK</option></select>
+            </div>
+            <select id="adm-m-exam" class="w-full border rounded-xl p-2 text-xs"><option>All SSC Exams</option><option>SSC CGL</option><option>SSC CHSL</option><option>SSC GD</option><option>Delhi Police</option><option>SSC MTS</option><option>Railway Exams</option></select>
+            <input id="adm-m-url" type="url" placeholder="PDF / Google Drive Link" class="w-full border rounded-xl p-2 text-xs">
+            <select id="adm-m-free" class="w-full border rounded-xl p-2 text-xs"><option value="true">Free</option><option value="false">Premium Only</option></select>
+            <button onclick="admAddMaterial()" class="w-full bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold">Publish Material</button>
+          </div>
+          <div id="adm-list-materials" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- 3. Mind Maps -->
+        <div id="adm-sec-mindmaps" class="hidden space-y-3">
+          <div class="bg-white p-3.5 rounded-2xl border space-y-2.5">
+            <h4 class="font-bold text-xs text-teal-800">Add Mind Map Branch</h4>
+            <select id="adm-mm-subject" class="w-full border rounded-xl p-2 text-xs"><option>History</option><option>Polity</option><option>Geography</option><option>Economics</option><option>Biology</option><option>Physics</option><option>Chemistry</option><option>Static GK</option><option>Computer</option><option>Mathematics</option><option>Reasoning</option></select>
+            <input id="adm-mm-root" type="text" placeholder="Main Topic (e.g., Freedom Struggle)" class="w-full border rounded-xl p-2 text-xs">
+            <input id="adm-mm-branch" type="text" placeholder="Branch (e.g., 1857 Revolt)" class="w-full border rounded-xl p-2 text-xs">
+            <textarea id="adm-mm-points" rows="3" placeholder="Har line mein 1 point likhein" class="w-full border rounded-xl p-2 text-xs"></textarea>
+            <select id="adm-mm-free" class="w-full border rounded-xl p-2 text-xs"><option value="true">Free</option><option value="false">Premium Only</option></select>
+            <button onclick="admAddMindMap()" class="w-full bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold">Publish Mind Map</button>
+          </div>
+          <div id="adm-list-mindmaps" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- 4. Tests -->
+        <div id="adm-sec-tests" class="hidden space-y-3">
+          <div class="bg-white p-3.5 rounded-2xl border space-y-2.5">
+            <h4 class="font-bold text-xs text-teal-800">Create Mock Test / MCQ Quiz</h4>
+            <input id="adm-t-title" type="text" placeholder="Test Title" class="w-full border rounded-xl p-2 text-xs">
+            <div class="grid grid-cols-3 gap-1.5">
+              <select id="adm-t-tag" class="border rounded-xl p-2 text-xs"><option>Mock Test</option><option>Test Series</option><option>PYQ</option><option>MCQ Practice</option></select>
+              <input id="adm-t-mins" type="number" value="10" class="border rounded-xl p-2 text-xs">
+              <select id="adm-t-free" class="border rounded-xl p-2 text-xs"><option value="true">Free</option><option value="false">Premium</option></select>
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-xl border space-y-1.5">
+              <p class="font-bold text-[11px]">Add Question (<span id="adm-q-count">0</span> added)</p>
+              <input id="adm-q-en" type="text" placeholder="Question (English)" class="w-full border rounded-lg p-1.5 text-xs">
+              <input id="adm-q-hi" type="text" placeholder="Question (Hindi - Optional)" class="w-full border rounded-lg p-1.5 text-xs">
+              <div class="grid grid-cols-2 gap-1.5">
+                <input id="adm-q-o0" type="text" placeholder="Opt A" class="border rounded-lg p-1.5 text-xs">
+                <input id="adm-q-o1" type="text" placeholder="Opt B" class="border rounded-lg p-1.5 text-xs">
+                <input id="adm-q-o2" type="text" placeholder="Opt C" class="border rounded-lg p-1.5 text-xs">
+                <input id="adm-q-o3" type="text" placeholder="Opt D" class="border rounded-lg p-1.5 text-xs">
+              </div>
+              <select id="adm-q-ans" class="w-full border rounded-lg p-1.5 text-xs"><option value="0">Correct: A</option><option value="1">Correct: B</option><option value="2">Correct: C</option><option value="3">Correct: D</option></select>
+              <button onclick="admPushQ()" class="w-full bg-slate-800 text-white py-1.5 rounded-lg text-xs font-bold">+ Add Question</button>
+            </div>
+            <button onclick="admPublishTest()" class="w-full bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold">Publish Test</button>
+          </div>
+          <div id="adm-list-tests" class="space-y-2 text-xs"></div>
+        </div>
+
+        <!-- 5. Payments & Users -->
+        <div id="adm-sec-payments" class="hidden space-y-3">
+          <div class="bg-white p-3.5 rounded-2xl border space-y-2">
+            <h4 class="font-bold text-xs text-orange-700">Payment Settings (UPI / Razorpay)</h4>
+            <input id="adm-cfg-price" type="text" placeholder="Price (e.g., ₹499/month)" class="w-full border rounded-xl p-2 text-xs">
+            <input id="adm-cfg-upi" type="text" placeholder="Your UPI ID (e.g., suresh@ybl)" class="w-full border rounded-xl p-2 text-xs">
+            <input id="adm-cfg-rzp" type="url" placeholder="Razorpay Payment Link (Optional)" class="w-full border rounded-xl p-2 text-xs">
+            <button onclick="admSaveConfig()" class="w-full bg-orange-500 text-white py-2 rounded-xl text-xs font-bold">Save Payment Settings</button>
+          </div>
+          <div class="bg-white p-3.5 rounded-2xl border space-y-2">
+            <h4 class="font-bold text-xs">Payment Requests (Approve UTR)</h4>
+            <div id="adm-list-payments" class="space-y-2 text-xs"></div>
+          </div>
+          <div class="bg-white p-3.5 rounded-2xl border space-y-2">
+            <h4 class="font-bold text-xs">Students (Toggle Free/Premium)</h4>
+            <div id="adm-list-users" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
+
+        <!-- 6. Alerts & Doubts -->
+        <div id="adm-sec-doubts" class="hidden space-y-3">
+          <div class="bg-white p-3.5 rounded-2xl border space-y-2">
+            <h4 class="font-bold text-xs text-teal-800">Send Announcement</h4>
+            <input id="adm-a-title" type="text" placeholder="Tag (LIVE NOW / NEW PDF)" class="w-full border rounded-xl p-2 text-xs">
+            <input id="adm-a-msg" type="text" placeholder="Message..." class="w-full border rounded-xl p-2 text-xs">
+            <button onclick="admAddAlert()" class="w-full bg-teal-700 text-white py-2 rounded-xl text-xs font-bold">Send Notification</button>
+            <div id="adm-list-announcements" class="space-y-1.5 text-xs pt-1"></div>
+          </div>
+          <div class="bg-white p-3.5 rounded-2xl border space-y-2">
+            <h4 class="font-bold text-xs">Student Doubts (Reply)</h4>
+            <div id="adm-list-doubts" class="space-y-2 text-xs"></div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -395,7 +531,7 @@
     let currentLang = 'en';
     let currentUser = null;
     let userProfile = { name: "Aspirant", isPremium: false, targetExam: "SSC CGL" };
-    let authMode = 'login';
+    let authMode = 'register';
     let appConfig = { priceText: "₹499/month", upiId: "", razorpayLink: "" };
 
     let liveClassesList = [];
@@ -405,10 +541,12 @@
     let currentClassTab = 'live';
     let userUnsub = null;
     let doubtsUnsub = null;
+    let adminUnsubs = [];
+    let admTempQs = [];
 
     const i18n = {
       en: {
-        tagline: "Smart Coaching Platform", readyMsg: "Ready to crack your SSC exam today?",
+        tagline: "Smart Coaching Platform", readyMsg: "Tap avatar to Register / Login",
         continueLearning: "Continue Learning", continueSub: "History — Mind Maps • Smart Revision", continueBtn: "Continue",
         quickAccess: "Quick Access", freePlusPremium: "Free + Premium",
         f_live: "Live Classes", f_recorded: "Recorded Lectures", f_study: "SSC Study Material",
@@ -421,7 +559,7 @@
         classesTitle: "Live & Recorded Classes", testsTitle: "Mock Tests & PYQ Series", mindmapTitle: "Visual Mind Maps"
       },
       hi: {
-        tagline: "स्मार्ट कोचिंग प्लेटफॉर्म", readyMsg: "क्या आप आज अपनी SSC परीक्षा की तैयारी के लिए तैयार हैं?",
+        tagline: "स्मार्ट कोचिंग प्लेटफॉर्म", readyMsg: "रजिस्टर / लॉगिन करने के लिए टैप करें",
         continueLearning: "पढ़ाई जारी रखें", continueSub: "इतिहास — माइंड मैप्स • स्मार्ट रिवीजन", continueBtn: "जारी रखें",
         quickAccess: "त्वरित पहुंच", freePlusPremium: "मुफ़्त + प्रीमियम",
         f_live: "लाइव क्लासेस", f_recorded: "रिकॉर्डेड लेक्चर", f_study: "SSC स्टडी मटेरियल",
@@ -436,18 +574,12 @@
     };
 
     const subjects = [
-      { en: "History", hi: "इतिहास", bg: "bg-[#8eb8d9]" },
-      { en: "Geography", hi: "भूगोल", bg: "bg-[#22b573]" },
-      { en: "Polity", hi: "राजव्यवस्था", bg: "bg-[#7c4dff]" },
-      { en: "Economics", hi: "अर्थशास्त्र", bg: "bg-[#f39221]" },
-      { en: "Biology", hi: "जीव विज्ञान", bg: "bg-[#29b6f6]" },
-      { en: "Physics", hi: "भौतिकी", bg: "bg-[#1e88e5]" },
-      { en: "Chemistry", hi: "रसायन विज्ञान", bg: "bg-[#e93f64]" },
-      { en: "Static GK", hi: "स्टैटिक GK", bg: "bg-[#00897b]" },
-      { en: "Computer", hi: "कंप्यूटर", bg: "bg-[#546e7a]" },
-      { en: "Mathematics", hi: "गणित", bg: "bg-[#103778]" },
-      { en: "Reasoning", hi: "रीजनिंग", bg: "bg-[#e0b819]" },
-      { en: "General Awareness", hi: "सामान्य ज्ञान", bg: "bg-[#6d4c41]" }
+      { en: "History", hi: "इतिहास", bg: "bg-[#8eb8d9]" }, { en: "Geography", hi: "भूगोल", bg: "bg-[#22b573]" },
+      { en: "Polity", hi: "राजव्यवस्था", bg: "bg-[#7c4dff]" }, { en: "Economics", hi: "अर्थशास्त्र", bg: "bg-[#f39221]" },
+      { en: "Biology", hi: "जीव विज्ञान", bg: "bg-[#29b6f6]" }, { en: "Physics", hi: "भौतिकी", bg: "bg-[#1e88e5]" },
+      { en: "Chemistry", hi: "रसायन विज्ञान", bg: "bg-[#e93f64]" }, { en: "Static GK", hi: "स्टैटिक GK", bg: "bg-[#00897b]" },
+      { en: "Computer", hi: "कंप्यूटर", bg: "bg-[#546e7a]" }, { en: "Mathematics", hi: "गणित", bg: "bg-[#103778]" },
+      { en: "Reasoning", hi: "रीजनिंग", bg: "bg-[#e0b819]" }, { en: "General Awareness", hi: "सामान्य ज्ञान", bg: "bg-[#6d4c41]" }
     ];
 
     const exams = [
@@ -479,10 +611,13 @@
       ]
     }];
 
+    // ==================== AUTH ====================
     auth.onAuthStateChanged(user => {
       currentUser = user;
       if (userUnsub) { userUnsub(); userUnsub = null; }
       if (doubtsUnsub) { doubtsUnsub(); doubtsUnsub = null; }
+      adminUnsubs.forEach(u => u());
+      adminUnsubs = [];
 
       if (user) {
         document.getElementById('logout-btn').classList.remove('hidden');
@@ -509,7 +644,7 @@
         userProfile = { name: "Aspirant", isPremium: false, targetExam: "SSC CGL" };
         document.getElementById('logout-btn').classList.add('hidden');
         document.getElementById('owner-admin-btn').classList.add('hidden');
-        document.getElementById('auth-btn-label').innerText = "Student Login / Register";
+        document.getElementById('auth-btn-label').innerText = "Student Register / Login";
         document.getElementById('my-doubts-list').innerHTML = '<p class="text-slate-400">Doubt dekhne ke liye login karein.</p>';
         updateUserUI();
       }
@@ -522,7 +657,7 @@
       document.getElementById('profile-avatar').innerText = initials;
       document.getElementById('greeting-name').innerText = currentUser ? `Hello, ${name}!` : `Welcome, ${name}!`;
       document.getElementById('profile-name').innerText = currentUser ? name : "Guest Aspirant";
-      document.getElementById('profile-meta').innerText = currentUser ? `${currentUser.email} • ${userProfile.targetExam || 'SSC'}` : "Tap Login / Register to save progress";
+      document.getElementById('profile-meta').innerText = currentUser ? `${currentUser.email} • ${userProfile.targetExam || 'SSC'}` : "Tap Register / Login to save progress";
 
       const isPrem = !!userProfile.isPremium || (currentUser && currentUser.email === ADMIN_EMAIL);
       userProfile.isPremium = isPrem;
@@ -544,11 +679,15 @@
 
     function setAuthMode(mode) {
       authMode = mode;
-      document.getElementById('tab-login').className = mode === 'login' ? "flex-1 py-1.5 rounded-lg bg-white text-teal-700 shadow-sm" : "flex-1 py-1.5 rounded-lg text-slate-500";
       document.getElementById('tab-register').className = mode === 'register' ? "flex-1 py-1.5 rounded-lg bg-white text-teal-700 shadow-sm" : "flex-1 py-1.5 rounded-lg text-slate-500";
+      document.getElementById('tab-login').className = mode === 'login' ? "flex-1 py-1.5 rounded-lg bg-white text-teal-700 shadow-sm" : "flex-1 py-1.5 rounded-lg text-slate-500";
       document.getElementById('auth-name').classList.toggle('hidden', mode === 'login');
       document.getElementById('auth-exam').classList.toggle('hidden', mode === 'login');
-      document.getElementById('auth-submit-btn').innerText = mode === 'login' ? "Login" : "Create Free Account";
+      document.getElementById('auth-hint').innerText = mode === 'register'
+        ? "Pehli baar aaye hain? Apna naam, email aur naya password banayein:"
+        : "Agar pehle se account bana liya hai toh apna Email aur Password daalein:";
+      document.getElementById('auth-submit-btn').innerText = mode === 'register' ? "Create Free Account" : "Login";
+      document.getElementById('auth-err').classList.add('hidden');
     }
 
     async function handleAuthSubmit() {
@@ -570,13 +709,248 @@
         }
         closeModal('authModal');
       } catch (e) {
-        err.innerText = e.message;
+        if (e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password') {
+          err.innerText = "Account nahi mila ya password galat hai! Agar aap naye hain toh upar 'New Register' par click karein.";
+        } else if (e.code === 'auth/email-already-in-use') {
+          err.innerText = "Ye Email pehle se registered hai! Upar 'Login' par click karke login karein.";
+        } else {
+          err.innerText = e.message;
+        }
         err.classList.remove('hidden');
       }
     }
 
     function logoutUser() { auth.signOut(); }
 
+    // ==================== IN-APP ADMIN FUNCTIONS ====================
+    function openAdminPanel() {
+      if (!currentUser || currentUser.email !== ADMIN_EMAIL) return;
+      openModal('adminModal');
+      if (!adminUnsubs.length) startInAppAdminListeners();
+    }
+
+    function showAdmSec(sec) {
+      ['classes','materials','mindmaps','tests','payments','doubts'].forEach(s => {
+        document.getElementById('adm-sec-' + s).classList.add('hidden');
+      });
+      document.getElementById('adm-sec-' + sec).classList.remove('hidden');
+      document.querySelectorAll('.adm-tab').forEach(b => {
+        b.className = b.dataset.sec === sec
+          ? "adm-tab bg-teal-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0"
+          : "adm-tab bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0";
+      });
+    }
+
+    async function admAddClass() {
+      const title = document.getElementById('adm-c-title').value.trim();
+      if (!title) return alert("Class title likhein!");
+      try {
+        await db.collection('classes').add({
+          title,
+          type: document.getElementById('adm-c-type').value,
+          subject: document.getElementById('adm-c-subject').value,
+          teacher: document.getElementById('adm-c-teacher').value.trim() || "Suresh Sir",
+          time: document.getElementById('adm-c-time').value.trim() || "NEW",
+          url: document.getElementById('adm-c-url').value.trim(),
+          free: document.getElementById('adm-c-free').value === 'true',
+          createdAt: Date.now()
+        });
+        document.getElementById('adm-c-title').value = '';
+        document.getElementById('adm-c-url').value = '';
+        alert("Class Live Ho Gayi!");
+      } catch (e) { alert("Error: " + e.message); }
+    }
+
+    async function admAddMaterial() {
+      const title = document.getElementById('adm-m-title').value.trim();
+      if (!title) return alert("Material title likhein!");
+      try {
+        await db.collection('materials').add({
+          title,
+          category: document.getElementById('adm-m-cat').value,
+          subject: document.getElementById('adm-m-subject').value,
+          exam: document.getElementById('adm-m-exam').value,
+          url: document.getElementById('adm-m-url').value.trim(),
+          free: document.getElementById('adm-m-free').value === 'true',
+          createdAt: Date.now()
+        });
+        document.getElementById('adm-m-title').value = '';
+        document.getElementById('adm-m-url').value = '';
+        alert("Material Live Ho Gaya!");
+      } catch (e) { alert("Error: " + e.message); }
+    }
+
+    async function admAddMindMap() {
+      const root = document.getElementById('adm-mm-root').value.trim();
+      const branch = document.getElementById('adm-mm-branch').value.trim();
+      const points = document.getElementById('adm-mm-points').value.split('\n').map(x => x.trim()).filter(Boolean);
+      if (!root || !branch || !points.length) return alert("Topic, Branch aur Points bharein!");
+      try {
+        await db.collection('mindmaps').add({
+          subject: document.getElementById('adm-mm-subject').value,
+          root, branch, points,
+          free: document.getElementById('adm-mm-free').value === 'true',
+          createdAt: Date.now()
+        });
+        document.getElementById('adm-mm-branch').value = '';
+        document.getElementById('adm-mm-points').value = '';
+        alert("Mind Map Live Ho Gaya!");
+      } catch (e) { alert("Error: " + e.message); }
+    }
+
+    function admPushQ() {
+      const q_en = document.getElementById('adm-q-en').value.trim();
+      const q_hi = document.getElementById('adm-q-hi').value.trim() || q_en;
+      const opts = [0,1,2,3].map(i => document.getElementById('adm-q-o'+i).value.trim());
+      if (!q_en || opts.some(o => !o)) return alert("Question aur 4 options bharein!");
+      admTempQs.push({ q_en, q_hi, opts_en: opts, opts_hi: opts, ans: parseInt(document.getElementById('adm-q-ans').value) });
+      document.getElementById('adm-q-count').innerText = admTempQs.length;
+      ['adm-q-en','adm-q-hi','adm-q-o0','adm-q-o1','adm-q-o2','adm-q-o3'].forEach(id => document.getElementById(id).value = '');
+    }
+
+    async function admPublishTest() {
+      const title = document.getElementById('adm-t-title').value.trim();
+      if (!title || !admTempQs.length) return alert("Test title aur kam se kam 1 question add karein!");
+      try {
+        await db.collection('tests').add({
+          title,
+          tag: document.getElementById('adm-t-tag').value,
+          mins: parseInt(document.getElementById('adm-t-mins').value) || 10,
+          free: document.getElementById('adm-t-free').value === 'true',
+          questions: admTempQs,
+          createdAt: Date.now()
+        });
+        admTempQs = [];
+        document.getElementById('adm-q-count').innerText = '0';
+        document.getElementById('adm-t-title').value = '';
+        alert("Mock Test Live Ho Gaya!");
+      } catch (e) { alert("Error: " + e.message); }
+    }
+
+    async function admSaveConfig() {
+      try {
+        await db.collection('app_config').doc('main').set({
+          priceText: document.getElementById('adm-cfg-price').value.trim() || "₹499/month",
+          upiId: document.getElementById('adm-cfg-upi').value.trim(),
+          razorpayLink: document.getElementById('adm-cfg-rzp').value.trim()
+        }, { merge: true });
+        alert("Payment Settings Saved!");
+      } catch (e) { alert("Error: " + e.message); }
+    }
+
+    async function admAddAlert() {
+      const tag = document.getElementById('adm-a-title').value.trim() || "UPDATE";
+      const msg = document.getElementById('adm-a-msg').value.trim();
+      if (!msg) return alert("Message likhein!");
+      try {
+        await db.collection('announcements').add({ tag, msg, createdAt: Date.now() });
+        document.getElementById('adm-a-msg').value = '';
+        alert("Notification Sent!");
+      } catch (e) { alert("Error: " + e.message); }
+    }
+
+    async function admDel(col, id) {
+      if (!confirm("Delete karein?")) return;
+      try { await db.collection(col).doc(id).delete(); } catch (e) { alert("Error: " + e.message); }
+    }
+
+    async function admApprovePay(payId, userId) {
+      try {
+        await db.collection('payment_requests').doc(payId).update({ status: 'approved' });
+        await db.collection('users').doc(userId).update({ isPremium: true });
+        alert("Student Premium Activated!");
+      } catch (e) { alert("Error: " + e.message); }
+    }
+
+    async function admTogglePrem(uid, cur) {
+      try { await db.collection('users').doc(uid).update({ isPremium: !cur }); } catch (e) { alert("Error: " + e.message); }
+    }
+
+    async function admReplyDoubt(id) {
+      const reply = prompt("Faculty Reply likhein:");
+      if (!reply) return;
+      try { await db.collection('doubts').doc(id).update({ reply, status: 'resolved' }); } catch (e) { alert("Error: " + e.message); }
+    }
+
+    function startInAppAdminListeners() {
+      document.getElementById('adm-cfg-price').value = appConfig.priceText || '';
+      document.getElementById('adm-cfg-upi').value = appConfig.upiId || '';
+      document.getElementById('adm-cfg-rzp').value = appConfig.razorpayLink || '';
+
+      adminUnsubs.push(db.collection('classes').onSnapshot(snap => {
+        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+        document.getElementById('adm-list-classes').innerHTML = docs.map(d => `
+          <div class="bg-white p-2.5 rounded-xl border flex justify-between items-center">
+            <div><b>${d.title}</b><br><span class="text-slate-500">${d.subject} • ${d.type} • ${d.free?'Free':'Premium'}</span></div>
+            <button onclick="admDel('classes','${d.id}')" class="text-red-600 font-bold px-2">Delete</button>
+          </div>`).join('');
+      }));
+
+      adminUnsubs.push(db.collection('materials').onSnapshot(snap => {
+        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+        document.getElementById('adm-list-materials').innerHTML = docs.map(d => `
+          <div class="bg-white p-2.5 rounded-xl border flex justify-between items-center">
+            <div><b>${d.title}</b><br><span class="text-slate-500">${d.category} • ${d.subject} • ${d.free?'Free':'Premium'}</span></div>
+            <button onclick="admDel('materials','${d.id}')" class="text-red-600 font-bold px-2">Delete</button>
+          </div>`).join('');
+      }));
+
+      adminUnsubs.push(db.collection('mindmaps').onSnapshot(snap => {
+        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+        document.getElementById('adm-list-mindmaps').innerHTML = docs.map(d => `
+          <div class="bg-white p-2.5 rounded-xl border flex justify-between items-center">
+            <div><b>${d.subject}: ${d.branch}</b><br><span class="text-slate-500">${d.root}</span></div>
+            <button onclick="admDel('mindmaps','${d.id}')" class="text-red-600 font-bold px-2">Delete</button>
+          </div>`).join('');
+      }));
+
+      adminUnsubs.push(db.collection('tests').onSnapshot(snap => {
+        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+        document.getElementById('adm-list-tests').innerHTML = docs.map(d => `
+          <div class="bg-white p-2.5 rounded-xl border flex justify-between items-center">
+            <div><b>${d.title}</b><br><span class="text-slate-500">${(d.questions||[]).length} Qs • ${d.free?'Free':'Premium'}</span></div>
+            <button onclick="admDel('tests','${d.id}')" class="text-red-600 font-bold px-2">Delete</button>
+          </div>`).join('');
+      }));
+
+      adminUnsubs.push(db.collection('payment_requests').onSnapshot(snap => {
+        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+        document.getElementById('adm-list-payments').innerHTML = docs.map(d => `
+          <div class="p-2 border rounded-xl flex justify-between items-center">
+            <div><b>${d.userName || d.email}</b><br><span class="text-slate-500">UTR: ${d.utr}</span></div>
+            ${d.status === 'pending'
+              ? `<button onclick="admApprovePay('${d.id}','${d.userId}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold">Approve</button>`
+              : `<span class="text-emerald-700 font-bold">Approved</span>`}
+          </div>`).join('') || '<p class="text-slate-400">No payment requests.</p>';
+      }));
+
+      adminUnsubs.push(db.collection('users').onSnapshot(snap => {
+        document.getElementById('adm-list-users').innerHTML = snap.docs.map(doc => {
+          const d = doc.data();
+          return `<div class="p-2 border rounded-xl flex justify-between items-center">
+            <div><b>${d.name || 'Student'}</b><br><span class="text-slate-500">${d.email} • ${d.isPremium?'PREMIUM':'FREE'}</span></div>
+            <button onclick="admTogglePrem('${doc.id}',${!!d.isPremium})" class="${d.isPremium?'bg-orange-500':'bg-teal-700'} text-white px-2 py-1 rounded-lg font-bold">${d.isPremium?'Make Free':'Give Premium'}</button>
+          </div>`;
+        }).join('');
+      }));
+
+      adminUnsubs.push(db.collection('announcements').onSnapshot(snap => {
+        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+        document.getElementById('adm-list-announcements').innerHTML = docs.map(d => `
+          <div class="p-2 border rounded-lg flex justify-between"><span><b>${d.tag}:</b> ${d.msg}</span><button onclick="admDel('announcements','${d.id}')" class="text-red-600 font-bold">X</button></div>`).join('');
+      }));
+
+      adminUnsubs.push(db.collection('doubts').onSnapshot(snap => {
+        const docs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+        document.getElementById('adm-list-doubts').innerHTML = docs.map(d => `
+          <div class="p-2 border rounded-xl space-y-1">
+            <b>${d.userName || 'Student'} (${d.subject})</b>: ${d.question}
+            ${d.reply ? `<p class="text-emerald-700"><b>Reply:</b> ${d.reply}</p>` : `<div><button onclick="admReplyDoubt('${d.id}')" class="bg-violet-600 text-white px-2 py-1 rounded-lg font-bold">Reply</button></div>`}
+          </div>`).join('') || '<p class="text-slate-400">No doubts yet.</p>';
+      }));
+    }
+
+    // ==================== STUDENT LIVE LISTENERS ====================
     db.collection('app_config').doc('main').onSnapshot(doc => {
       if (doc.exists) appConfig = Object.assign(appConfig, doc.data());
       document.getElementById('upgrade-btn-text').innerText = `Upgrade Now • ${appConfig.priceText || '₹499/month'}`;
@@ -610,6 +984,7 @@
         : `<div class="p-3 bg-slate-50 border rounded-xl text-xs text-slate-500">Abhi koi naya announcement nahi hai.</div>`;
     });
 
+    // ==================== STUDENT UI FUNCTIONS ====================
     function renderHomePills() {
       document.getElementById('subjects-list').innerHTML = subjects.map(s => `
         <button onclick="openSubjectDetail('${s.en}')" class="${s.bg} text-white text-[11px] font-semibold px-3 py-1 rounded-full shadow-sm">
@@ -796,34 +1171,38 @@
     }
 
     async function submitPaymentRequest() {
-      if (!currentUser) { alert("Pehle Login / Register karein!"); openModal('authModal'); return; }
+      if (!currentUser) { alert("Pehle Register / Login karein!"); openModal('authModal'); return; }
       const utr = document.getElementById('pay-utr').value.trim();
       if (!utr) return alert("Apna UTR / Transaction ID likhein!");
-      await db.collection('payment_requests').add({
-        userId: currentUser.uid, userName: userProfile.name, email: currentUser.email,
-        utr, status: 'pending', createdAt: Date.now()
-      });
-      document.getElementById('pay-utr').value = '';
-      const msg = document.getElementById('pay-status-msg');
-      msg.innerText = "Request bhej di gayi hai! Admin verify karte hi Premium chalu ho jayega.";
-      msg.classList.remove('hidden');
+      try {
+        await db.collection('payment_requests').add({
+          userId: currentUser.uid, userName: userProfile.name, email: currentUser.email,
+          utr, status: 'pending', createdAt: Date.now()
+        });
+        document.getElementById('pay-utr').value = '';
+        const msg = document.getElementById('pay-status-msg');
+        msg.innerText = "Request bhej di gayi hai! Admin verify karte hi Premium chalu ho jayega.";
+        msg.classList.remove('hidden');
+      } catch (e) { alert("Error: " + e.message); }
     }
 
     function openDoubtModal() {
-      if (!currentUser) { alert("Doubt poochne ke liye pehle Login karein!"); openModal('authModal'); return; }
+      if (!currentUser) { alert("Doubt poochne ke liye pehle Register / Login karein!"); openModal('authModal'); return; }
       openModal('doubtModal');
     }
 
     async function submitDoubt() {
       const q = document.getElementById('doubt-input').value.trim();
       if (!q || !currentUser) return;
-      await db.collection('doubts').add({
-        userId: currentUser.uid, userName: userProfile.name,
-        subject: document.getElementById('doubt-subject').value,
-        question: q, status: 'open', reply: '', createdAt: Date.now()
-      });
-      document.getElementById('doubt-input').value = '';
-      alert("Aapka doubt submit ho gaya hai!");
+      try {
+        await db.collection('doubts').add({
+          userId: currentUser.uid, userName: userProfile.name,
+          subject: document.getElementById('doubt-subject').value,
+          question: q, status: 'open', reply: '', createdAt: Date.now()
+        });
+        document.getElementById('doubt-input').value = '';
+        alert("Aapka doubt submit ho gaya hai!");
+      } catch (e) { alert("Error: " + e.message); }
     }
 
     function switchTab(tabId) {
