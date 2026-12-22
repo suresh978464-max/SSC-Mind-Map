@@ -1,4 +1,4 @@
- name: Build SSC MIND MAP APK
+name: Build SSC MIND MAP APK
 
 on:
   push:
@@ -25,13 +25,8 @@ jobs:
 
       - name: Generate Android Studio Project
         run: |
-          mkdir -p app/src/main/assets
-          mkdir -p app/src/main/java/com/sscmindmap/app
-          mkdir -p app/src/main/res/drawable
-          mkdir -p app/src/main/res/layout
-          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/assets app/src/main/java/com/sscmindmap/app app/src/main/res/drawable app/src/main/res/layout app/src/main/res/values
           cp index.html app/src/main/assets/index.html
-
           cat << 'EOF' > settings.gradle.kts
           pluginManagement {
               repositories {
@@ -50,25 +45,21 @@ jobs:
           rootProject.name = "SSCMindMap"
           include(":app")
           EOF
-
           cat << 'EOF' > build.gradle.kts
           plugins {
               id("com.android.application") version "8.5.2" apply false
               id("org.jetbrains.kotlin.android") version "1.9.24" apply false
           }
           EOF
-
           cat << 'EOF' > gradle.properties
           org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
           android.useAndroidX=true
           kotlin.code.style=official
           android.nonTransitiveRClass=true
           EOF
-
           cat << 'EOF' > app/proguard-rules.pro
           # ProGuard rules for SSC MIND MAP
           EOF
-
           cat << 'EOF' > app/build.gradle.kts
           plugins {
               id("com.android.application")
@@ -87,10 +78,7 @@ jobs:
               buildTypes {
                   release {
                       isMinifyEnabled = false
-                      proguardFiles(
-                          getDefaultProguardFile("proguard-android-optimize.txt"),
-                          "proguard-rules.pro"
-                      )
+                      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
                   }
               }
               compileOptions {
@@ -107,7 +95,6 @@ jobs:
               implementation("com.google.android.material:material:1.12.0")
           }
           EOF
-
           cat << 'EOF' > app/src/main/AndroidManifest.xml
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
@@ -133,13 +120,11 @@ jobs:
               </application>
           </manifest>
           EOF
-
           cat << 'EOF' > app/src/main/res/values/strings.xml
           <resources>
               <string name="app_name">SSC MIND MAP</string>
           </resources>
           EOF
-
           cat << 'EOF' > app/src/main/res/values/colors.xml
           <resources>
               <color name="primary_teal">#007A99</color>
@@ -148,7 +133,6 @@ jobs:
               <color name="white">#FFFFFF</color>
           </resources>
           EOF
-
           cat << 'EOF' > app/src/main/res/values/themes.xml
           <resources>
               <style name="Theme.SSCMindMap" parent="Theme.MaterialComponents.Light.NoActionBar">
@@ -159,16 +143,13 @@ jobs:
               </style>
           </resources>
           EOF
-
           cat << 'EOF' > app/src/main/res/drawable/ic_app_logo.xml
           <vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="108dp"
               android:height="108dp"
               android:viewportWidth="24"
               android:viewportHeight="24">
-              <path
-                  android:fillColor="#005F78"
-                  android:pathData="M0,0h24v24h-24z" />
+              <path android:fillColor="#005F78" android:pathData="M0,0h24v24h-24z" />
               <path
                   android:pathData="M12,6.5C10.2,6.5 8.8,7.6 8.4,9.1C7.1,9.4 6.2,10.6 6.2,11.9C6.2,12.9 6.7,13.8 7.5,14.3C7.3,15.4 7.9,16.6 9,17.1C9.6,17.4 10.3,17.5 11,17.3C11.3,17.7 11.7,18 12,18V6.5Z"
                   android:strokeWidth="1.3"
@@ -181,7 +162,6 @@ jobs:
                   android:strokeLineCap="round" />
           </vector>
           EOF
-
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
           <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
@@ -194,7 +174,6 @@ jobs:
                   android:layout_height="match_parent" />
           </FrameLayout>
           EOF
-
           cat << 'EOF' > app/src/main/java/com/sscmindmap/app/MainActivity.kt
           package com.sscmindmap.app
 
@@ -217,10 +196,8 @@ jobs:
           import androidx.appcompat.app.AppCompatActivity
 
           class MainActivity : AppCompatActivity() {
-
               private lateinit var webView: WebView
               private var filePathCallback: ValueCallback<Array<Uri>>? = null
-
               private val fileChooserLauncher = registerForActivityResult(
                   ActivityResultContracts.StartActivityForResult()
               ) { result ->
@@ -238,12 +215,9 @@ jobs:
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   setContentView(R.layout.activity_main)
-
                   window.statusBarColor = Color.parseColor("#004E66")
-
                   webView = findViewById(R.id.webView)
                   webView.overScrollMode = View.OVER_SCROLL_NEVER
-
                   val settings = webView.settings
                   settings.javaScriptEnabled = true
                   settings.domStorageEnabled = true
@@ -254,28 +228,16 @@ jobs:
                   settings.setSupportZoom(false)
                   settings.builtInZoomControls = false
                   settings.displayZoomControls = false
-
                   webView.webViewClient = object : WebViewClient() {
-                      override fun shouldOverrideUrlLoading(
-                          view: WebView?,
-                          request: WebResourceRequest?
-                      ): Boolean {
+                      override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
                           val url = request?.url?.toString() ?: return false
-                          if (url.startsWith("file://")) {
-                              return false
-                          }
+                          if (url.startsWith("file://")) return false
                           startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                           return true
                       }
                   }
-
                   webView.webChromeClient = object : WebChromeClient() {
-                      override fun onJsAlert(
-                          view: WebView?,
-                          url: String?,
-                          message: String?,
-                          result: JsResult?
-                      ): Boolean {
+                      override fun onJsAlert(view: WebView?, url: String?, message: String?, result: JsResult?): Boolean {
                           AlertDialog.Builder(this@MainActivity)
                               .setTitle("SSC MIND MAP")
                               .setMessage(message)
@@ -284,7 +246,6 @@ jobs:
                               .show()
                           return true
                       }
-
                       override fun onShowFileChooser(
                           webView: WebView?,
                           callback: ValueCallback<Array<Uri>>?,
@@ -292,16 +253,12 @@ jobs:
                       ): Boolean {
                           filePathCallback?.onReceiveValue(null)
                           filePathCallback = callback
-                          val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply {
-                              type = "*/*"
-                          }
+                          val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply { type = "*/*" }
                           fileChooserLauncher.launch(intent)
                           return true
                       }
                   }
-
                   webView.loadUrl("file:///android_asset/index.html")
-
                   onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
                       override fun handleOnBackPressed() {
                           if (webView.canGoBack()) {
@@ -321,8 +278,7 @@ jobs:
           EOF
 
       - name: Zip Complete Android Studio Project
-        run: |
-          zip -r SSCMindMap-AndroidStudio-Project.zip settings.gradle.kts build.gradle.kts gradle.properties app .github
+        run: zip -r SSCMindMap-AndroidStudio-Project.zip settings.gradle.kts build.gradle.kts gradle.properties app .github
 
       - name: Accept Android Licenses and Build APK
         run: |
