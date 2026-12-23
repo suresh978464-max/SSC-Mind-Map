@@ -9,7 +9,7 @@
 body{background:#f4f6fb;padding-bottom:75px}
 header{background:linear-gradient(135deg,#0b2a6b,#1565ff);color:#fff;padding:18px;border-radius:0 0 22px 22px}
 .logo{font-size:24px;font-weight:900}.logo span{color:#ffc107}
-.top{display:flex;justify-content:space-between;align-items:center}
+.top{display:flex;justify-content:space-between}
 .profile{display:flex;gap:12px;align-items:center;margin-top:18px}
 .avatar{width:54px;height:54px;background:#ffc107;color:#0b2a6b;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900}
 .badge{background:#ffc107;color:#000;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:bold}
@@ -18,16 +18,18 @@ header{background:linear-gradient(135deg,#0b2a6b,#1565ff);color:#fff;padding:18p
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .card{background:#fff;padding:14px 5px;border-radius:16px;text-align:center;box-shadow:0 2px 10px #0001;cursor:pointer}
 .icon{font-size:25px}.card p{font-size:11px;margin-top:6px;font-weight:bold}
-.subjects{display:flex;gap:10px;overflow-x:auto}.sub{min-width:95px;background:#fff;padding:14px;border-radius:16px;text-align:center;font-weight:bold;box-shadow:0 2px 10px #0001;cursor:pointer}
+.subjects{display:flex;gap:10px;overflow-x:auto}.sub{min-width:95px;background:#fff;padding:14px;border-radius:16px;text-align:center;font-weight:bold;box-shadow:0 2px 10px #0001}
 .exams{display:grid;grid-template-columns:1fr 1fr;gap:12px}.exam{background:linear-gradient(135deg,#1565ff,#00b0ff);color:#fff;padding:16px;border-radius:16px;font-weight:900;cursor:pointer}
-.list{background:#fff;margin:10px 16px;padding:15px;border-radius:15px;box-shadow:0 2px 8px #0001;cursor:pointer}
+.list{background:#fff;margin:10px 16px;padding:15px;border-radius:15px;box-shadow:0 2px 8px #0001}
 button{background:#ffc107;border:0;padding:11px 16px;border-radius:12px;font-weight:900;margin-top:12px;width:100%;cursor:pointer}
 input,select{width:100%;padding:12px;margin-top:10px;border:1px solid #ddd;border-radius:10px}
 .premium{margin:0 16px;background:linear-gradient(135deg,#111,#0b2a6b);color:#fff;padding:18px;border-radius:18px}
 .page{display:none}.page.active{display:block}
 nav{position:fixed;bottom:0;left:0;right:0;background:#fff;display:flex;justify-content:space-around;padding:10px;box-shadow:0 -2px 12px #0002;z-index:99}
 nav div{text-align:center;font-size:11px;font-weight:bold;cursor:pointer}
-#backBtn{position:fixed;top:12px;left:12px;width:auto;padding:8px 14px;z-index:999;display:none;margin:0;box-shadow:0 2px 10px #0003}
+#backBtn{position:fixed;top:12px;left:12px;width:auto;padding:8px 14px;z-index:999;display:none;margin:0}
+.lock{opacity:.75}.tagFree{background:#00c853;color:#fff;padding:2px 8px;border-radius:12px;font-size:11px}
+.tagPaid{background:#d50000;color:#fff;padding:2px 8px;border-radius:12px;font-size:11px}
 </style>
 </head>
 <body>
@@ -38,158 +40,216 @@ nav div{text-align:center;font-size:11px;font-weight:bold;cursor:pointer}
 <header>
 <div class="top"><div class="logo">SSC <span>MIND MAP</span></div><div>हिंदी | EN 🔔</div></div>
 <div class="profile"><div class="avatar">SC</div><div style="flex:1">
-<b>Hello, Suresh Choudhary</b> <span class="badge">PREMIUM</span>
+<b>Hello, Suresh Choudhary</b> <span class="badge" id="premiumBadge">FREE USER</span>
 <div style="font-size:12px;margin-top:4px">Continue Learning 72%</div>
 <div class="progress"><div class="bar"></div></div></div></div>
 </header>
 
 <div class="section"><h2>Quick Access</h2><div class="grid" id="quick"></div></div>
 
-<div class="section"><h2>Subject Wise PDF</h2><div class="subjects" id="pdfFolders"></div></div>
+<!-- Dashboard ke neeche wale dono Horizontal PDF Options HATA diye gaye hain -->
 
 <div class="section"><h2>Explore Subjects</h2><div class="subjects" id="subjects"></div></div>
-
 <div class="section"><h2>Exams Covered</h2><div class="exams" id="exams"></div></div>
 
-<div class="premium"><h3>👑 Unlock Premium</h3><p style="font-size:13px;margin-top:6px">Live Classes, Test Series, PDF Notes, Mind Maps</p>
-<button onclick="alert('Razorpay / UPI yahan connect hoga')">Upgrade Now ₹499/year</button></div>
+<div class="premium"><h3>👑 Unlock Premium</h3>
+<p style="font-size:13px;margin-top:6px">Paid PDF, Live Classes, Test Series sab unlock hoga</p>
+<button onclick="buyPremium()">Upgrade Now ₹499/year</button></div>
 </div>
 
 <!-- LIVE CLASSES -->
 <div id="classes" class="page"><div class="section"><h2>🔴 Live Classes</h2></div>
-<div class="list"><b>Polity - Fundamental Rights</b><br><small>Today 6 PM • Suresh Choudhary</small><button>Join Live</button></div>
-<div class="list"><b>Maths - Percentage Tricks</b><br><small>Today 8 PM</small><button>Join Live</button></div></div>
+<div class="list"><b>Polity - Fundamental Rights</b><br><small>Today 6 PM</small><button>Join Live</button></div></div>
 
 <!-- FREE WEEKLY TEST -->
 <div id="weeklyTest" class="page">
-<div class="section"><h2>🆓 Free Weekly Test</h2><p style="font-size:13px">Apni Exam ka Folder chuno</p></div>
-<div id="examFolders"></div>
-<div id="examTestList"></div>
-<div class="list" id="quiz" style="display:none">
-<b id="qText"></b><div id="options"></div><p id="result" style="margin-top:10px;font-weight:bold"></p>
-</div></div>
+<div class="section"><h2>🆓 Free Weekly Test</h2></div>
+<div id="examFolders"></div><div id="examTestList"></div>
+<div class="list" id="quiz" style="display:none"><b id="qText"></b><div id="options"></div><p id="result"></p></div>
+</div>
 
-<!-- MIND MAPS / FREE PDF -->
-<div id="mindmap" class="page"><div class="section"><h2>🧠 Mind Maps & Free PDF</h2></div>
-<div class="list">📁 <b>Free PDF</b><br><small>Saari Free PDF yahan milengi</small></div>
-<div class="list">🏛️ History - Mughal Empire Mind Map</div>
+<!-- FREE PDF PAGE : Sirf Free Database -->
+<div id="freePdf" class="page">
+<div class="section"><h2>📁 Free PDF</h2><p style="font-size:13px">Ye sabke liye free hai</p></div>
+<div id="freePdfList"></div>
+</div>
+
+<!-- PAID PDF PAGE : Sirf Paid Database -->
+<div id="paidPdf" class="page">
+<div class="section"><h2>👑 Paid PDF</h2><p style="font-size:13px">Sirf Premium Users ke liye</p></div>
+<div id="paidPdfList"></div>
+</div>
+
+<!-- MIND MAPS -->
+<div id="mindmap" class="page"><div class="section"><h2>🧠 Mind Maps</h2></div>
+<div class="list">🏛️ History - Mughal Empire</div>
 <div class="list">🌍 Geography - Rivers of India</div>
-<div class="list">⚖️ Polity - Constitution Articles</div>
-<div class="list">🧬 Biology - Human Body</div></div>
+<div class="list">⚖️ Polity - Constitution Articles</div></div>
 
-<!-- ADMIN -->
+<!-- ADMIN PANEL -->
 <div id="admin" class="page"><div class="section"><h2>🛠️ Admin Panel</h2></div>
-<div class="list"><b>1. Live & Recorded Classes</b>
-<input id="classTitle" placeholder="Class Title">
-<select id="classSubject"><option>Polity</option><option>History</option><option>Geography</option><option>Maths</option><option>Reasoning</option></select>
-<input placeholder="Teacher Name" value="Suresh Choudhary">
-<input placeholder="Time - Today 6 PM">
-<input placeholder="YouTube Video Link">
-<button onclick="alert('Class Publish ho gayi ✅')">Publish Class</button></div>
 
-<div class="list"><b>🎥 Admin Video Upload (Max 200 MB)</b>
+<div class="list"><b>🎥 Video Upload (Max 200 MB)</b>
 <input type="file" id="videoFile" accept="video/*">
-<progress id="uploadProgress" value="0" max="100" style="width:100%;margin-top:12px"></progress>
-<p id="uploadMsg" style="font-size:13px;margin-top:8px"></p>
-<button onclick="uploadVideo()">Upload Video</button></div>
+<button onclick="uploadVideo()">Upload Video</button><p id="uploadMsg"></p></div>
 
-<div class="list">2. PDFs, Study & CA</div>
+<!-- ADMIN : FREE PDF ALAG -->
+<div class="list" style="border:2px solid #00c853">
+<b>🟢 Admin - Free PDF Upload</b>
+<input id="freePdfTitle" placeholder="Free PDF ka Title">
+<select id="freePdfSubject"><option>History</option><option>Geography</option><option>Polity</option><option>Maths</option><option>GK</option></select>
+<input type="file" id="freePdfFile" accept="application/pdf">
+<button onclick="uploadPdf('free')" style="background:#00c853;color:#fff">Upload Free PDF</button>
+</div>
+
+<!-- ADMIN : PAID PDF ALAG -->
+<div class="list" style="border:2px solid #d50000">
+<b>🔴 Admin - Paid PDF Upload</b>
+<input id="paidPdfTitle" placeholder="Paid PDF ka Title">
+<select id="paidPdfSubject"><option>History</option><option>Geography</option><option>Polity</option><option>Maths</option><option>GK</option></select>
+<input type="file" id="paidPdfFile" accept="application/pdf">
+<button onclick="uploadPdf('paid')" style="background:#d50000;color:#fff">Upload Paid PDF</button>
+</div>
+
+<div class="list">1. Live & Recorded Classes</div>
 <div class="list">3. Mind Maps</div>
 <div class="list">4. Mock Tests & MCQs</div>
 <div class="list">5. Payments & Students</div>
-<div class="list">6. Doubts & Alerts</div></div>
+<div class="list">6. Doubts & Alerts</div>
+</div>
 
 <!-- PROFILE -->
 <div id="profile" class="page"><div class="section"><h2>👤 My Profile</h2></div>
-<div class="list"><b>Suresh Choudhary</b><br><small>Premium Active • Rank #128</small></div>
+<div class="list"><b>Suresh Choudhary</b><br><small id="profileStatus">Free User</small></div>
 <div class="list" onclick="show('admin')">🛠️ Open Live Admin Control Panel</div>
-<div class="list">🏆 My Performance</div>
-<div class="list">❓ My Doubts</div>
-<div class="list">🔄 Switch Account</div>
-<div class="list" onclick="alert('Logout ho gaya')">🚪 Logout</div></div>
+<div class="list" onclick="show('freePdf')">📁 Free PDF</div>
+<div class="list" onclick="show('paidPdf')">👑 Paid PDF</div>
+<div class="list" onclick="togglePremiumTest()">🧪 Test: Premium ON/OFF karo</div>
+<div class="list">🚪 Logout</div></div>
 
 <nav>
 <div onclick="show('home')">🏠<br>Home</div>
 <div onclick="show('classes')">▶️<br>Classes</div>
 <div onclick="show('weeklyTest')">📝<br>Free Test</div>
-<div onclick="show('mindmap')">🧠<br>Mind Maps</div>
+<div onclick="show('freePdf')">📁<br>Free PDF</div>
 <div onclick="show('profile')">👤<br>Profile</div>
 </nav>
 
 <script>
-// BACK BUTTON SYSTEM
+// ===== ACCESS CONTROL =====
+let isPremium = localStorage.getItem('isPremium')==='true';
+function updatePremiumUI(){
+  document.getElementById('premiumBadge').innerText=isPremium?'PREMIUM':'FREE USER';
+  document.getElementById('profileStatus').innerText=isPremium?'Premium Active 👑':'Free User';
+  renderPdfs();
+}
+function buyPremium(){alert('Razorpay/UPI payment ke baad Premium ON hoga');}
+function togglePremiumTest(){
+  isPremium=!isPremium;
+  localStorage.setItem('isPremium',isPremium);
+  updatePremiumUI();
+  alert(isPremium?'👑 Premium ON - Paid PDF khul gayi':'Free Mode ON - Paid PDF lock ho gayi');
+}
+
+// ===== ALAG-ALAG DATABASE =====
+// Free aur Paid kabhi mix nahi honge, dono ki key alag hai
+let freePdfDB = JSON.parse(localStorage.getItem('freePdfDB')||'[{"title":"History Free Notes","subject":"History","url":"#"}]');
+let paidPdfDB = JSON.parse(localStorage.getItem('paidPdfDB')||'[{"title":"Polity Premium Notes","subject":"Polity","url":"#"}]');
+
+function saveDB(){
+  localStorage.setItem('freePdfDB',JSON.stringify(freePdfDB));
+  localStorage.setItem('paidPdfDB',JSON.stringify(paidPdfDB));
+}
+
+function uploadPdf(type){
+  const isFree = type==='free';
+  const title=document.getElementById(isFree?'freePdfTitle':'paidPdfTitle').value.trim();
+  const subject=document.getElementById(isFree?'freePdfSubject':'paidPdfSubject').value;
+  const file=document.getElementById(isFree?'freePdfFile':'paidPdfFile').files[0];
+  if(!title) return alert('PDF ka Title likho');
+  if(!file) return alert('PDF file select karo');
+
+  const pdf={title,subject,url:URL.createObjectURL(file),access:type};
+
+  if(isFree){ freePdfDB.push(pdf); }   // Sirf Free DB mein jayegi
+  else{ paidPdfDB.push(pdf); }          // Sirf Paid DB mein jayegi
+
+  saveDB(); renderPdfs();
+  alert(isFree?'✅ Free PDF upload ho gayi, sirf Free section mein dikhegi':'✅ Paid PDF upload ho gayi, sirf Paid section mein dikhegi');
+}
+
+function renderPdfs(){
+  // FREE PAGE: sirf freePdfDB
+  document.getElementById('freePdfList').innerHTML =
+    freePdfDB.length ? freePdfDB.map(p=>
+    `<div class="list"><span class="tagFree">FREE</span> <b>${p.title}</b><br><small>${p.subject}</small>
+     <button onclick="window.open('${p.url}')">📥 View / Download</button></div>`).join('')
+    : '<div class="list">Abhi koi Free PDF nahi hai</div>';
+
+  // PAID PAGE: sirf paidPdfDB + Access Control
+  document.getElementById('paidPdfList').innerHTML =
+    paidPdfDB.length ? paidPdfDB.map(p=>
+    isPremium
+    ? `<div class="list"><span class="tagPaid">PAID</span> <b>${p.title}</b><br><small>${p.subject}</small>
+       <button onclick="window.open('${p.url}')">📥 View / Download</button></div>`
+    : `<div class="list lock"><span class="tagPaid">PAID</span> <b>🔒 ${p.title}</b><br><small>${p.subject} • Premium chahiye</small>
+       <button onclick="buyPremium()">👑 Unlock Premium ₹499</button></div>`
+    ).join('')
+    : '<div class="list">Abhi koi Paid PDF nahi hai</div>';
+}
+
+// ===== BACK BUTTON =====
 let pageHistory=['home'];
 function show(id){
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.getElementById(id).classList.add('active');
-  if(pageHistory[pageHistory.length-1]!==id) pageHistory.push(id);
+  if(pageHistory[pageHistory.length-1]!==id)pageHistory.push(id);
   document.getElementById('backBtn').style.display=id==='home'?'none':'block';
+  if(id==='freePdf'||id==='paidPdf')renderPdfs();
   window.scrollTo(0,0);
 }
 function goBack(){
-  if(pageHistory.length>1){
-    pageHistory.pop();
-    let prev=pageHistory[pageHistory.length-1];
-    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-    document.getElementById(prev).classList.add('active');
-    document.getElementById('backBtn').style.display=prev==='home'?'none':'block';
-  }
+  if(pageHistory.length>1){pageHistory.pop();let prev=pageHistory[pageHistory.length-1];
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(prev).classList.add('active');
+  document.getElementById('backBtn').style.display=prev==='home'?'none':'block';}
 }
 history.pushState(null,'',location.href);
 window.onpopstate=()=>{goBack();history.pushState(null,'',location.href);};
 
-// QUICK ACCESS
-const quick=[["🔴","Live Classes","classes"],["🎥","Recorded","classes"],["📚","Study Material","mindmap"],["🧠","Mind Maps","mindmap"],["📰","Current Affairs","home"],["📄","PDF Notes","mindmap"],["❓","MCQ Practice","weeklyTest"],["📝","Mock Tests","weeklyTest"],["📜","PYQ","weeklyTest"],["🏆","Test Series","weeklyTest"],["📊","Ranking","profile"],["💬","Doubt Support","profile"]];
-quickEl=document.getElementById('quick');
-quickEl.innerHTML=quick.map(x=>`<div class="card" onclick="show('${x[2]}')"><div class="icon">${x[0]}</div><p>${x[1]}</p></div>`).join('');
-
-// SUBJECT WISE PDF - Hindi hata diya, Free PDF laga diya
-const pdfs=["📁 Free PDF","🏛️ History PDF","🌍 Geography PDF","⚖️ Polity PDF","➗ Maths PDF","🧩 Reasoning PDF","🌐 GK PDF"];
-document.getElementById('pdfFolders').innerHTML=pdfs.map(p=>`<div class="sub" onclick="show('mindmap')">${p}</div>`).join('');
+// ===== DASHBOARD =====
+// PDF Class Notes HATA kar Free PDF laga diya
+const quick=[["🔴","Live Classes","classes"],["🎥","Recorded","classes"],["📚","Study Material","mindmap"],["🧠","Mind Maps","mindmap"],["📰","Current Affairs","home"],["📁","Free PDF","freePdf"],["👑","Paid PDF","paidPdf"],["❓","MCQ Practice","weeklyTest"],["📝","Mock Tests","weeklyTest"],["📜","PYQ","weeklyTest"],["🏆","Test Series","weeklyTest"],["💬","Doubt Support","profile"]];
+document.getElementById('quick').innerHTML=quick.map(x=>`<div class="card" onclick="show('${x[2]}')"><div class="icon">${x[0]}</div><p>${x[1]}</p></div>`).join('');
 
 const subs=["🏛️ History","🌍 Geography","⚖️ Polity","💰 Economics","🧬 Biology","⚛️ Physics","🧪 Chemistry","📌 Static GK","💻 Computer","➗ Maths","🧩 Reasoning","🌐 GK"];
 document.getElementById('subjects').innerHTML=subs.map(s=>`<div class="sub">${s}</div>`).join('');
 
-// FREE WEEKLY TEST - EXAM WISE FOLDER
-const weeklyTests={
-"SSC GD":[{t:"SSC GD Free Weekly Test 1",q:80,time:60}],
-"SSC CGL":[{t:"SSC CGL Free Weekly Test 1",q:100,time:60}],
-"SSC CHSL":[{t:"SSC CHSL Free Weekly Test 1",q:100,time:60}],
-"Delhi Police":[{t:"Delhi Police Free Weekly Test 1",q:100,time:90}],
-"SSC MTS":[{t:"SSC MTS Free Weekly Test 1",q:90,time:90}],
-"Railway":[{t:"Railway Free Weekly Test 1",q:100,time:90}]
-};
+// ===== FREE WEEKLY TEST =====
+const weeklyTests={"SSC GD":80,"SSC CGL":100,"SSC CHSL":100,"Delhi Police":100,"SSC MTS":90,"Railway":100};
 document.getElementById('exams').innerHTML=Object.keys(weeklyTests).map(e=>`<div class="exam" onclick="show('weeklyTest');openExamFolder('${e}')">${e}<br><small>Free Weekly Test</small></div>`).join('');
-document.getElementById('examFolders').innerHTML=Object.keys(weeklyTests).map(e=>`<div class="list" onclick="openExamFolder('${e}')">📁 <b>${e}</b><br><small>Free Weekly Test kholne ke liye click karo</small></div>`).join('');
-
+document.getElementById('examFolders').innerHTML=Object.keys(weeklyTests).map(e=>`<div class="list" onclick="openExamFolder('${e}')">📁 <b>${e}</b><br><small>Free Weekly Test</small></div>`).join('');
 function openExamFolder(exam){
-  document.getElementById('examTestList').innerHTML=
-  `<div class="section"><h2>${exam} - Free Test</h2></div>`+
-  weeklyTests[exam].map(t=>`<div class="list"><b>${t.t}</b><br><small>${t.q} Questions • ${t.time} Min</small><button onclick="startTest('${exam}')">Start Free Test</button></div>`).join('');
-  document.getElementById('examTestList').scrollIntoView({behavior:'smooth'});
+  document.getElementById('examTestList').innerHTML=`<div class="section"><h2>${exam} - Free Test</h2></div>
+  <div class="list"><b>${exam} Free Weekly Test 1</b><br><small>${weeklyTests[exam]} Questions</small>
+  <button onclick="startTest('${exam}')">Start Free Test</button></div>`;
 }
 function startTest(exam){
   document.getElementById('quiz').style.display='block';
   document.getElementById('qText').innerText=exam+' Q1. Bharat ke Rashtrapati kaun hain?';
-  document.getElementById('options').innerHTML=
-  `<button onclick="ans(true)">Droupadi Murmu</button><button onclick="ans(false)">Narendra Modi</button>`;
-  document.getElementById('result').innerText='';
+  document.getElementById('options').innerHTML=`<button onclick="ans(true)">Droupadi Murmu</button><button onclick="ans(false)">Narendra Modi</button>`;
 }
-function ans(ok){document.getElementById('result').innerText=ok?'✅ Sahi Jawab! +2 Marks':'❌ Galat Jawab';}
+function ans(ok){document.getElementById('result').innerText=ok?'✅ Sahi Jawab +2':'❌ Galat Jawab';}
 
-// ADMIN VIDEO UPLOAD 200MB
+// ===== VIDEO UPLOAD 200MB =====
 function uploadVideo(){
-  const file=document.getElementById('videoFile').files[0];
-  const msg=document.getElementById('uploadMsg');
-  const bar=document.getElementById('uploadProgress');
-  if(!file) return alert('Pehle video select karo');
-  if(file.size>200*1024*1024) return alert('❌ Video 200 MB se badi hai');
-  let p=0; msg.innerText='Upload ho rahi hai: '+file.name;
-  let iv=setInterval(()=>{p+=10;bar.value=p;
-    if(p>=100){clearInterval(iv);
-      msg.innerText='✅ Select ho gayi: '+file.name+' ('+(file.size/1024/1024).toFixed(1)+' MB). Asli save ke liye Cloudinary/Firebase connect karna hoga.';
-    }},200);
+  const f=document.getElementById('videoFile').files[0];
+  if(!f)return alert('Video select karo');
+  if(f.size>200*1024*1024)return alert('❌ 200 MB se badi hai');
+  document.getElementById('uploadMsg').innerText='✅ '+f.name+' ('+(f.size/1024/1024).toFixed(1)+' MB)';
 }
+
+updatePremiumUI();
 </script>
 </body>
 </html>
