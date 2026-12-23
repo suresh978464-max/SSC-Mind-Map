@@ -13,7 +13,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-    body { font-family: 'Inter', sans-serif; background-color: #f3f4f6; -webkit-tap-highlight-color: transparent; user-select: none; }
+    body { font-family: 'Inter', sans-serif; background: #f3f4f6; -webkit-tap-highlight-color: transparent; user-select: none; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .rwa-header { background: linear-gradient(135deg, #2740a8 0%, #1d2f7a 100%); }
@@ -21,56 +21,43 @@
 </head>
 <body class="w-full h-screen bg-[#f3f4f6] overflow-hidden flex flex-col">
 
-  <!-- ==================== RWA-STYLE OPENING LOGIN / OTP GATE ==================== -->
+  <!-- RWA-STYLE OPENING LOGIN / OTP GATE -->
   <div id="auth-gate" class="fixed inset-0 bg-gradient-to-b from-slate-50 to-white z-50 flex flex-col justify-center p-6 overflow-y-auto">
-    <div class="max-w-sm w-full mx-auto space-y-6">
+    <div class="max-w-sm w-full mx-auto space-y-5">
       <div class="text-center space-y-2">
-        <div class="w-24 h-24 mx-auto rounded-full bg-gradient-to-br from-[#2740a8] to-[#1d2f7a] p-4 shadow-lg border-4 border-orange-400/80 flex items-center justify-center">
-          <svg viewBox="0 0 24 24" class="w-14 h-14" fill="none" stroke-width="1.8">
+        <div class="w-20 h-20 mx-auto rounded-full rwa-header p-3.5 shadow-lg border-4 border-orange-400 flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="w-12 h-12" fill="none" stroke-width="1.8">
             <path d="M12 4.5C9.5 4.5 7.5 6 7 8c-1.8.4-3 2-3 3.8 0 1.3.7 2.5 1.8 3.2-.3 1.5.5 3.1 2 3.8.8.4 1.8.5 2.7.2.5.6 1 .9 1.5 1V4.5z" stroke="#38bdf8" stroke-linecap="round"/>
             <path d="M12 4.5c2.5 0 4.5 1.5 5 3.5 1.8.4 3 2 3 3.8 0 1.3-.7 2.5-1.8 3.2.3 1.5-.5 3.1-2 3.8-.8.4-1.8.5-2.7.2-.5.6-1 .9-1.5 1V4.5z" stroke="#fb923c" stroke-linecap="round"/>
-            <circle cx="9" cy="10" r="1.1" fill="#38bdf8"/><circle cx="15" cy="10" r="1.1" fill="#fb923c"/>
-            <circle cx="8.5" cy="14" r="1.1" fill="#38bdf8"/><circle cx="15.5" cy="14" r="1.1" fill="#fb923c"/>
           </svg>
         </div>
-        <h1 class="font-extrabold text-2xl text-[#1d2f7a] tracking-tight">SSC MIND MAP</h1>
+        <h1 class="font-extrabold text-2xl text-[#1d2f7a]">SSC MIND MAP</h1>
         <p class="text-xs text-slate-500">Smart Competitive Exam Coaching</p>
       </div>
 
-      <div id="gate-signin-box" class="space-y-3.5">
-        <div>
-          <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Email / Account</label>
-          <input id="gate-si-email" type="email" placeholder="Enter your email" class="w-full bg-white border border-slate-300 rounded-xl p-3 text-sm focus:outline-[#2740a8]">
-        </div>
-        <div>
-          <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Password</label>
-          <input id="gate-si-pass" type="password" placeholder="Enter password" class="w-full bg-white border border-slate-300 rounded-xl p-3 text-sm focus:outline-[#2740a8]">
-        </div>
+      <div id="gate-signin-box" class="space-y-3">
+        <input id="gate-si-email" type="email" placeholder="Enter Email" class="w-full bg-white border rounded-xl p-3 text-sm">
+        <input id="gate-si-pass" type="password" placeholder="Enter Password" class="w-full bg-white border rounded-xl p-3 text-sm">
         <p id="gate-si-err" class="hidden text-xs text-red-600 font-semibold"></p>
-        <button id="gate-si-btn" onclick="gateSignIn()" class="w-full bg-[#2740a8] text-white font-bold py-3.5 rounded-xl text-sm shadow-md">Sign In</button>
+        <button id="gate-si-btn" onclick="gateSignIn()" class="w-full bg-[#2740a8] text-white font-bold py-3.5 rounded-xl text-sm shadow">Sign In</button>
         <button onclick="switchGate('register')" class="w-full bg-white border-2 border-[#2740a8] text-[#2740a8] font-bold py-3 rounded-xl text-sm">Register (New Student OTP)</button>
-        <button onclick="forgotPassword()" class="w-full text-center text-xs text-slate-500 font-semibold pt-1">Forgot Password? Reset via Email</button>
+        <button onclick="forgotPassword()" class="w-full text-center text-xs text-slate-500 font-semibold">Forgot Password? Reset via Email</button>
       </div>
 
-      <div id="gate-register-box" class="hidden space-y-3">
+      <div id="gate-register-box" class="hidden space-y-2.5">
         <div id="gate-reg-step1" class="space-y-2.5">
-          <p class="text-xs font-bold text-indigo-800 bg-indigo-50 p-2.5 rounded-xl text-center">Naya Account Banane ke liye Real OTP Verify Karein</p>
-          <input id="gate-reg-name" type="text" placeholder="Full Name" class="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs">
-          <input id="gate-reg-phone" type="tel" placeholder="Mobile Number (+91)" class="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs">
-          <input id="gate-reg-email" type="email" placeholder="Email Address (OTP yahan aayega)" class="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs">
-          <input id="gate-reg-pass" type="password" placeholder="Create App Password (min 6 chars)" class="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs">
-          <select id="gate-reg-exam" class="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs">
-            <option>SSC CGL</option><option>SSC CHSL</option><option>SSC GD</option><option>Delhi Police</option><option>SSC MTS</option><option>Railway Exams</option>
-          </select>
-          <button id="gate-otp-btn" onclick="sendEmailOtp()" class="w-full bg-[#2740a8] text-white font-bold py-3 rounded-xl text-sm shadow">Get 6-Digit Email OTP</button>
+          <input id="gate-reg-name" type="text" placeholder="Full Name" class="w-full bg-white border rounded-xl p-3 text-xs">
+          <input id="gate-reg-phone" type="tel" placeholder="Mobile Number (+91)" class="w-full bg-white border rounded-xl p-3 text-xs">
+          <input id="gate-reg-email" type="email" placeholder="Email Address (OTP yahan aayega)" class="w-full bg-white border rounded-xl p-3 text-xs">
+          <input id="gate-reg-pass" type="password" placeholder="Create Password (min 6 chars)" class="w-full bg-white border rounded-xl p-3 text-xs">
+          <select id="gate-reg-exam" class="w-full bg-white border rounded-xl p-3 text-xs"><option>SSC CGL</option><option>SSC CHSL</option><option>SSC GD</option><option>Delhi Police</option><option>SSC MTS</option><option>Railway Exams</option></select>
+          <button id="gate-otp-btn" onclick="sendEmailOtp()" class="w-full bg-[#2740a8] text-white font-bold py-3 rounded-xl text-sm">Get 6-Digit Email OTP</button>
         </div>
         <div id="gate-reg-step2" class="hidden space-y-3">
-          <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl text-xs text-emerald-800 text-center">
-            6-digit OTP bhej diya gaya hai:<br><b id="gate-reg-sent-email"></b>
-          </div>
+          <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl text-xs text-emerald-800 text-center">OTP sent to: <b id="gate-reg-sent-email"></b></div>
           <input id="gate-reg-otp" type="number" placeholder="Enter 6-Digit OTP" class="w-full bg-white border-2 border-[#2740a8] rounded-xl p-3 text-center font-extrabold text-lg tracking-widest">
-          <button id="gate-verify-btn" onclick="verifyAndRegister()" class="w-full bg-emerald-600 text-white font-bold py-3.5 rounded-xl text-sm shadow">Verify OTP & Open App</button>
-          <button onclick="sendEmailOtp()" class="w-full text-xs font-bold text-[#2740a8] text-center">Resend OTP</button>
+          <button id="gate-verify-btn" onclick="verifyAndRegister()" class="w-full bg-emerald-600 text-white font-bold py-3.5 rounded-xl text-sm">Verify OTP & Open App</button>
+          <button onclick="sendEmailOtp()" class="w-full text-xs font-bold text-[#2740a8]">Resend OTP</button>
         </div>
         <p id="gate-reg-err" class="hidden text-xs text-red-600 font-semibold text-center"></p>
         <button onclick="switchGate('signin')" class="w-full text-xs font-bold text-slate-600 pt-1">← Back to Sign In</button>
@@ -78,36 +65,25 @@
     </div>
   </div>
 
-  <!-- ==================== MAIN APP SHELL ==================== -->
+  <!-- MAIN APP SHELL -->
   <div class="relative w-full h-full bg-[#f3f4f6] overflow-hidden flex flex-col">
-
-    <header class="rwa-header text-white px-4 py-3 shrink-0 shadow-md z-20">
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <i data-lucide="menu" class="w-5 h-5 text-white/90 cursor-pointer" onclick="switchTab('profile')"></i>
-          <select id="exam-filter" onchange="onExamFilterChange()" class="bg-transparent text-white font-bold text-sm focus:outline-none cursor-pointer">
-            <option value="All" class="text-slate-900">All ▾</option>
-            <option value="SSC CGL" class="text-slate-900">SSC CGL</option>
-            <option value="SSC CHSL" class="text-slate-900">SSC CHSL</option>
-            <option value="SSC GD" class="text-slate-900">SSC GD</option>
-            <option value="Delhi Police" class="text-slate-900">Delhi Police</option>
-            <option value="SSC MTS" class="text-slate-900">SSC MTS</option>
-            <option value="Railway Exams" class="text-slate-900">Railway Exams</option>
-          </select>
-        </div>
-        <span class="font-extrabold text-xs tracking-wide bg-white/15 px-2.5 py-1 rounded-full">SSC MIND MAP</span>
-        <div class="flex items-center gap-3">
-          <button onclick="openModal('notificationsModal')" class="relative"><i data-lucide="bell" class="w-5 h-5"></i><span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full"></span></button>
-          <button onclick="openModal('searchModal')"><i data-lucide="search" class="w-5 h-5"></i></button>
-        </div>
+    <header class="rwa-header text-white px-4 py-3 shrink-0 shadow-md z-20 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <i data-lucide="menu" class="w-5 h-5 cursor-pointer" onclick="switchTab('profile')"></i>
+        <select id="exam-filter" onchange="onExamFilterChange()" class="bg-transparent text-white font-bold text-sm focus:outline-none">
+          <option value="All" class="text-slate-900">All ▾</option><option value="SSC CGL" class="text-slate-900">SSC CGL</option><option value="SSC CHSL" class="text-slate-900">SSC CHSL</option><option value="SSC GD" class="text-slate-900">SSC GD</option><option value="Delhi Police" class="text-slate-900">Delhi Police</option><option value="SSC MTS" class="text-slate-900">SSC MTS</option><option value="Railway Exams" class="text-slate-900">Railway Exams</option>
+        </select>
+      </div>
+      <span class="font-extrabold text-xs bg-white/15 px-2.5 py-1 rounded-full">SSC MIND MAP</span>
+      <div class="flex items-center gap-3">
+        <button onclick="openModal('notificationsModal')" class="relative"><i data-lucide="bell" class="w-5 h-5"></i><span class="absolute -top-0.5 -right-0.5 w-2 h-2 bg-red-500 rounded-full"></span></button>
+        <button onclick="openModal('searchModal')"><i data-lucide="search" class="w-5 h-5"></i></button>
       </div>
     </header>
 
     <main id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar pb-24">
-
-      <!-- HOME TAB -->
       <section id="tab-home" class="p-3.5 space-y-4">
-        <div id="top-batches-wrap" class="space-y-2">
+        <div class="space-y-2">
           <div class="flex items-center justify-between px-0.5">
             <h2 class="font-extrabold text-xs uppercase tracking-wider text-slate-600">Featured Paid Batches</h2>
             <button onclick="openCoursesList(false)" class="text-[11px] font-bold text-[#2740a8]">View All →</button>
@@ -115,214 +91,117 @@
           <div id="top-batches-slider" class="flex gap-3 overflow-x-auto no-scrollbar pb-1"></div>
         </div>
 
-        <div class="grid grid-cols-3 gap-2.5">
-          <button onclick="openCoursesList(false)" class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
-            <div class="w-11 h-11 rounded-xl bg-indigo-50 flex items-center justify-center"><i data-lucide="laptop" class="w-6 h-6 text-indigo-600"></i></div>
-            <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight">Paid Classes</span>
-          </button>
-          <button onclick="openCoursesList(true)" class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
-            <div class="w-11 h-11 rounded-xl bg-rose-50 flex items-center justify-center"><i data-lucide="gift" class="w-6 h-6 text-rose-500"></i></div>
-            <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight">Free Courses</span>
-          </button>
-          <button onclick="openTestsByTag('Free Weekly Test')" class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
-            <div class="w-11 h-11 rounded-xl bg-emerald-50 flex items-center justify-center"><i data-lucide="calendar-check" class="w-6 h-6 text-emerald-600"></i></div>
-            <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight">Free Weekly Test</span>
-          </button>
-          <button onclick="openMaterialCategory('books', 'Books & E-Books')" class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
-            <div class="w-11 h-11 rounded-xl bg-amber-50 flex items-center justify-center"><i data-lucide="book-open" class="w-6 h-6 text-amber-600"></i></div>
-            <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight">Books</span>
-          </button>
-          <button onclick="openMaterialCategory('pdf_notes', 'PDF Class Notes')" class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
-            <div class="w-11 h-11 rounded-xl bg-red-50 flex items-center justify-center"><i data-lucide="file-text" class="w-6 h-6 text-red-500"></i></div>
-            <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight">PDF Class Notes</span>
-          </button>
-          <button onclick="openTestsByTag('Paid Test Series')" class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
-            <div class="w-11 h-11 rounded-xl bg-cyan-50 flex items-center justify-center"><i data-lucide="clipboard-check" class="w-6 h-6 text-cyan-600"></i></div>
-            <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight">Paid Test Series</span>
-          </button>
-          <button onclick="openMaterialCategory('syllabus_pyq', 'Syllabus & Previous Year')" class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
-            <div class="w-11 h-11 rounded-xl bg-lime-50 flex items-center justify-center"><i data-lucide="file-edit" class="w-6 h-6 text-lime-600"></i></div>
-            <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight">Syllabus Previous</span>
-          </button>
-          <button onclick="openModal('createTestModal')" class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
-            <div class="w-11 h-11 rounded-xl bg-green-50 flex items-center justify-center"><i data-lucide="plus-circle" class="w-6 h-6 text-green-600"></i></div>
-            <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight">Create Test</span>
-          </button>
-          <button onclick="openTestsByTag('Daily Quiz')" class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
-            <div class="w-11 h-11 rounded-xl bg-orange-50 flex items-center justify-center"><i data-lucide="clock" class="w-6 h-6 text-orange-500"></i></div>
-            <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight">Daily Quiz</span>
-          </button>
-          <button onclick="openSavedQuestions()" class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
-            <div class="w-11 h-11 rounded-xl bg-purple-50 flex items-center justify-center"><i data-lucide="bookmark" class="w-6 h-6 text-purple-600"></i></div>
-            <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight">Saved Question</span>
-          </button>
-          <button onclick="openVacancies()" class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
-            <div class="w-11 h-11 rounded-xl bg-yellow-50 flex items-center justify-center"><i data-lucide="briefcase" class="w-6 h-6 text-amber-700"></i></div>
-            <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight">New Vacancy</span>
-          </button>
-          <button onclick="openJoinUs()" class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 flex flex-col items-center justify-center gap-2 active:scale-95 transition">
-            <div class="w-11 h-11 rounded-xl bg-blue-50 flex items-center justify-center"><i data-lucide="globe" class="w-6 h-6 text-blue-600"></i></div>
-            <span class="text-[11px] font-semibold text-slate-700 text-center leading-tight">Join Us</span>
-          </button>
-        </div>
+        <div id="rwa-grid" class="grid grid-cols-3 gap-2.5"></div>
 
-        <button onclick="openSubjectWisePdfModal()" class="w-full bg-white rounded-xl p-3.5 shadow-sm border border-indigo-100 flex items-center justify-between active:scale-98 transition">
+        <button onclick="openSubjectWisePdfModal()" class="w-full bg-white rounded-xl p-3.5 shadow-sm border border-indigo-100 flex items-center justify-between">
           <div class="flex items-center gap-3">
-            <div class="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm"><i data-lucide="folder-open" class="w-6 h-6"></i></div>
-            <div class="text-left">
-              <h3 class="font-bold text-sm text-slate-900">Subject-wise PDF</h3>
-              <p class="text-[11px] text-slate-500">History, Polity, Math, Reasoning & all 12 subjects</p>
-            </div>
+            <div class="w-11 h-11 rounded-xl bg-indigo-600 text-white flex items-center justify-center"><i data-lucide="folder-open" class="w-6 h-6"></i></div>
+            <div class="text-left"><h3 class="font-bold text-sm text-slate-900">Subject-wise PDF</h3><p class="text-[11px] text-slate-500">All 12 subjects notes & PDFs</p></div>
           </div>
           <i data-lucide="chevron-right" class="w-5 h-5 text-indigo-600"></i>
         </button>
       </section>
 
-      <!-- BATCHES TAB -->
       <section id="tab-batches" class="hidden p-4 space-y-4">
-        <h2 class="font-bold text-lg text-slate-900" id="batches-tab-title">Batches & Courses</h2>
+        <h2 class="font-bold text-lg text-slate-900" id="batches-tab-title">Batches</h2>
         <div id="batches-container" class="space-y-3"></div>
       </section>
 
-      <!-- TESTS TAB -->
       <section id="tab-tests" class="hidden p-4 space-y-4">
-        <h2 class="font-bold text-lg text-slate-900" id="tests-tab-title">All Tests</h2>
+        <h2 class="font-bold text-lg text-slate-900" id="tests-tab-title">Tests</h2>
         <div id="tests-container" class="space-y-3"></div>
       </section>
 
-      <!-- PROFILE TAB -->
       <section id="tab-profile" class="hidden p-4 space-y-4">
-        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center gap-3.5">
+        <div class="bg-white rounded-2xl p-4 border shadow-sm flex items-center gap-3.5">
           <div class="w-14 h-14 rounded-full bg-[#2740a8] text-white font-bold text-xl flex items-center justify-center" id="profile-avatar">SC</div>
           <div class="flex-1">
             <h3 class="font-bold text-slate-900" id="profile-name">Student</h3>
             <p class="text-xs text-slate-500" id="profile-meta"></p>
-            <span id="profile-plan-pill" class="inline-block mt-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">Enrolled Batches: 0</span>
+            <span id="profile-plan-pill" class="inline-block mt-1 text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">Enrolled: 0</span>
           </div>
         </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-sm">
-          <button onclick="openDoubtModal()" class="w-full px-4 py-3 flex items-center justify-between text-sm font-medium text-slate-700">
-            <span class="flex items-center gap-2.5"><i data-lucide="help-circle" class="w-4 h-4 text-violet-600"></i> Doubt Support (Ask Faculty)</span>
-            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
-          </button>
-          <button onclick="openSavedQuestions()" class="w-full px-4 py-3 flex items-center justify-between text-sm font-medium text-slate-700">
-            <span class="flex items-center gap-2.5"><i data-lucide="bookmark" class="w-4 h-4 text-purple-600"></i> Saved Questions</span>
-            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
-          </button>
-          <button id="owner-admin-btn" onclick="openAdminPanel()" class="hidden w-full px-4 py-3.5 flex items-center justify-between text-sm font-bold text-white bg-[#2740a8]">
-            <span class="flex items-center gap-2.5"><i data-lucide="shield-check" class="w-4 h-4"></i> Open Live Admin Control (Upload/Edit)</span>
-            <i data-lucide="chevron-right" class="w-4 h-4"></i>
-          </button>
-          <button onclick="logoutUser()" class="w-full px-4 py-3 flex items-center justify-between text-sm font-semibold text-red-600">
-            <span class="flex items-center gap-2.5"><i data-lucide="log-out" class="w-4 h-4"></i> Logout</span>
-          </button>
+        <div class="bg-white rounded-2xl border divide-y overflow-hidden shadow-sm text-sm">
+          <button onclick="openModal('doubtModal')" class="w-full px-4 py-3 flex items-center justify-between font-medium"><span class="flex items-center gap-2.5"><i data-lucide="help-circle" class="w-4 h-4 text-violet-600"></i> Doubt Support</span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i></button>
+          <button onclick="openSavedQuestions()" class="w-full px-4 py-3 flex items-center justify-between font-medium"><span class="flex items-center gap-2.5"><i data-lucide="bookmark" class="w-4 h-4 text-purple-600"></i> Saved Questions</span><i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i></button>
+          <button id="owner-admin-btn" onclick="openAdminPanel()" class="hidden w-full px-4 py-3.5 flex items-center justify-between font-bold text-white bg-[#2740a8]"><span class="flex items-center gap-2.5"><i data-lucide="shield-check" class="w-4 h-4"></i> Open Live Admin Control</span><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+          <button onclick="logoutUser()" class="w-full px-4 py-3 flex items-center gap-2.5 font-semibold text-red-600"><i data-lucide="log-out" class="w-4 h-4"></i> Logout</button>
         </div>
       </section>
     </main>
 
-    <!-- Bottom Navigation -->
-    <footer class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-20">
+    <footer class="fixed bottom-0 inset-x-0 bg-white border-t z-20">
       <nav class="grid grid-cols-4 pt-2 pb-1.5">
-        <button onclick="switchTab('home')" class="nav-btn flex flex-col items-center gap-0.5 text-[#2740a8]" data-tab="home">
-          <i data-lucide="home" class="w-5 h-5"></i><span class="text-[10px] font-bold">Home</span>
-        </button>
-        <button onclick="openCoursesList(false)" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400" data-tab="batches">
-          <i data-lucide="play-circle" class="w-5 h-5"></i><span class="text-[10px] font-medium">Batches</span>
-        </button>
-        <button onclick="openTestsByTag('All')" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400" data-tab="tests">
-          <i data-lucide="clipboard-list" class="w-5 h-5"></i><span class="text-[10px] font-medium">Tests</span>
-        </button>
-        <button onclick="switchTab('profile')" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400" data-tab="profile">
-          <i data-lucide="user" class="w-5 h-5"></i><span class="text-[10px] font-medium">Profile</span>
-        </button>
+        <button onclick="switchTab('home')" class="nav-btn flex flex-col items-center gap-0.5 text-[#2740a8]" data-tab="home"><i data-lucide="home" class="w-5 h-5"></i><span class="text-[10px] font-bold">Home</span></button>
+        <button onclick="openCoursesList(false)" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400" data-tab="batches"><i data-lucide="play-circle" class="w-5 h-5"></i><span class="text-[10px] font-medium">Batches</span></button>
+        <button onclick="openTestsByTag('All')" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400" data-tab="tests"><i data-lucide="clipboard-list" class="w-5 h-5"></i><span class="text-[10px] font-medium">Tests</span></button>
+        <button onclick="switchTab('profile')" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400" data-tab="profile"><i data-lucide="user" class="w-5 h-5"></i><span class="text-[10px] font-medium">Profile</span></button>
       </nav>
     </footer>
 
-    <!-- ==================== MODALS ==================== -->
-    <div id="listModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-end">
-      <div class="bg-white w-full rounded-t-3xl p-5 max-h-[85%] overflow-y-auto">
-        <div class="flex justify-between items-center mb-3">
-          <h3 id="list-modal-title" class="font-bold text-base text-slate-900">Content</h3>
-          <button onclick="closeModal('listModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
-        </div>
-        <div id="list-modal-body" class="space-y-2.5"></div>
+    <!-- FULL-SCREEN FRESH PAGE (Starts From Top!) -->
+    <div id="listModal" class="hidden fixed inset-0 bg-[#f3f4f6] z-40 flex flex-col">
+      <div class="rwa-header text-white px-4 py-3.5 flex items-center gap-3 shrink-0 shadow">
+        <button onclick="closeModal('listModal')" class="p-1 bg-white/15 rounded-full"><i data-lucide="arrow-left" class="w-5 h-5"></i></button>
+        <h3 id="list-modal-title" class="font-bold text-base truncate">Content</h3>
       </div>
+      <div id="list-modal-scroll" class="flex-1 overflow-y-auto p-4"><div id="list-modal-body" class="space-y-3"></div></div>
     </div>
 
-    <!-- RAZORPAY PAYMENT OPTIONS MODAL -->
+    <!-- VIDEO PLAYER MODAL (300-400MB Drive + Direct Download) -->
+    <div id="videoModal" class="hidden fixed inset-0 bg-slate-950 z-50 flex flex-col">
+      <div class="rwa-header text-white p-3.5 flex items-center justify-between shrink-0">
+        <h3 id="vid-modal-title" class="font-bold text-sm truncate pr-2">Video Lecture</h3>
+        <button onclick="closeVideoModal()" class="bg-white/20 px-3 py-1 rounded-full text-xs font-bold">Close</button>
+      </div>
+      <div id="vid-player-area" class="flex-1 flex flex-col items-center justify-center p-3 gap-4"></div>
+    </div>
+
+    <!-- RAZORPAY MODAL -->
     <div id="rzpModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
       <div class="bg-white w-full rounded-2xl p-5 space-y-3.5">
-        <div class="flex justify-between items-center">
-          <h3 class="font-bold text-base text-slate-900">Razorpay Payment</h3>
-          <button onclick="closeModal('rzpModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
-        </div>
-        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3">
-          <p class="font-bold text-xs text-indigo-950" id="rzp-batch-title">Batch</p>
-          <p class="font-extrabold text-xl text-orange-600 mt-0.5" id="rzp-batch-price">₹499</p>
-        </div>
+        <div class="flex justify-between items-center"><h3 class="font-bold text-base">Razorpay Payment</h3><button onclick="closeModal('rzpModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3"><p class="font-bold text-xs text-indigo-950" id="rzp-batch-title">Batch</p><p class="font-extrabold text-xl text-orange-600 mt-0.5" id="rzp-batch-price">₹499</p></div>
         <div id="rzp-options-body" class="space-y-2.5"></div>
       </div>
     </div>
 
+    <!-- SEARCH MODAL -->
     <div id="searchModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-start justify-center p-4 pt-16">
       <div class="bg-white w-full rounded-2xl p-4 space-y-3">
-        <div class="flex items-center gap-2 border rounded-xl px-3 py-2">
-          <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
-          <input id="search-input" oninput="runSearch()" type="text" placeholder="Search batches, classes, PDFs..." class="w-full text-xs focus:outline-none">
-          <button onclick="closeModal('searchModal')"><i data-lucide="x" class="w-4 h-4"></i></button>
-        </div>
+        <div class="flex items-center gap-2 border rounded-xl px-3 py-2"><i data-lucide="search" class="w-4 h-4 text-slate-400"></i><input id="search-input" oninput="runSearch()" type="text" placeholder="Search batches, PDFs..." class="w-full text-xs focus:outline-none"><button onclick="closeModal('searchModal')"><i data-lucide="x" class="w-4 h-4"></i></button></div>
         <div id="search-results" class="space-y-2 max-h-72 overflow-y-auto text-xs"></div>
       </div>
     </div>
 
+    <!-- CREATE TEST MODAL -->
     <div id="createTestModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
       <div class="bg-white w-full rounded-2xl p-5 space-y-3">
-        <div class="flex justify-between items-center">
-          <h3 class="font-bold text-base">Create Custom Practice Test</h3>
-          <button onclick="closeModal('createTestModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
-        </div>
-        <p class="text-xs text-slate-500">Apne unlocked tests ke questions se practice test banayein:</p>
-        <select id="ct-count" class="w-full border rounded-xl p-2.5 text-xs">
-          <option value="5">5 Questions (5 Mins)</option>
-          <option value="10">10 Questions (10 Mins)</option>
-          <option value="20">20 Questions (20 Mins)</option>
-          <option value="50">50 Questions (50 Mins)</option>
-        </select>
-        <button onclick="launchCustomTest()" class="w-full bg-green-600 text-white py-2.5 rounded-xl text-xs font-bold">Start Custom Test Now</button>
+        <div class="flex justify-between items-center"><h3 class="font-bold text-base">Create Custom Test</h3><button onclick="closeModal('createTestModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+        <select id="ct-count" class="w-full border rounded-xl p-2.5 text-xs"><option value="5">5 Questions</option><option value="10">10 Questions</option><option value="20">20 Questions</option><option value="50">50 Questions</option></select>
+        <button onclick="launchCustomTest()" class="w-full bg-green-600 text-white py-2.5 rounded-xl text-xs font-bold">Start Custom Test</button>
       </div>
     </div>
 
+    <!-- PDF VIEWER MODAL -->
     <div id="pdfViewerModal" class="hidden fixed inset-0 bg-slate-900 z-50 flex flex-col">
-      <div class="rwa-header text-white p-3.5 flex items-center justify-between shrink-0">
-        <h3 id="pdf-viewer-title" class="font-bold text-sm truncate pr-2">PDF Reader</h3>
-        <button onclick="closeModal('pdfViewerModal')" class="bg-white/20 px-3 py-1 rounded-full text-xs font-bold">Close</button>
-      </div>
+      <div class="rwa-header text-white p-3.5 flex items-center justify-between shrink-0"><h3 id="pdf-viewer-title" class="font-bold text-sm truncate pr-2">PDF Reader</h3><button onclick="closeModal('pdfViewerModal')" class="bg-white/20 px-3 py-1 rounded-full text-xs font-bold">Close</button></div>
       <div id="pdf-pages-container" class="flex-1 overflow-y-auto p-3 space-y-3 flex flex-col items-center"></div>
     </div>
 
-    <!-- REAL EXAM QUIZ MODAL (Previous, Save & Next, Palette, Submit & Detailed Score) -->
+    <!-- REAL EXAM QUIZ MODAL -->
     <div id="quizModal" class="hidden fixed inset-0 bg-white z-50 flex flex-col">
       <div class="rwa-header text-white p-3.5 flex items-center justify-between shrink-0">
-        <div class="min-w-0 pr-2">
-          <h3 id="quiz-title" class="font-bold text-sm truncate">Test</h3>
-          <p class="text-[11px] text-indigo-100" id="quiz-progress">Question 1</p>
-        </div>
+        <div class="min-w-0 pr-2"><h3 id="quiz-title" class="font-bold text-sm truncate">Test</h3><p class="text-[11px] text-indigo-100" id="quiz-progress">Q1</p></div>
         <div class="flex items-center gap-1.5 shrink-0">
-          <button id="quiz-save-q-btn" onclick="saveCurrentQuestion()" class="bg-white/20 px-2.5 py-1 rounded-full text-[10px] font-bold">⭐ Save</button>
+          <button id="quiz-save-q-btn" onclick="saveCurrentQuestion()" class="bg-white/20 px-2 py-1 rounded-full text-[10px] font-bold">⭐ Save</button>
           <span id="quiz-timer" class="bg-white/20 px-2 py-1 rounded-full text-xs font-mono font-bold">05:00</span>
           <button id="quiz-top-submit" onclick="submitQuiz(false)" class="bg-emerald-500 px-2.5 py-1 rounded-full text-[11px] font-bold">Submit</button>
-          <button onclick="closeQuizModal()" class="p-1 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+          <button onclick="closeQuizModal()" class="p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
       </div>
-
-      <!-- Question Numbers Strip -->
       <div id="quiz-palette" class="flex gap-1.5 overflow-x-auto no-scrollbar px-3 py-2 bg-slate-100 border-b shrink-0"></div>
-
-      <!-- Question Body -->
       <div id="quiz-body" class="flex-1 p-4 overflow-y-auto space-y-4"></div>
-
-      <!-- Bottom Previous / Clear / Save & Next Bar -->
       <div id="quiz-footer" class="p-3 bg-white border-t grid grid-cols-3 gap-2 shrink-0">
         <button id="quiz-prev-btn" onclick="prevQuestion()" class="bg-slate-200 text-slate-800 py-2.5 rounded-xl text-xs font-bold">← Previous</button>
         <button onclick="clearAnswer()" class="bg-amber-50 text-amber-700 border border-amber-200 py-2.5 rounded-xl text-xs font-bold">Clear</button>
@@ -330,186 +209,157 @@
       </div>
     </div>
 
+    <!-- NOTIFICATIONS & DOUBT MODALS -->
     <div id="notificationsModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-end">
-      <div class="bg-white w-full rounded-t-3xl p-5 space-y-3 max-h-[75%] overflow-y-auto">
-        <div class="flex justify-between items-center">
-          <h3 class="font-bold text-base">Announcements</h3>
-          <button onclick="closeModal('notificationsModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
-        </div>
-        <div id="announcements-body" class="space-y-2.5"></div>
-      </div>
+      <div class="bg-white w-full rounded-t-3xl p-5 space-y-3 max-h-[75%] overflow-y-auto"><div class="flex justify-between items-center"><h3 class="font-bold text-base">Announcements</h3><button onclick="closeModal('notificationsModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button></div><div id="announcements-body" class="space-y-2.5"></div></div>
     </div>
-
     <div id="doubtModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
       <div class="bg-white w-full rounded-2xl p-5 space-y-3 max-h-[85%] overflow-y-auto">
-        <div class="flex justify-between items-center">
-          <h3 class="font-bold text-base">Doubt Support</h3>
-          <button onclick="closeModal('doubtModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
-        </div>
-        <select id="doubt-subject" class="w-full border border-slate-200 rounded-xl p-2 text-xs">
-          <option>Mathematics</option><option>Reasoning</option><option>History</option><option>Polity</option><option>General Awareness</option>
-        </select>
-        <textarea id="doubt-input" rows="3" placeholder="Apna sawaal likhein..." class="w-full border border-slate-200 rounded-xl p-2.5 text-xs"></textarea>
+        <div class="flex justify-between items-center"><h3 class="font-bold text-base">Doubt Support</h3><button onclick="closeModal('doubtModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+        <select id="doubt-subject" class="w-full border rounded-xl p-2 text-xs sub-select"></select>
+        <textarea id="doubt-input" rows="3" placeholder="Apna sawaal likhein..." class="w-full border rounded-xl p-2.5 text-xs"></textarea>
         <button onclick="submitDoubt()" class="w-full bg-[#2740a8] text-white py-2.5 rounded-xl text-xs font-bold">Submit Doubt</button>
-        <div class="pt-2 border-t space-y-2">
-          <p class="text-xs font-bold text-slate-700">My Previous Doubts</p>
-          <div id="my-doubts-list" class="space-y-2 text-xs"></div>
-        </div>
+        <div id="my-doubts-list" class="space-y-2 text-xs pt-2 border-t"></div>
       </div>
     </div>
 
     <!-- IN-APP LIVE ADMIN CONTROL MODAL -->
     <div id="adminModal" class="hidden fixed inset-0 bg-slate-100 z-50 flex flex-col">
       <div class="rwa-header text-white p-4 flex items-center justify-between shrink-0">
-        <div>
-          <h3 class="font-extrabold text-sm">Live Admin Control Panel</h3>
-          <p class="text-[10px] text-indigo-100">Batches, Razorpay Links, 100-Q Quiz, 20MB PDF</p>
-        </div>
+        <div><h3 class="font-extrabold text-sm">Live Admin Control</h3><p class="text-[10px] text-indigo-100">Batches, Razorpay Links, Quiz, 20MB PDF, 400MB Drive Video</p></div>
         <button onclick="closeModal('adminModal')" class="bg-white/20 px-3 py-1 rounded-full text-xs font-bold">Close</button>
       </div>
-
       <div class="flex gap-1.5 overflow-x-auto no-scrollbar p-2.5 bg-white border-b shrink-0">
         <button onclick="showAdmSec('batches')" class="adm-tab bg-[#2740a8] text-white px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0" data-sec="batches">1. Batches</button>
         <button onclick="showAdmSec('classes')" class="adm-tab bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0" data-sec="classes">2. Videos</button>
-        <button onclick="showAdmSec('materials')" class="adm-tab bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0" data-sec="materials">3. PDF (15MB+)</button>
-        <button onclick="showAdmSec('tests')" class="adm-tab bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0" data-sec="tests">4. Quiz Block</button>
+        <button onclick="showAdmSec('materials')" class="adm-tab bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0" data-sec="materials">3. PDF</button>
+        <button onclick="showAdmSec('tests')" class="adm-tab bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0" data-sec="tests">4. Quiz & Answers</button>
         <button onclick="showAdmSec('payments')" class="adm-tab bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0" data-sec="payments">5. Razorpay & Users</button>
         <button onclick="showAdmSec('extra')" class="adm-tab bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0" data-sec="extra">6. Vacancy & Doubts</button>
       </div>
 
       <div class="flex-1 overflow-y-auto p-3.5 space-y-4">
-        <!-- 1. BATCHES WITH THUMBNAIL + 2 RAZORPAY LINKS -->
         <div id="adm-sec-batches" class="space-y-3">
-          <div class="bg-white p-3.5 rounded-2xl border space-y-2.5">
+          <div class="bg-white p-3.5 rounded-2xl border space-y-2">
             <h4 class="font-bold text-xs text-[#2740a8]">Create Batch + Thumbnail + Razorpay Link</h4>
-            <input id="adm-b-title" type="text" placeholder="Batch Name (e.g., SSC CGL Selection Batch)" class="w-full border rounded-xl p-2 text-xs">
+            <input id="adm-b-title" type="text" placeholder="Batch Name" class="w-full border rounded-xl p-2 text-xs">
             <div class="grid grid-cols-2 gap-2">
               <select id="adm-b-exam" class="border rounded-xl p-2 text-xs"><option>SSC CGL</option><option>SSC CHSL</option><option>SSC GD</option><option>Delhi Police</option><option>SSC MTS</option><option>Railway Exams</option><option>All</option></select>
               <input id="adm-b-price" type="number" placeholder="Price ₹ (0 = Free)" class="border rounded-xl p-2 text-xs">
             </div>
-            <input id="adm-b-rzp1" type="url" placeholder="Razorpay Link 1 (e.g., https://rzp.io/l/...)" class="w-full border rounded-xl p-2 text-xs">
+            <input id="adm-b-rzp1" type="url" placeholder="Razorpay Link 1 (https://rzp.io/l/...)" class="w-full border rounded-xl p-2 text-xs">
             <input id="adm-b-rzp2" type="url" placeholder="Razorpay Link 2 (Optional)" class="w-full border rounded-xl p-2 text-xs">
-            <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5 space-y-1">
-              <label class="block text-[11px] font-bold text-indigo-900">Batch Thumbnail Photo (Gallery se chunein)</label>
-              <input id="adm-b-thumb-file" type="file" accept="image/*" class="w-full text-xs">
-            </div>
-            <input id="adm-b-thumb-url" type="url" placeholder="Ya Thumbnail Image URL daalein (Optional)" class="w-full border rounded-xl p-2 text-xs">
+            <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5"><label class="block text-[11px] font-bold text-indigo-900 mb-1">Batch Thumbnail Photo</label><input id="adm-b-thumb-file" type="file" accept="image/*" class="w-full text-xs"></div>
+            <input id="adm-b-thumb-url" type="url" placeholder="Ya Image URL (Optional)" class="w-full border rounded-xl p-2 text-xs">
             <button id="adm-b-btn" onclick="admAddBatch()" class="w-full bg-[#2740a8] text-white py-2.5 rounded-xl text-xs font-bold">Publish Batch</button>
           </div>
           <div id="adm-list-batches" class="space-y-2 text-xs"></div>
         </div>
 
-        <!-- 2. CLASSES -->
         <div id="adm-sec-classes" class="hidden space-y-3">
           <div class="bg-white p-3.5 rounded-2xl border space-y-2">
-            <h4 class="font-bold text-xs text-[#2740a8]">Add Subject-wise Video Link to Batch</h4>
-            <input id="adm-c-title" type="text" placeholder="Video / Class Title" class="w-full border rounded-xl p-2 text-xs">
+            <h4 class="font-bold text-xs text-[#2740a8]">Add Video (YouTube / 300-400MB Google Drive / MP4)</h4>
+            <p class="text-[10px] text-slate-600 bg-indigo-50 p-2 rounded-lg">300–400 MB video ko apne Free 15 GB <b>Google Drive</b> par daal kar Share Link paste karein—App khud Player + Download button dega.</p>
+            <input id="adm-c-title" type="text" placeholder="Video Title" class="w-full border rounded-xl p-2 text-xs">
             <select id="adm-c-batch" class="w-full border rounded-xl p-2 text-xs"><option value="FREE">Free Course</option></select>
             <div class="grid grid-cols-2 gap-2">
-              <select id="adm-c-subject" class="border rounded-xl p-2 text-xs"><option>History</option><option>Geography</option><option>Polity</option><option>Economics</option><option>Biology</option><option>Physics</option><option>Chemistry</option><option>Static GK</option><option>Computer</option><option>Mathematics</option><option>Reasoning</option><option>General Awareness</option></select>
+              <select id="adm-c-subject" class="border rounded-xl p-2 text-xs sub-select"></select>
               <input id="adm-c-teacher" type="text" placeholder="Teacher (Suresh Sir)" class="border rounded-xl p-2 text-xs">
             </div>
-            <input id="adm-c-url" type="url" placeholder="YouTube / Google Drive Video Link" class="w-full border rounded-xl p-2 text-xs">
+            <input id="adm-c-url" type="url" placeholder="Google Drive / YouTube / MP4 Link" class="w-full border rounded-xl p-2 text-xs">
+            <select id="adm-c-dl" class="w-full border rounded-xl p-2 text-xs"><option value="true">Download Allowed: Yes</option><option value="false">Download Allowed: No</option></select>
             <button onclick="admAddClass()" class="w-full bg-[#2740a8] text-white py-2.5 rounded-xl text-xs font-bold">Publish Video</button>
           </div>
           <div id="adm-list-classes" class="space-y-2 text-xs"></div>
         </div>
 
-        <!-- 3. PDF (15-20 MB) -->
         <div id="adm-sec-materials" class="hidden space-y-3">
           <div class="bg-white p-3.5 rounded-2xl border space-y-2">
-            <h4 class="font-bold text-xs text-[#2740a8]">Upload Subject-wise PDF (Up to 20 MB Direct!)</h4>
+            <h4 class="font-bold text-xs text-[#2740a8]">Upload PDF (Up to 20 MB Direct)</h4>
             <input id="adm-m-title" type="text" placeholder="PDF Title" class="w-full border rounded-xl p-2 text-xs">
             <div class="grid grid-cols-2 gap-2">
-              <select id="adm-m-cat" class="border rounded-xl p-2 text-xs">
-                <option value="subject_pdf">Subject-wise PDF</option>
-                <option value="pdf_notes">PDF Class Notes</option>
-                <option value="books">Books</option>
-                <option value="syllabus_pyq">Syllabus Previous</option>
-              </select>
-              <select id="adm-m-subject" class="border rounded-xl p-2 text-xs"><option>History</option><option>Geography</option><option>Polity</option><option>Economics</option><option>Biology</option><option>Physics</option><option>Chemistry</option><option>Static GK</option><option>Computer</option><option>Mathematics</option><option>Reasoning</option><option>General Awareness</option></select>
+              <select id="adm-m-cat" class="border rounded-xl p-2 text-xs"><option value="subject_pdf">Subject-wise PDF</option><option value="pdf_notes">PDF Class Notes</option><option value="books">Books</option><option value="syllabus_pyq">Syllabus Previous</option></select>
+              <select id="adm-m-subject" class="border rounded-xl p-2 text-xs sub-select"></select>
             </div>
             <select id="adm-m-batch" class="w-full border rounded-xl p-2 text-xs"><option value="FREE">Free for All</option></select>
-            <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5 space-y-1">
-              <label class="block text-[11px] font-bold text-indigo-900">Direct PDF File Chunein (Up to 20 MB)</label>
-              <input id="adm-m-file" type="file" accept="application/pdf" class="w-full text-xs">
-              <p id="adm-m-prog" class="hidden text-[11px] font-bold text-indigo-700"></p>
-            </div>
-            <input id="adm-m-url" type="url" placeholder="Ya 20MB+ Book ke liye Google Drive Link" class="w-full border rounded-xl p-2 text-xs">
+            <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5 space-y-1"><label class="block text-[11px] font-bold text-indigo-900">Direct PDF File (Max 20 MB)</label><input id="adm-m-file" type="file" accept="application/pdf" class="w-full text-xs"><p id="adm-m-prog" class="hidden text-[11px] font-bold text-indigo-700"></p></div>
+            <input id="adm-m-url" type="url" placeholder="Ya Google Drive PDF Link" class="w-full border rounded-xl p-2 text-xs">
             <button id="adm-m-btn" onclick="admAddMaterial()" class="w-full bg-[#2740a8] text-white py-2.5 rounded-xl text-xs font-bold">Upload & Publish PDF</button>
           </div>
           <div id="adm-list-materials" class="space-y-2 text-xs"></div>
         </div>
 
-        <!-- 4. QUIZ BLOCK -->
         <div id="adm-sec-tests" class="hidden space-y-3">
           <div class="bg-white p-3.5 rounded-2xl border space-y-2.5">
-            <h4 class="font-bold text-xs text-[#2740a8]">Auto Quiz Builder (100+ Questions Block Paste)</h4>
-            <input id="adm-t-title" type="text" placeholder="Test Title (e.g., SSC CGL Full Mock 100 Qs)" class="w-full border rounded-xl p-2 text-xs">
+            <h4 class="font-bold text-xs text-[#2740a8]">Quiz Builder (Exact Right Answer + Preview)</h4>
+            <input id="adm-t-title" type="text" placeholder="Test Title" class="w-full border rounded-xl p-2 text-xs">
             <div class="grid grid-cols-2 gap-2">
               <select id="adm-t-tag" class="border rounded-xl p-2 text-xs"><option>Free Weekly Test</option><option>Paid Test Series</option><option>Daily Quiz</option></select>
               <input id="adm-t-mins" type="number" value="60" placeholder="Mins" class="border rounded-xl p-2 text-xs">
             </div>
             <select id="adm-t-batch" class="w-full border rounded-xl p-2 text-xs"><option value="FREE">Free for All</option></select>
 
+            <div class="bg-slate-50 p-2.5 rounded-xl border space-y-1.5">
+              <p class="font-bold text-[11px]">Option 1: Ek-Ek Question + Right Answer Daalein</p>
+              <input id="adm-q-en" type="text" placeholder="Question..." class="w-full border rounded-lg p-1.5 text-xs">
+              <div class="grid grid-cols-2 gap-1.5">
+                <input id="adm-q-o0" type="text" placeholder="Opt A" class="border rounded-lg p-1.5 text-xs"><input id="adm-q-o1" type="text" placeholder="Opt B" class="border rounded-lg p-1.5 text-xs">
+                <input id="adm-q-o2" type="text" placeholder="Opt C" class="border rounded-lg p-1.5 text-xs"><input id="adm-q-o3" type="text" placeholder="Opt D" class="border rounded-lg p-1.5 text-xs">
+              </div>
+              <select id="adm-q-ans" class="w-full border rounded-lg p-1.5 text-xs font-bold text-emerald-700"><option value="0">Right Answer: A</option><option value="1">Right Answer: B</option><option value="2">Right Answer: C</option><option value="3">Right Answer: D</option></select>
+              <button onclick="admAddOneQ()" class="w-full bg-slate-800 text-white py-1.5 rounded-lg text-xs font-bold">+ Add Question</button>
+            </div>
+
             <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl space-y-2">
-              <p class="font-bold text-xs text-emerald-900">Bulk Block Code Paste Karein (10, 50, 100+ Qs):</p>
-              <p class="text-[10px] text-emerald-800">Format 1: <code>1. Question? A) Opt1 B) Opt2 C) Opt3 D) Opt4 Ans: B</code><br>Format 2: <code>Question | Opt1 | Opt2 | Opt3 | Opt4 | B</code><br>Format 3: JSON Array <code>[{"q_en":...}]</code></p>
-              <textarea id="adm-q-block" rows="5" placeholder="Yahan 100 questions ka block code paste karein..." class="w-full border rounded-lg p-2 text-xs font-mono"></textarea>
-              <button onclick="admParseBlock()" class="w-full bg-emerald-600 text-white py-2 rounded-lg text-xs font-bold">Auto-Load Questions from Block</button>
+              <p class="font-bold text-xs text-emerald-900">Option 2: 100+ Questions Block Paste</p>
+              <p class="text-[10px] text-emerald-800"><code>1. Q? A) O1 B) O2 C) O3 D) O4 Ans: B</code> ya <code>Q | O1 | O2 | O3 | O4 | B</code></p>
+              <textarea id="adm-q-block" rows="4" placeholder="Paste questions block..." class="w-full border rounded-lg p-2 text-xs font-mono"></textarea>
+              <button onclick="admParseBlock()" class="w-full bg-emerald-600 text-white py-2 rounded-lg text-xs font-bold">Load Questions from Block</button>
             </div>
 
             <div class="flex items-center justify-between bg-slate-100 px-3 py-2 rounded-xl">
-              <span class="text-xs font-bold">Total Questions Ready: <span id="adm-q-count" class="text-[#2740a8]">0</span></span>
-              <button onclick="admClearQs()" class="text-[11px] font-bold text-red-600">Clear List</button>
+              <span class="text-xs font-bold">Ready: <span id="adm-q-count" class="text-[#2740a8]">0</span> Qs</span>
+              <button onclick="admClearQs()" class="text-[11px] font-bold text-red-600">Clear All</button>
             </div>
-            <button onclick="admPublishTest()" class="w-full bg-[#2740a8] text-white py-2.5 rounded-xl text-xs font-bold">Publish Complete Quiz</button>
+            <div id="adm-q-preview" class="space-y-2 max-h-52 overflow-y-auto"></div>
+            <button onclick="admPublishTest()" class="w-full bg-[#2740a8] text-white py-2.5 rounded-xl text-xs font-bold">Publish Quiz</button>
           </div>
           <div id="adm-list-tests" class="space-y-2 text-xs"></div>
         </div>
 
-        <!-- 5. RAZORPAY LINKS & USERS -->
         <div id="adm-sec-payments" class="hidden space-y-3">
           <div class="bg-white p-3.5 rounded-2xl border space-y-2">
-            <h4 class="font-bold text-xs text-orange-700">Default Razorpay Links & Social Links</h4>
-            <input id="adm-cfg-rzp1" type="url" placeholder="Razorpay Payment Link 1 (e.g., https://rzp.io/l/...)" class="w-full border rounded-xl p-2 text-xs">
-            <input id="adm-cfg-rzp2" type="url" placeholder="Razorpay Payment Link 2 (Optional)" class="w-full border rounded-xl p-2 text-xs">
-            <input id="adm-cfg-yt" type="url" placeholder="YouTube Channel Link" class="w-full border rounded-xl p-2 text-xs">
-            <input id="adm-cfg-tg" type="url" placeholder="Telegram Channel Link" class="w-full border rounded-xl p-2 text-xs">
-            <input id="adm-cfg-wa" type="url" placeholder="WhatsApp Group Link" class="w-full border rounded-xl p-2 text-xs">
-            <button onclick="admSaveConfig()" class="w-full bg-[#2740a8] text-white py-2 rounded-xl text-xs font-bold">Save Razorpay & Social Links</button>
+            <h4 class="font-bold text-xs text-orange-700">Razorpay Links & Social Links</h4>
+            <input id="adm-cfg-rzp1" type="url" placeholder="Razorpay Link 1" class="w-full border rounded-xl p-2 text-xs">
+            <input id="adm-cfg-rzp2" type="url" placeholder="Razorpay Link 2" class="w-full border rounded-xl p-2 text-xs">
+            <input id="adm-cfg-yt" type="url" placeholder="YouTube Link" class="w-full border rounded-xl p-2 text-xs">
+            <input id="adm-cfg-tg" type="url" placeholder="Telegram Link" class="w-full border rounded-xl p-2 text-xs">
+            <input id="adm-cfg-wa" type="url" placeholder="WhatsApp Link" class="w-full border rounded-xl p-2 text-xs">
+            <button onclick="admSaveConfig()" class="w-full bg-[#2740a8] text-white py-2 rounded-xl text-xs font-bold">Save Links</button>
           </div>
-          <div class="bg-white p-3.5 rounded-2xl border space-y-2">
-            <h4 class="font-bold text-xs">Students & Batch Access (+ Batch Unlock)</h4>
-            <div id="adm-list-users" class="space-y-2 text-xs"></div>
-          </div>
+          <div class="bg-white p-3.5 rounded-2xl border space-y-2"><h4 class="font-bold text-xs">Students (+ Batch Unlock)</h4><div id="adm-list-users" class="space-y-2 text-xs"></div></div>
         </div>
 
-        <!-- 6. VACANCY, ALERTS & DOUBTS -->
         <div id="adm-sec-extra" class="hidden space-y-3">
           <div class="bg-white p-3.5 rounded-2xl border space-y-2">
-            <h4 class="font-bold text-xs text-[#2740a8]">Post New Vacancy</h4>
+            <h4 class="font-bold text-xs text-[#2740a8]">Post Vacancy</h4>
             <input id="adm-v-title" type="text" placeholder="Vacancy Title" class="w-full border rounded-xl p-2 text-xs">
             <input id="adm-v-date" type="text" placeholder="Posts & Last Date" class="w-full border rounded-xl p-2 text-xs">
             <input id="adm-v-url" type="url" placeholder="Apply Link" class="w-full border rounded-xl p-2 text-xs">
             <button onclick="admAddVacancy()" class="w-full bg-[#2740a8] text-white py-2 rounded-xl text-xs font-bold">Publish Vacancy</button>
-            <div id="adm-list-vacancies" class="space-y-1.5 text-xs pt-1"></div>
+            <div id="adm-list-vacancies" class="space-y-1.5 text-xs"></div>
           </div>
           <div class="bg-white p-3.5 rounded-2xl border space-y-2">
             <h4 class="font-bold text-xs">Send Announcement</h4>
-            <input id="adm-a-title" type="text" placeholder="Tag (NEW BATCH / RESULT)" class="w-full border rounded-xl p-2 text-xs">
+            <input id="adm-a-title" type="text" placeholder="Tag" class="w-full border rounded-xl p-2 text-xs">
             <input id="adm-a-msg" type="text" placeholder="Message..." class="w-full border rounded-xl p-2 text-xs">
-            <button onclick="admAddAlert()" class="w-full bg-slate-800 text-white py-2 rounded-xl text-xs font-bold">Send Notification</button>
+            <button onclick="admAddAlert()" class="w-full bg-slate-800 text-white py-2 rounded-xl text-xs font-bold">Send</button>
             <div id="adm-list-announcements" class="space-y-1.5 text-xs"></div>
           </div>
-          <div class="bg-white p-3.5 rounded-2xl border space-y-2">
-            <h4 class="font-bold text-xs">Student Doubts</h4>
-            <div id="adm-list-doubts" class="space-y-2 text-xs"></div>
-          </div>
+          <div class="bg-white p-3.5 rounded-2xl border space-y-2"><h4 class="font-bold text-xs">Doubts</h4><div id="adm-list-doubts" class="space-y-2 text-xs"></div></div>
         </div>
       </div>
     </div>
-
   </div>
 
   <script>
@@ -517,32 +367,35 @@
     const OTP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwWzYayK-E-hQpJrLQ_zR-rsVAtVh5b4evna6dxN8gM4a0gG7S8sJJ2juTk0vcDKDwK/exec";
     const firebaseConfig = {
       apiKey: "AIzaSyByY30iyKLqAN8c--fLkxRp-DKQWUuixNA",
-      authDomain: "ssc-mind-map.firebaseapp.com",
-      projectId: "ssc-mind-map",
-      storageBucket: "ssc-mind-map.firebasestorage.app",
-      messagingSenderId: "1059569176818",
+      authDomain: "ssc-mind-map.firebaseapp.com", projectId: "ssc-mind-map",
+      storageBucket: "ssc-mind-map.firebasestorage.app", messagingSenderId: "1059569176818",
       appId: "1:1059569176818:web:71cbe6b4cab4c87cc2806b"
     };
-
     firebase.initializeApp(firebaseConfig);
-    const auth = firebase.auth();
-    const db = firebase.firestore();
+    const auth = firebase.auth(), db = firebase.firestore();
     if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = '';
 
     const SUBJECTS = ["History","Geography","Polity","Economics","Biology","Physics","Chemistry","Static GK","Computer","Mathematics","Reasoning","General Awareness"];
+    const RWA_CARDS = [
+      { t: "Paid Classes", i: "laptop", bg: "bg-indigo-50 text-indigo-600", fn: "openCoursesList(false)" },
+      { t: "Free Courses", i: "gift", bg: "bg-rose-50 text-rose-500", fn: "openCoursesList(true)" },
+      { t: "Free Weekly Test", i: "calendar-check", bg: "bg-emerald-50 text-emerald-600", fn: "openTestsByTag('Free Weekly Test')" },
+      { t: "Books", i: "book-open", bg: "bg-amber-50 text-amber-600", fn: "openMaterialCategory('books','Books & E-Books')" },
+      { t: "PDF Class Notes", i: "file-text", bg: "bg-red-50 text-red-500", fn: "openMaterialCategory('pdf_notes','PDF Class Notes')" },
+      { t: "Paid Test Series", i: "clipboard-check", bg: "bg-cyan-50 text-cyan-600", fn: "openTestsByTag('Paid Test Series')" },
+      { t: "Syllabus Previous", i: "file-edit", bg: "bg-lime-50 text-lime-600", fn: "openMaterialCategory('syllabus_pyq','Syllabus & Previous Year')" },
+      { t: "Create Test", i: "plus-circle", bg: "bg-green-50 text-green-600", fn: "openModal('createTestModal')" },
+      { t: "Daily Quiz", i: "clock", bg: "bg-orange-50 text-orange-500", fn: "openTestsByTag('Daily Quiz')" },
+      { t: "Saved Question", i: "bookmark", bg: "bg-purple-50 text-purple-600", fn: "openSavedQuestions()" },
+      { t: "New Vacancy", i: "briefcase", bg: "bg-yellow-50 text-amber-700", fn: "openVacancies()" },
+      { t: "Join Us", i: "globe", bg: "bg-blue-50 text-blue-600", fn: "openJoinUs()" }
+    ];
 
-    let currentUser = null;
-    let userProfile = { name: "Student", phone: "", isPremium: false, purchasedBatches: [], targetExam: "SSC CGL" };
-    let appConfig = { rzpLink1: "", rzpLink2: "", ytLink: "", tgLink: "", waLink: "" };
-    let selectedExam = "All";
+    document.getElementById('rwa-grid').innerHTML = RWA_CARDS.map(c => `<button onclick="${c.fn}" class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 flex flex-col items-center gap-2"><div class="w-11 h-11 rounded-xl ${c.bg.split(' ')[0]} flex items-center justify-center"><i data-lucide="${c.i}" class="w-6 h-6 ${c.bg.split(' ')[1]}"></i></div><span class="text-[11px] font-semibold text-slate-700 text-center leading-tight">${c.t}</span></button>`).join('');
+    document.querySelectorAll('.sub-select').forEach(el => el.innerHTML = SUBJECTS.map(s => `<option>${s}</option>`).join(''));
 
-    let liveBatches = [];
-    let liveClasses = [];
-    let liveMaterials = [];
-    let liveTests = [];
-    let liveVacancies = [];
-    let savedQuestionsList = [];
-
+    let currentUser = null, userProfile = { name: "Student", phone: "", isPremium: false, purchasedBatches: [] }, appConfig = {};
+    let selectedExam = "All", liveBatches = [], liveClasses = [], liveMaterials = [], liveTests = [], liveVacancies = [], savedQuestionsList = [];
     let userUnsub = null, doubtsUnsub = null, savedUnsub = null, adminUnsubs = [], admTempQs = [];
 
     function openExternalUrl(url) {
@@ -552,70 +405,57 @@
 
     function callApi(params) {
       return new Promise((resolve, reject) => {
-        const cbName = "apiCb_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
-        const script = document.createElement("script");
-        const timer = setTimeout(() => { delete window[cbName]; script.remove(); reject(new Error("Server timeout. Internet check karein.")); }, 20000);
-        window[cbName] = res => { clearTimeout(timer); delete window[cbName]; script.remove(); resolve(res); };
-        const q = Object.keys(params).map(k => k + "=" + encodeURIComponent(params[k])).join("&");
-        script.src = OTP_SCRIPT_URL + "?" + q + "&callback=" + cbName;
-        script.onerror = () => { clearTimeout(timer); delete window[cbName]; script.remove(); reject(new Error("Network error.")); };
-        document.body.appendChild(script);
+        const cb = "apiCb_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+        const s = document.createElement("script");
+        const t = setTimeout(() => { delete window[cb]; s.remove(); reject(new Error("Server timeout")); }, 20000);
+        window[cb] = r => { clearTimeout(t); delete window[cb]; s.remove(); resolve(r); };
+        s.src = OTP_SCRIPT_URL + "?" + Object.keys(params).map(k => k + "=" + encodeURIComponent(params[k])).join("&") + "&callback=" + cb;
+        s.onerror = () => { clearTimeout(t); delete window[cb]; s.remove(); reject(new Error("Network error")); };
+        document.body.appendChild(s);
       });
     }
 
-    function switchGate(view) {
-      document.getElementById('gate-signin-box').classList.toggle('hidden', view !== 'signin');
-      document.getElementById('gate-register-box').classList.toggle('hidden', view !== 'register');
-      document.getElementById('gate-si-err').classList.add('hidden');
-      document.getElementById('gate-reg-err').classList.add('hidden');
-      if (view === 'register') { document.getElementById('gate-reg-step1').classList.remove('hidden'); document.getElementById('gate-reg-step2').classList.add('hidden'); }
+    function switchGate(v) {
+      document.getElementById('gate-signin-box').classList.toggle('hidden', v !== 'signin');
+      document.getElementById('gate-register-box').classList.toggle('hidden', v !== 'register');
+      if (v === 'register') { document.getElementById('gate-reg-step1').classList.remove('hidden'); document.getElementById('gate-reg-step2').classList.add('hidden'); }
     }
 
     async function gateSignIn() {
-      const email = document.getElementById('gate-si-email').value.trim();
-      const pass = document.getElementById('gate-si-pass').value;
+      const email = document.getElementById('gate-si-email').value.trim(), pass = document.getElementById('gate-si-pass').value;
       const err = document.getElementById('gate-si-err'); err.classList.add('hidden');
-      if (!email || !pass) { err.innerText = "Email aur Password dono bharein!"; err.classList.remove('hidden'); return; }
+      if (!email || !pass) { err.innerText = "Email aur Password bharein!"; err.classList.remove('hidden'); return; }
       const btn = document.getElementById('gate-si-btn'); btn.disabled = true; btn.innerText = "Signing In...";
       try { await auth.signInWithEmailAndPassword(email, pass); }
-      catch (e) {
-        err.innerText = (e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found') ? "Account nahi mila ya password galat hai! Register karein." : e.message;
-        err.classList.remove('hidden');
-      } finally { btn.disabled = false; btn.innerText = "Sign In"; }
+      catch (e) { err.innerText = "Account nahi mila ya password galat hai! Register karein."; err.classList.remove('hidden'); }
+      finally { btn.disabled = false; btn.innerText = "Sign In"; }
     }
 
     async function forgotPassword() {
       const email = document.getElementById('gate-si-email').value.trim();
-      if (!email) return alert("Pehle upar Email daalein!");
-      try { await auth.sendPasswordResetEmail(email); alert("Password reset link Email par bhej diya gaya hai!"); }
-      catch (e) { alert("Error: " + e.message); }
+      if (!email) return alert("Pehle Email daalein!");
+      try { await auth.sendPasswordResetEmail(email); alert("Reset link Email par bhej diya hai!"); } catch (e) { alert(e.message); }
     }
 
     async function sendEmailOtp() {
-      const name = document.getElementById('gate-reg-name').value.trim();
-      const phone = document.getElementById('gate-reg-phone').value.trim();
-      const email = document.getElementById('gate-reg-email').value.trim();
-      const pass = document.getElementById('gate-reg-pass').value;
+      const name = document.getElementById('gate-reg-name').value.trim(), phone = document.getElementById('gate-reg-phone').value.trim();
+      const email = document.getElementById('gate-reg-email').value.trim(), pass = document.getElementById('gate-reg-pass').value;
       const err = document.getElementById('gate-reg-err'); err.classList.add('hidden');
-      if (!name || !phone || !email || pass.length < 6) { err.innerText = "Naam, Mobile, Email aur 6+ letter Password bharein!"; err.classList.remove('hidden'); return; }
+      if (!name || !phone || !email || pass.length < 6) { err.innerText = "Saari details aur 6+ letter Password bharein!"; err.classList.remove('hidden'); return; }
       const btn = document.getElementById('gate-otp-btn'); btn.disabled = true; btn.innerText = "Sending OTP...";
       try {
         const res = await callApi({ action: "send", email });
         if (!res.ok) throw new Error(res.msg || "OTP error");
         document.getElementById('gate-reg-sent-email').innerText = email;
-        document.getElementById('gate-reg-step1').classList.add('hidden');
-        document.getElementById('gate-reg-step2').classList.remove('hidden');
+        document.getElementById('gate-reg-step1').classList.add('hidden'); document.getElementById('gate-reg-step2').classList.remove('hidden');
       } catch (e) { err.innerText = e.message; err.classList.remove('hidden'); }
       finally { btn.disabled = false; btn.innerText = "Get 6-Digit Email OTP"; }
     }
 
     async function verifyAndRegister() {
-      const name = document.getElementById('gate-reg-name').value.trim();
-      const phone = document.getElementById('gate-reg-phone').value.trim();
-      const email = document.getElementById('gate-reg-email').value.trim();
-      const pass = document.getElementById('gate-reg-pass').value;
-      const exam = document.getElementById('gate-reg-exam').value;
-      const otp = document.getElementById('gate-reg-otp').value.trim();
+      const name = document.getElementById('gate-reg-name').value.trim(), phone = document.getElementById('gate-reg-phone').value.trim();
+      const email = document.getElementById('gate-reg-email').value.trim(), pass = document.getElementById('gate-reg-pass').value;
+      const exam = document.getElementById('gate-reg-exam').value, otp = document.getElementById('gate-reg-otp').value.trim();
       const err = document.getElementById('gate-reg-err'); err.classList.add('hidden');
       if (otp.length !== 6) { err.innerText = "6-digit OTP daalein!"; err.classList.remove('hidden'); return; }
       const btn = document.getElementById('gate-verify-btn'); btn.disabled = true; btn.innerText = "Verifying...";
@@ -623,9 +463,7 @@
         const res = await callApi({ action: "verify", email, otp });
         if (!res.ok) throw new Error(res.msg || "Galat OTP!");
         const cred = await auth.createUserWithEmailAndPassword(email, pass);
-        await db.collection('users').doc(cred.user.uid).set({
-          name, phone, email, targetExam: exam, isPremium: false, purchasedBatches: [], otpVerified: true, createdAt: Date.now()
-        });
+        await db.collection('users').doc(cred.user.uid).set({ name, phone, email, targetExam: exam, isPremium: false, purchasedBatches: [], createdAt: Date.now() });
       } catch (e) { err.innerText = e.message; err.classList.remove('hidden'); }
       finally { btn.disabled = false; btn.innerText = "Verify OTP & Open App"; }
     }
@@ -634,31 +472,23 @@
       currentUser = user;
       if (userUnsub) userUnsub(); if (doubtsUnsub) doubtsUnsub(); if (savedUnsub) savedUnsub();
       adminUnsubs.forEach(u => u()); adminUnsubs = [];
-
       if (user) {
         document.getElementById('auth-gate').classList.add('hidden');
         document.getElementById('owner-admin-btn').classList.toggle('hidden', (user.email || '').toLowerCase() !== ADMIN_EMAIL);
-
         userUnsub = db.collection('users').doc(user.uid).onSnapshot(async doc => {
-          if (doc.exists) {
-            userProfile = doc.data();
-          } else {
-            userProfile = { name: (user.email || 'Student').split('@')[0], phone: '', email: user.email, isPremium: false, purchasedBatches: [], targetExam: "SSC CGL", createdAt: Date.now() };
-            try { await db.collection('users').doc(user.uid).set(userProfile); } catch (_) {}
-          }
-          updateUserUI();
-        }, err => console.warn(err));
-
-        doubtsUnsub = db.collection('doubts').where('userId', '==', user.uid).onSnapshot(snap => {
-          const items = snap.docs.map(d => d.data()).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
-          document.getElementById('my-doubts-list').innerHTML = items.map(d => `
-            <div class="p-2.5 bg-slate-50 border rounded-xl"><b>${d.subject}:</b> ${d.question}${d.reply ? `<p class="text-emerald-700 mt-1"><b>Reply:</b> ${d.reply}</p>` : `<p class="text-amber-600 mt-1">Pending...</p>`}</div>
-          `).join('') || '<p class="text-slate-400">Abhi koi doubt nahi.</p>';
+          if (doc.exists) userProfile = doc.data();
+          else { userProfile = { name: (user.email||'Student').split('@')[0], phone: '', email: user.email, isPremium: false, purchasedBatches: [], createdAt: Date.now() }; try { await db.collection('users').doc(user.uid).set(userProfile); } catch(_){} }
+          const n = userProfile.name || "Student";
+          document.getElementById('profile-avatar').innerText = n.slice(0,2).toUpperCase();
+          document.getElementById('profile-name').innerText = n;
+          document.getElementById('profile-meta').innerText = `${userProfile.phone||''} • ${user.email}`;
+          document.getElementById('profile-plan-pill').innerText = `Enrolled: ${(userProfile.purchasedBatches||[]).length}`;
+          renderTopBatches();
         }, () => {});
-
-        savedUnsub = db.collection('saved_questions').where('userId', '==', user.uid).onSnapshot(snap => {
-          savedQuestionsList = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        doubtsUnsub = db.collection('doubts').where('userId','==',user.uid).onSnapshot(s => {
+          document.getElementById('my-doubts-list').innerHTML = s.docs.map(d => d.data()).map(d => `<div class="p-2 bg-slate-50 border rounded-xl"><b>${d.subject}:</b> ${d.question}${d.reply?`<p class="text-emerald-700 mt-1">Reply: ${d.reply}</p>`:'<p class="text-amber-600">Pending...</p>'}</div>`).join('') || '<p class="text-slate-400">No doubts.</p>';
         }, () => {});
+        savedUnsub = db.collection('saved_questions').where('userId','==',user.uid).onSnapshot(s => { savedQuestionsList = s.docs.map(d => ({ id: d.id, ...d.data() })); }, () => {});
       } else {
         document.getElementById('auth-gate').classList.remove('hidden');
         document.getElementById('owner-admin-btn').classList.add('hidden');
@@ -673,183 +503,123 @@
       return (userProfile.purchasedBatches || []).includes(batchId);
     }
 
-    function updateUserUI() {
-      const name = userProfile.name || "Student";
-      document.getElementById('profile-avatar').innerText = name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() || "SC";
-      document.getElementById('profile-name').innerText = name;
-      document.getElementById('profile-meta').innerText = `${userProfile.phone || ''} • ${currentUser ? currentUser.email : ''}`;
-      document.getElementById('profile-plan-pill').innerText = `Enrolled Batches: ${(userProfile.purchasedBatches || []).length}`;
-      renderTopBatches();
-    }
-
     function logoutUser() { auth.signOut(); switchGate('signin'); }
 
-    db.collection('app_config').doc('main').onSnapshot(doc => { if (doc.exists) appConfig = Object.assign(appConfig, doc.data()); }, () => {});
-    db.collection('batches').onSnapshot(snap => {
-      liveBatches = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
-      renderTopBatches();
-      populateBatchDropdowns();
-    }, () => {});
-    db.collection('classes').onSnapshot(snap => { liveClasses = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0) - (a.createdAt||0)); }, () => {});
-    db.collection('materials').onSnapshot(snap => { liveMaterials = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0) - (a.createdAt||0)); }, () => {});
-    db.collection('tests').onSnapshot(snap => { liveTests = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0) - (a.createdAt||0)); }, () => {});
-    db.collection('vacancies').onSnapshot(snap => { liveVacancies = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0) - (a.createdAt||0)); }, () => {});
-    db.collection('announcements').onSnapshot(snap => {
-      const items = snap.docs.map(d => d.data()).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
-      document.getElementById('announcements-body').innerHTML = items.length
-        ? items.map(a => `<div class="p-3 bg-indigo-50 border border-indigo-100 rounded-xl text-xs"><b>${a.tag}:</b> ${a.msg}</div>`).join('')
-        : '<p class="text-xs text-slate-400">Abhi koi announcement nahi hai.</p>';
+    db.collection('app_config').doc('main').onSnapshot(d => { if (d.exists) appConfig = Object.assign(appConfig, d.data()); }, () => {});
+    db.collection('batches').onSnapshot(s => { liveBatches = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); renderTopBatches(); populateBatchDropdowns(); }, () => {});
+    db.collection('classes').onSnapshot(s => { liveClasses = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); }, () => {});
+    db.collection('materials').onSnapshot(s => { liveMaterials = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); }, () => {});
+    db.collection('tests').onSnapshot(s => { liveTests = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); }, () => {});
+    db.collection('vacancies').onSnapshot(s => { liveVacancies = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b) => (b.createdAt||0)-(a.createdAt||0)); }, () => {});
+    db.collection('announcements').onSnapshot(s => {
+      document.getElementById('announcements-body').innerHTML = s.docs.map(d => d.data()).map(a => `<div class="p-3 bg-indigo-50 border rounded-xl text-xs"><b>${a.tag}:</b> ${a.msg}</div>`).join('') || '<p class="text-xs text-slate-400">No announcements.</p>';
     }, () => {});
 
-    function onExamFilterChange() {
-      selectedExam = document.getElementById('exam-filter').value;
-      renderTopBatches();
+    function onExamFilterChange() { selectedExam = document.getElementById('exam-filter').value; renderTopBatches(); }
+
+    function openFreshPage(title, html) {
+      document.getElementById('list-modal-title').innerText = title;
+      document.getElementById('list-modal-body').innerHTML = html;
+      openModal('listModal');
+      document.getElementById('list-modal-scroll').scrollTop = 0;
     }
 
     function renderTopBatches() {
       const paid = liveBatches.filter(b => Number(b.price) > 0 && (selectedExam === 'All' || b.exam === selectedExam || b.exam === 'All'));
-      const slider = document.getElementById('top-batches-slider');
-      if (!paid.length) {
-        slider.innerHTML = `<div class="w-full bg-white border border-dashed border-slate-300 rounded-xl p-3 text-center text-xs text-slate-500">Admin se Paid Batch add karne par yahan Thumbnail ke saath Batch dikhega.</div>`;
-        return;
-      }
-      slider.innerHTML = paid.map(b => {
+      document.getElementById('top-batches-slider').innerHTML = paid.length ? paid.map(b => {
         const owned = hasBatchAccess(b.id);
-        return `<div class="min-w-[265px] bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden shrink-0">
-          ${b.thumb ? `<img src="${b.thumb}" class="w-full h-32 object-cover bg-slate-100">` : `<div class="w-full h-24 bg-gradient-to-r from-[#2740a8] to-[#1d2f7a] flex items-center justify-center text-white font-extrabold text-sm px-3 text-center">${b.title}</div>`}
-          <div class="p-3">
-            <span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">${b.exam}</span>
-            <h3 class="font-bold text-xs text-slate-900 mt-1 line-clamp-1">${b.title}</h3>
-            <div class="flex items-center justify-between mt-2.5">
-              <span class="font-extrabold text-sm text-orange-600">₹${b.price}</span>
-              ${owned
-                ? `<button onclick="openBatchDetail('${b.id}')" class="bg-emerald-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl">Open Batch ✅</button>`
-                : `<button onclick="buyBatchRazorpay('${b.id}')" class="bg-[#2740a8] text-white text-[11px] font-bold px-3 py-1.5 rounded-xl shadow">Buy Now</button>`}
-            </div>
-          </div>
-        </div>`;
-      }).join('');
+        return `<div class="min-w-[260px] bg-white rounded-2xl shadow-sm border overflow-hidden shrink-0">
+          ${b.thumb ? `<img src="${b.thumb}" class="w-full h-32 object-cover">` : `<div class="w-full h-24 rwa-header flex items-center justify-center text-white font-bold text-sm px-3 text-center">${b.title}</div>`}
+          <div class="p-3"><span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">${b.exam}</span><h3 class="font-bold text-xs mt-1 truncate">${b.title}</h3>
+          <div class="flex items-center justify-between mt-2"><span class="font-extrabold text-sm text-orange-600">₹${b.price}</span>
+          ${owned ? `<button onclick="openBatchDetail('${b.id}')" class="bg-emerald-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl">Open ✅</button>` : `<button onclick="buyBatchRazorpay('${b.id}')" class="bg-[#2740a8] text-white text-[11px] font-bold px-3 py-1.5 rounded-xl">Buy Now</button>`}</div></div></div>`;
+      }).join('') : `<div class="w-full bg-white border border-dashed rounded-xl p-3 text-center text-xs text-slate-500">Admin se Paid Batch add karein.</div>`;
     }
 
     function openCoursesList(isFree) {
       switchTab('batches');
-      document.getElementById('batches-tab-title').innerText = isFree ? "Free Courses & Lectures" : "Paid Batches";
-      const batches = liveBatches.filter(b => (isFree ? Number(b.price) === 0 : Number(b.price) > 0) && (selectedExam === 'All' || b.exam === selectedExam || b.exam === 'All'));
+      document.getElementById('batches-tab-title').innerText = isFree ? "Free Courses" : "Paid Batches";
+      const batches = liveBatches.filter(b => (isFree ? Number(b.price)===0 : Number(b.price)>0) && (selectedExam==='All' || b.exam===selectedExam || b.exam==='All'));
       let html = batches.map(b => {
         const owned = hasBatchAccess(b.id);
-        return `<div class="bg-white rounded-2xl border shadow-sm overflow-hidden">
-          ${b.thumb ? `<img src="${b.thumb}" class="w-full h-36 object-cover">` : ''}
-          <div class="p-3.5 flex items-center justify-between">
-            <div><span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">${b.exam}</span><h4 class="font-bold text-sm mt-1">${b.title}</h4><p class="text-xs font-bold text-orange-600">${Number(b.price) > 0 ? '₹'+b.price : 'FREE'}</p></div>
-            ${owned ? `<button onclick="openBatchDetail('${b.id}')" class="bg-emerald-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl">Open ✅</button>` : `<button onclick="buyBatchRazorpay('${b.id}')" class="bg-[#2740a8] text-white text-xs font-bold px-3.5 py-2 rounded-xl">Buy ₹${b.price}</button>`}
-          </div>
-        </div>`;
+        return `<div class="bg-white rounded-2xl border shadow-sm overflow-hidden">${b.thumb?`<img src="${b.thumb}" class="w-full h-36 object-cover">`:''}<div class="p-3.5 flex items-center justify-between"><div><span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">${b.exam}</span><h4 class="font-bold text-sm mt-1">${b.title}</h4><p class="text-xs font-bold text-orange-600">${Number(b.price)>0?'₹'+b.price:'FREE'}</p></div>${owned?`<button onclick="openBatchDetail('${b.id}')" class="bg-emerald-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl">Open ✅</button>`:`<button onclick="buyBatchRazorpay('${b.id}')" class="bg-[#2740a8] text-white text-xs font-bold px-3.5 py-2 rounded-xl">Buy ₹${b.price}</button>`}</div></div>`;
       }).join('');
-      if (isFree) {
-        const freeCls = liveClasses.filter(c => !c.batchId || c.batchId === 'FREE');
-        html += freeCls.map(c => `<div class="bg-white p-3.5 rounded-2xl border shadow-sm flex justify-between items-center">
-          <div><span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">FREE • ${c.subject}</span><h4 class="font-bold text-xs mt-1">${c.title}</h4><p class="text-[11px] text-slate-500">${c.teacher}</p></div>
-          <button onclick="openVideo('${c.url||''}','${c.batchId||'FREE'}')" class="w-10 h-10 rounded-full bg-[#2740a8] text-white flex items-center justify-center"><i data-lucide="play" class="w-4 h-4"></i></button>
-        </div>`).join('');
-      }
-      document.getElementById('batches-container').innerHTML = html || '<p class="text-xs text-slate-400 text-center py-8">Abhi is section mein koi batch nahi hai.</p>';
+      if (isFree) html += liveClasses.filter(c => !c.batchId || c.batchId === 'FREE').map(c => `<div class="bg-white p-3.5 rounded-2xl border flex justify-between items-center"><div><span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">FREE • ${c.subject}</span><h4 class="font-bold text-xs mt-1">${c.title}</h4></div><button onclick="openVideo('${c.id}')" class="w-10 h-10 rounded-full bg-[#2740a8] text-white flex items-center justify-center"><i data-lucide="play" class="w-4 h-4"></i></button></div>`).join('');
+      document.getElementById('batches-container').innerHTML = html || '<p class="text-xs text-slate-400 text-center py-8">Abhi koi course nahi hai.</p>';
       lucide.createIcons();
     }
 
     function openBatchDetail(batchId) {
-      const b = liveBatches.find(x => x.id === batchId);
-      if (!b) return;
-      const owned = hasBatchAccess(batchId);
-      document.getElementById('list-modal-title').innerText = b.title;
-
-      if (!owned) {
-        document.getElementById('list-modal-body').innerHTML = `
-          ${b.thumb ? `<img src="${b.thumb}" class="w-full h-40 object-cover rounded-xl mb-2">` : ''}
-          <div class="bg-amber-50 border border-amber-200 p-4 rounded-xl text-center space-y-2">
-            <p class="font-bold text-sm text-amber-900">🔒 Ye Paid Batch Locked Hai</p>
-            <p class="text-xs text-slate-600">Sabhi 12 Subjects ke Video Lectures aur PDF Notes dekhne ke liye ye Batch unlock karein.</p>
-            <button onclick="closeModal('listModal'); buyBatchRazorpay('${b.id}')" class="w-full bg-[#2740a8] text-white py-3 rounded-xl text-sm font-bold shadow">Buy Batch Now • ₹${b.price}</button>
-          </div>`;
-        openModal('listModal');
+      const b = liveBatches.find(x => x.id === batchId); if (!b) return;
+      if (!hasBatchAccess(batchId)) {
+        openFreshPage(b.title, `${b.thumb?`<img src="${b.thumb}" class="w-full h-44 object-cover rounded-2xl">`:''}<div class="bg-white border border-amber-200 p-5 rounded-2xl text-center space-y-3"><p class="font-bold text-base">🔒 Ye Paid Batch Locked Hai</p><p class="text-xs text-slate-600">Sabhi 12 Subjects ke Videos & PDFs dekhne ke liye unlock karein.</p><button onclick="closeModal('listModal');buyBatchRazorpay('${b.id}')" class="w-full bg-[#2740a8] text-white py-3 rounded-xl text-sm font-bold">Buy Batch • ₹${b.price}</button></div>`);
         return;
       }
-
-      const subGrid = SUBJECTS.map(s => {
-        const vCount = liveClasses.filter(c => c.batchId === batchId && c.subject === s).length;
-        const pCount = liveMaterials.filter(m => m.batchId === batchId && m.subject === s).length;
-        return `<button onclick="openBatchSubject('${batchId}','${s}')" class="p-3 bg-indigo-50 border border-indigo-100 rounded-xl text-left">
-          <p class="font-bold text-xs text-indigo-950">${s}</p>
-          <p class="text-[10px] text-slate-600 mt-0.5">${vCount} Videos • ${pCount} PDFs</p>
-        </button>`;
-      }).join('');
-
-      const tsts = liveTests.filter(t => t.batchId === batchId);
-      const tHtml = tsts.map(t => `<div class="p-3 border rounded-xl flex justify-between items-center mt-2"><div><p class="font-bold text-xs">📝 ${t.title}</p><p class="text-[10px] text-slate-500">${(t.questions||[]).length} Qs</p></div><button onclick="closeModal('listModal'); startTestById('${t.id}')" class="bg-emerald-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">Start</button></div>`).join('');
-
-      document.getElementById('list-modal-body').innerHTML = `<p class="text-xs font-bold text-emerald-700 mb-2">✅ Batch Unlocked — Subject Chunein:</p><div class="grid grid-cols-2 gap-2">${subGrid}</div>${tHtml}`;
-      openModal('listModal');
+      const subGrid = SUBJECTS.map(s => `<button onclick="openBatchSubject('${batchId}','${s}')" class="p-3.5 bg-white border border-indigo-100 rounded-xl text-left shadow-sm"><p class="font-bold text-xs text-indigo-950">${s}</p><p class="text-[10px] text-slate-500 mt-1">${liveClasses.filter(c=>c.batchId===batchId&&c.subject===s).length} Videos • ${liveMaterials.filter(m=>m.batchId===batchId&&m.subject===s).length} PDFs</p></button>`).join('');
+      const tHtml = liveTests.filter(t => t.batchId === batchId).map(t => `<div class="p-3.5 bg-white border rounded-xl flex justify-between items-center"><div><p class="font-bold text-xs">📝 ${t.title}</p></div><button onclick="closeModal('listModal');startTestById('${t.id}')" class="bg-emerald-600 text-white text-[11px] font-bold px-3.5 py-1.5 rounded-lg">Start</button></div>`).join('');
+      openFreshPage(b.title, `<p class="text-xs font-bold text-emerald-700">✅ Batch Unlocked — Subject Chunein:</p><div class="grid grid-cols-2 gap-2.5">${subGrid}</div>${tHtml}`);
     }
 
     function openBatchSubject(batchId, sub) {
       if (!hasBatchAccess(batchId)) return;
-      document.getElementById('list-modal-title').innerText = sub;
-      const cls = liveClasses.filter(c => c.batchId === batchId && c.subject === sub);
-      const mats = liveMaterials.filter(m => m.batchId === batchId && m.subject === sub);
-      let html = `<button onclick="openBatchDetail('${batchId}')" class="text-xs font-bold text-[#2740a8] mb-2">← Back to All Subjects</button>`;
-      html += cls.map(c => `<div class="p-3 border rounded-xl flex justify-between items-center"><div><p class="font-bold text-xs">🎥 ${c.title}</p><p class="text-[10px] text-slate-500">${c.teacher}</p></div><button onclick="openVideo('${c.url||''}','${batchId}')" class="bg-[#2740a8] text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">Watch</button></div>`).join('');
-      html += mats.map(m => `<div class="p-3 border rounded-xl flex justify-between items-center"><div><p class="font-bold text-xs">📄 ${m.title}</p><p class="text-[10px] text-slate-500">${m.hasEmbeddedPdf ? 'In-App PDF' : 'Drive Link'}</p></div><button onclick="openMaterialItem('${m.id}')" class="bg-emerald-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">Read PDF</button></div>`).join('');
-      if (!cls.length && !mats.length) html += `<p class="text-xs text-slate-400 text-center py-4">${sub} mein abhi koi video/PDF upload nahi hua hai.</p>`;
-      document.getElementById('list-modal-body').innerHTML = html;
+      let html = `<button onclick="openBatchDetail('${batchId}')" class="text-xs font-bold text-[#2740a8] bg-white px-3 py-1.5 rounded-lg border">← All Subjects</button>`;
+      html += liveClasses.filter(c => c.batchId === batchId && c.subject === sub).map(c => `<div class="bg-white p-3.5 border rounded-xl flex justify-between items-center"><div><p class="font-bold text-xs">🎥 ${c.title}</p><p class="text-[10px] text-slate-500">${c.teacher}</p></div><div class="flex gap-1.5"><button onclick="openVideo('${c.id}')" class="bg-[#2740a8] text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">Watch</button>${c.downloadable!==false?`<button onclick="downloadVideo('${c.id}')" class="bg-slate-800 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-lg">⬇</button>`:''}</div></div>`).join('');
+      html += liveMaterials.filter(m => m.batchId === batchId && m.subject === sub).map(m => `<div class="bg-white p-3.5 border rounded-xl flex justify-between items-center"><div><p class="font-bold text-xs">📄 ${m.title}</p></div><button onclick="openMaterialItem('${m.id}')" class="bg-emerald-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">Read PDF</button></div>`).join('');
+      if (!html.includes('🎥') && !html.includes('📄')) html += `<div class="bg-white p-6 rounded-xl border text-xs text-slate-400 text-center">${sub} mein abhi content nahi hai.</div>`;
+      openFreshPage(sub, html);
     }
 
-    function openVideo(url, batchId) {
-      if (!hasBatchAccess(batchId)) { buyBatchRazorpay(batchId); return; }
-      if (url) openExternalUrl(url); else alert("Video link available nahi hai.");
+    function parseDriveId(u) { const m1 = (u||'').match(/\/file\/d\/([a-zA-Z0-9_-]+)/), m2 = (u||'').match(/[?&]id=([a-zA-Z0-9_-]+)/); return m1 ? m1[1] : (m2 ? m2[1] : null); }
+    function parseYouTubeId(u) { const m = (u||'').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/|shorts\/))([a-zA-Z0-9_-]{11})/); return m ? m[1] : null; }
+
+    function openVideo(classId) {
+      const c = liveClasses.find(x => x.id === classId); if (!c) return;
+      if (!hasBatchAccess(c.batchId)) { buyBatchRazorpay(c.batchId); return; }
+      const url = c.url || ''; if (!url) return alert("Video link missing.");
+      document.getElementById('vid-modal-title').innerText = c.title;
+      const yt = parseYouTubeId(url), drv = parseDriveId(url);
+      let player = yt ? `<iframe src="https://www.youtube.com/embed/${yt}" class="w-full aspect-video rounded-xl bg-black" allowfullscreen></iframe>`
+        : (drv ? `<iframe src="https://drive.google.com/file/d/${drv}/preview" class="w-full aspect-video rounded-xl bg-black" allow="autoplay"></iframe>`
+        : `<video src="${url}" controls class="w-full aspect-video rounded-xl bg-black"></video>`);
+      const dlBtn = c.downloadable !== false ? `<button onclick="downloadVideo('${c.id}')" class="w-full max-w-sm bg-emerald-600 text-white py-3 rounded-xl text-xs font-bold">⬇ Download Video to Phone</button>` : '';
+      document.getElementById('vid-player-area').innerHTML = `${player}${dlBtn}<button onclick="openExternalUrl('${url}')" class="w-full max-w-sm bg-white/15 text-white py-2.5 rounded-xl text-xs">Open in External App</button>`;
+      openModal('videoModal');
     }
+
+    function downloadVideo(classId) {
+      const c = liveClasses.find(x => x.id === classId); if (!c || !hasBatchAccess(c.batchId)) return;
+      const drv = parseDriveId(c.url);
+      openExternalUrl(drv ? `https://drive.google.com/uc?export=download&id=${drv}` : c.url);
+    }
+    function closeVideoModal() { document.getElementById('vid-player-area').innerHTML = ''; closeModal('videoModal'); }
 
     function openMaterialCategory(cat, title) {
-      document.getElementById('list-modal-title').innerText = title;
       const items = liveMaterials.filter(m => m.category === cat);
-      document.getElementById('list-modal-body').innerHTML = items.length ? items.map(m => {
+      openFreshPage(title, items.length ? items.map(m => {
         const owned = hasBatchAccess(m.batchId);
-        return `<div class="p-3 border rounded-xl flex justify-between items-center">
-          <div><p class="font-bold text-xs">${m.title}</p><p class="text-[10px] text-slate-500">${m.subject} • ${owned ? 'Unlocked' : 'Paid Batch'}</p></div>
-          <button onclick="openMaterialItem('${m.id}')" class="${owned ? 'bg-[#2740a8]' : 'bg-orange-500'} text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">${owned ? 'Open PDF' : 'Unlock 🔒'}</button>
-        </div>`;
-      }).join('') : '<p class="text-xs text-slate-500 text-center py-6">Abhi is folder mein koi PDF upload nahi hua hai.</p>';
-      openModal('listModal');
+        return `<div class="bg-white p-3.5 border rounded-xl flex justify-between items-center"><div><p class="font-bold text-xs">${m.title}</p><p class="text-[10px] text-slate-500">${m.subject}</p></div><button onclick="openMaterialItem('${m.id}')" class="${owned?'bg-[#2740a8]':'bg-orange-500'} text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">${owned?'Open PDF':'Unlock 🔒'}</button></div>`;
+      }).join('') : '<div class="bg-white p-6 rounded-xl border text-xs text-slate-500 text-center">Abhi koi PDF nahi hai.</div>');
     }
 
     function openSubjectWisePdfModal() {
-      document.getElementById('list-modal-title').innerText = "Subject-wise PDF Notes";
-      document.getElementById('list-modal-body').innerHTML = `<div class="grid grid-cols-2 gap-2">${SUBJECTS.map(s => {
-        const count = liveMaterials.filter(m => m.subject === s && hasBatchAccess(m.batchId)).length;
-        return `<button onclick="openSubjectPdfs('${s}')" class="p-3 bg-indigo-50 border border-indigo-100 rounded-xl text-left"><p class="font-bold text-xs text-indigo-900">${s}</p><p class="text-[10px] text-slate-500">${count} PDFs unlocked</p></button>`;
-      }).join('')}</div>`;
-      openModal('listModal');
+      openFreshPage("Subject-wise PDF", `<div class="grid grid-cols-2 gap-2.5">${SUBJECTS.map(s => `<button onclick="openSubjectPdfs('${s}')" class="p-3.5 bg-white border border-indigo-100 rounded-xl text-left shadow-sm"><p class="font-bold text-xs text-indigo-900">${s}</p><p class="text-[10px] text-slate-500 mt-0.5">${liveMaterials.filter(m=>m.subject===s&&hasBatchAccess(m.batchId)).length} PDFs</p></button>`).join('')}</div>`);
     }
 
     function openSubjectPdfs(sub) {
-      document.getElementById('list-modal-title').innerText = `${sub} — PDF Notes`;
       const items = liveMaterials.filter(m => m.subject === sub);
-      document.getElementById('list-modal-body').innerHTML = `<button onclick="openSubjectWisePdfModal()" class="text-xs font-bold text-[#2740a8] mb-2">← All Subjects</button>` +
-        (items.length ? items.map(m => {
-          const owned = hasBatchAccess(m.batchId);
-          return `<div class="p-3 border rounded-xl flex justify-between items-center">
-            <div><p class="font-bold text-xs">${m.title}</p><p class="text-[10px] text-slate-500">${m.category} • ${owned?'Unlocked':'Paid'}</p></div>
-            <button onclick="openMaterialItem('${m.id}')" class="${owned?'bg-[#2740a8]':'bg-orange-500'} text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">${owned?'Open':'Unlock 🔒'}</button>
-          </div>`;
-        }).join('') : `<p class="text-xs text-slate-500 text-center py-4">${sub} mein abhi koi PDF nahi hai.</p>`);
+      openFreshPage(`${sub} PDFs`, `<button onclick="openSubjectWisePdfModal()" class="text-xs font-bold text-[#2740a8] bg-white px-3 py-1.5 rounded-lg border">← All Subjects</button>` + (items.length ? items.map(m => {
+        const owned = hasBatchAccess(m.batchId);
+        return `<div class="bg-white p-3.5 border rounded-xl flex justify-between items-center"><div><p class="font-bold text-xs">${m.title}</p></div><button onclick="openMaterialItem('${m.id}')" class="${owned?'bg-[#2740a8]':'bg-orange-500'} text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">${owned?'Open':'Unlock 🔒'}</button></div>`;
+      }).join('') : `<div class="bg-white p-6 rounded-xl border text-xs text-slate-500 text-center">${sub} mein PDF nahi hai.</div>`));
     }
 
     async function openMaterialItem(id) {
-      const m = liveMaterials.find(x => x.id === id);
-      if (!m) return;
+      const m = liveMaterials.find(x => x.id === id); if (!m) return;
       if (!hasBatchAccess(m.batchId)) { closeModal('listModal'); buyBatchRazorpay(m.batchId); return; }
       if (m.hasEmbeddedPdf) {
         document.getElementById('pdf-viewer-title').innerText = m.title;
         const container = document.getElementById('pdf-pages-container');
-        container.innerHTML = '<p class="text-white text-xs py-10">PDF download ho raha hai, kripya wait karein...</p>';
+        container.innerHTML = '<p class="text-white text-xs py-10">PDF load ho raha hai...</p>';
         openModal('pdfViewerModal');
         try {
           const snap = await db.collection('pdf_chunks').where('materialId', '==', m.id).get();
@@ -866,567 +636,244 @@
           }
         } catch (e) { container.innerHTML = `<p class="text-red-400 text-xs p-4">Error: ${e.message}</p>`; }
       } else if (m.url) openExternalUrl(m.url);
-      else alert("PDF missing.");
     }
 
-    // ==================== RAZORPAY PAYMENT OPTIONS MODAL (LINK 1, LINK 2 + AUTO-UNLOCK) ====================
     function buyBatchRazorpay(batchId) {
-      if (!currentUser) return;
-      const b = liveBatches.find(x => x.id === batchId);
-      if (!b) return alert("Batch details nahi mili.");
+      const b = liveBatches.find(x => x.id === batchId); if (!b) return;
       document.getElementById('rzp-batch-title').innerText = b.title;
       document.getElementById('rzp-batch-price').innerText = `₹${b.price}`;
-
       let html = '';
-      if (b.rzpLink1) html += `<button onclick="openExternalUrl('${b.rzpLink1}')" class="w-full bg-[#2740a8] text-white py-3 rounded-xl text-xs font-bold shadow">💳 Pay ₹${b.price} via Razorpay (Link 1)</button>`;
-      if (b.rzpLink2) html += `<button onclick="openExternalUrl('${b.rzpLink2}')" class="w-full bg-indigo-600 text-white py-3 rounded-xl text-xs font-bold shadow">💳 Pay ₹${b.price} via Razorpay (Link 2)</button>`;
-      if (appConfig.rzpLink1) html += `<button onclick="openExternalUrl('${appConfig.rzpLink1}')" class="w-full bg-orange-500 text-white py-3 rounded-xl text-xs font-bold shadow">💳 Pay via Razorpay Link 1</button>`;
-      if (appConfig.rzpLink2) html += `<button onclick="openExternalUrl('${appConfig.rzpLink2}')" class="w-full bg-amber-600 text-white py-3 rounded-xl text-xs font-bold shadow">💳 Pay via Razorpay Link 2</button>`;
-
-      html += `<button onclick="startInstantRazorpay('${b.id}')" class="w-full bg-emerald-600 text-white py-3 rounded-xl text-xs font-bold shadow">⚡ Instant Razorpay Checkout (Auto-Unlock)</button>`;
-
+      if (b.rzpLink1) html += `<button onclick="openExternalUrl('${b.rzpLink1}')" class="w-full bg-[#2740a8] text-white py-3 rounded-xl text-xs font-bold">💳 Pay ₹${b.price} via Razorpay (Link 1)</button>`;
+      if (b.rzpLink2) html += `<button onclick="openExternalUrl('${b.rzpLink2}')" class="w-full bg-indigo-600 text-white py-3 rounded-xl text-xs font-bold">💳 Pay ₹${b.price} via Razorpay (Link 2)</button>`;
+      if (appConfig.rzpLink1) html += `<button onclick="openExternalUrl('${appConfig.rzpLink1}')" class="w-full bg-orange-500 text-white py-3 rounded-xl text-xs font-bold">💳 Pay via Razorpay Link 1</button>`;
+      if (appConfig.rzpLink2) html += `<button onclick="openExternalUrl('${appConfig.rzpLink2}')" class="w-full bg-amber-600 text-white py-3 rounded-xl text-xs font-bold">💳 Pay via Razorpay Link 2</button>`;
+      html += `<button onclick="startInstantRazorpay('${b.id}')" class="w-full bg-emerald-600 text-white py-3 rounded-xl text-xs font-bold">⚡ Instant Razorpay Checkout (Auto-Unlock)</button>`;
       document.getElementById('rzp-options-body').innerHTML = html;
       openModal('rzpModal');
     }
 
     async function startInstantRazorpay(batchId) {
-      if (!currentUser) return;
-      const b = liveBatches.find(x => x.id === batchId);
-      if (!b) return;
-      if (typeof Razorpay === 'undefined') return alert("Razorpay load nahi hua. Internet check karein.");
+      const b = liveBatches.find(x => x.id === batchId); if (!b || !currentUser) return;
       try {
         const orderRes = await callApi({ action: "createOrder", amount: b.price });
-        if (!orderRes.ok) throw new Error(orderRes.msg || "Apps Script mein Razorpay Keys set karein ya upar Razorpay Link use karein.");
+        if (!orderRes.ok) throw new Error(orderRes.msg || "Apps Script mein Razorpay Keys set karein ya upar Link use karein.");
         closeModal('rzpModal');
-        const rzp = new Razorpay({
-          key: orderRes.key, amount: orderRes.amount, currency: "INR",
-          name: "SSC MIND MAP", description: b.title, order_id: orderRes.orderId,
-          prefill: { name: userProfile.name || "", email: currentUser.email || "", contact: userProfile.phone || "" },
-          theme: { color: "#2740a8" },
-          handler: async function(response) {
-            try {
-              const vRes = await callApi({
-                action: "verifyPayment", orderId: response.razorpay_order_id,
-                paymentId: response.razorpay_payment_id, signature: response.razorpay_signature,
-                uid: currentUser.uid, batchId: b.id
-              });
-              if (!vRes.ok) throw new Error(vRes.msg || "Verification error");
-              alert("🎉 Payment Successful! Aapka Batch Unlock ho gaya hai!");
-            } catch (err) { alert("Payment ho gaya par unlock mein error: " + err.message); }
+        new Razorpay({
+          key: orderRes.key, amount: orderRes.amount, currency: "INR", name: "SSC MIND MAP", description: b.title, order_id: orderRes.orderId,
+          prefill: { name: userProfile.name || "", email: currentUser.email || "", contact: userProfile.phone || "" }, theme: { color: "#2740a8" },
+          handler: async r => {
+            const v = await callApi({ action: "verifyPayment", orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature, uid: currentUser.uid, batchId: b.id });
+            alert(v.ok ? "🎉 Payment Successful! Batch Unlocked!" : ("Unlock error: " + v.msg));
           }
-        });
-        rzp.open();
+        }).open();
       } catch (e) { alert(e.message); }
     }
 
-    // ==================== REAL EXAM QUIZ ENGINE (SAVE & NEXT, PREVIOUS, PALETTE, SCORECARD) ====================
+    // QUIZ ENGINE
     function openTestsByTag(tag) {
       switchTab('tests');
       document.getElementById('tests-tab-title').innerText = tag === 'All' ? "All Tests" : tag;
       const list = tag === 'All' ? liveTests : liveTests.filter(t => t.tag === tag);
       document.getElementById('tests-container').innerHTML = list.length ? list.map(t => {
         const owned = hasBatchAccess(t.batchId);
-        return `<div class="bg-white p-3.5 rounded-2xl border shadow-sm flex items-center justify-between">
-          <div><span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">${t.tag}</span>
-          <h4 class="font-bold text-xs mt-1">${t.title}</h4><p class="text-[11px] text-slate-500">${(t.questions||[]).length} Qs • ${t.mins} Mins</p></div>
-          <button onclick="startTestById('${t.id}')" class="${owned?'bg-[#2740a8]':'bg-orange-500'} text-white text-xs font-bold px-3.5 py-2 rounded-xl">${owned?'Start':'Unlock 🔒'}</button>
-        </div>`;
-      }).join('') : '<p class="text-xs text-slate-400 text-center py-8">Abhi is category mein koi test upload nahi hua hai.</p>';
+        return `<div class="bg-white p-3.5 rounded-2xl border shadow-sm flex items-center justify-between"><div><span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2 py-0.5 rounded-full">${t.tag}</span><h4 class="font-bold text-xs mt-1">${t.title}</h4><p class="text-[11px] text-slate-500">${(t.questions||[]).length} Qs • ${t.mins} Mins</p></div><button onclick="startTestById('${t.id}')" class="${owned?'bg-[#2740a8]':'bg-orange-500'} text-white text-xs font-bold px-3.5 py-2 rounded-xl">${owned?'Start':'Unlock 🔒'}</button></div>`;
+      }).join('') : '<p class="text-xs text-slate-400 text-center py-8">Abhi koi test nahi hai.</p>';
     }
 
     let activeQuestions = [], userAnswers = [], quizIdx = 0, quizTimerInterval, quizSubmitted = false;
-
-    function startTestById(id) {
-      const test = liveTests.find(t => t.id === id);
-      if (!test) return;
-      if (!hasBatchAccess(test.batchId)) { buyBatchRazorpay(test.batchId); return; }
-      launchQuizQuestions(test.title, test.questions || [], test.mins || 10);
-    }
-
+    function startTestById(id) { const t = liveTests.find(x => x.id === id); if (!t) return; if (!hasBatchAccess(t.batchId)) return buyBatchRazorpay(t.batchId); launchQuizQuestions(t.title, t.questions || [], t.mins || 10); }
     function launchCustomTest() {
-      const count = parseInt(document.getElementById('ct-count').value);
-      let pool = [];
+      const count = parseInt(document.getElementById('ct-count').value); let pool = [];
       liveTests.filter(t => hasBatchAccess(t.batchId)).forEach(t => pool = pool.concat(t.questions || []));
-      if (!pool.length) return alert("Custom test ke liye pehle Admin se koi test add karein!");
-      pool.sort(() => Math.random() - 0.5);
-      closeModal('createTestModal');
-      launchQuizQuestions("Custom Practice Test", pool.slice(0, count), count);
+      if (!pool.length) return alert("Pehle Admin se test add karein!");
+      closeModal('createTestModal'); launchQuizQuestions("Custom Test", pool.sort(() => Math.random()-0.5).slice(0, count), count);
     }
-
     function launchQuizQuestions(title, qs, mins) {
       if (!qs.length) return alert("Questions empty!");
-      activeQuestions = qs;
-      userAnswers = new Array(qs.length).fill(null);
-      quizIdx = 0; quizSubmitted = false;
+      activeQuestions = qs; userAnswers = new Array(qs.length).fill(null); quizIdx = 0; quizSubmitted = false;
       document.getElementById('quiz-title').innerText = title;
-      document.getElementById('quiz-palette').classList.remove('hidden');
-      document.getElementById('quiz-footer').classList.remove('hidden');
-      document.getElementById('quiz-top-submit').classList.remove('hidden');
-      document.getElementById('quiz-save-q-btn').classList.remove('hidden');
-      openModal('quizModal');
-      renderQuestion();
-
-      clearInterval(quizTimerInterval);
-      let secs = mins * 60;
-      quizTimerInterval = setInterval(() => {
-        secs--;
-        const m = String(Math.floor(secs/60)).padStart(2,'0'), s = String(secs%60).padStart(2,'0');
-        document.getElementById('quiz-timer').innerText = `${m}:${s}`;
-        if (secs <= 0) { clearInterval(quizTimerInterval); submitQuiz(true); }
-      }, 1000);
+      ['quiz-palette','quiz-footer','quiz-top-submit','quiz-save-q-btn'].forEach(id => document.getElementById(id).classList.remove('hidden'));
+      openModal('quizModal'); renderQuestion();
+      clearInterval(quizTimerInterval); let secs = mins * 60;
+      quizTimerInterval = setInterval(() => { secs--; document.getElementById('quiz-timer').innerText = `${String(Math.floor(secs/60)).padStart(2,'0')}:${String(secs%60).padStart(2,'0')}`; if (secs <= 0) { clearInterval(quizTimerInterval); submitQuiz(true); } }, 1000);
     }
-
-    function closeQuizModal() {
-      clearInterval(quizTimerInterval);
-      closeModal('quizModal');
-    }
-
-    function renderPalette() {
-      document.getElementById('quiz-palette').innerHTML = activeQuestions.map((_, i) => {
-        const isCur = i === quizIdx;
-        const isAns = userAnswers[i] !== null;
-        let cls = isAns ? "bg-emerald-600 text-white" : "bg-white text-slate-700 border";
-        if (isCur) cls += " ring-2 ring-[#2740a8] font-extrabold";
-        return `<button onclick="jumpToQuestion(${i})" class="w-7 h-7 rounded-lg text-[11px] shrink-0 ${cls}">${i+1}</button>`;
-      }).join('');
-    }
-
+    function closeQuizModal() { clearInterval(quizTimerInterval); closeModal('quizModal'); }
     function renderQuestion() {
-      const q = activeQuestions[quizIdx];
-      const chosen = userAnswers[quizIdx];
-      document.getElementById('quiz-progress').innerText = `Question ${quizIdx + 1} of ${activeQuestions.length}`;
-      renderPalette();
-
-      document.getElementById('quiz-body').innerHTML = `
-        <div class="bg-slate-50 p-4 rounded-2xl border">
-          <p class="font-bold text-sm text-slate-900">Q${quizIdx + 1}. ${q.q_en}</p>
-          ${q.q_hi && q.q_hi !== q.q_en ? `<p class="text-xs text-slate-600 mt-1">${q.q_hi}</p>` : ''}
-        </div>
-        <div class="space-y-2.5">
-          ${(q.opts_en || []).map((o, i) => {
-            const active = chosen === i;
-            return `<button onclick="selectOption(${i})" class="w-full text-left p-3.5 rounded-xl border text-xs font-semibold transition ${active ? 'border-2 border-[#2740a8] bg-indigo-50 text-[#2740a8]' : 'border-slate-200 bg-white text-slate-700'}">
-              ${String.fromCharCode(65 + i)}. ${o}
-            </button>`;
-          }).join('')}
-        </div>`;
-
-      const prevBtn = document.getElementById('quiz-prev-btn');
-      prevBtn.disabled = quizIdx === 0;
-      prevBtn.className = quizIdx === 0 ? "bg-slate-100 text-slate-400 py-2.5 rounded-xl text-xs font-bold" : "bg-slate-200 text-slate-800 py-2.5 rounded-xl text-xs font-bold";
-
-      const nextBtn = document.getElementById('quiz-next-btn');
-      nextBtn.innerText = quizIdx === activeQuestions.length - 1 ? "Save & Finish →" : "Save & Next →";
+      const q = activeQuestions[quizIdx], ch = userAnswers[quizIdx];
+      document.getElementById('quiz-progress').innerText = `Question ${quizIdx+1} of ${activeQuestions.length}`;
+      document.getElementById('quiz-palette').innerHTML = activeQuestions.map((_, i) => `<button onclick="jumpToQuestion(${i})" class="w-7 h-7 rounded-lg text-[11px] shrink-0 ${userAnswers[i]!==null?'bg-emerald-600 text-white':'bg-white border'} ${i===quizIdx?'ring-2 ring-[#2740a8] font-bold':''}">${i+1}</button>`).join('');
+      document.getElementById('quiz-body').innerHTML = `<div class="bg-slate-50 p-4 rounded-2xl border"><p class="font-bold text-sm">Q${quizIdx+1}. ${q.q_en}</p></div><div class="space-y-2.5">${(q.opts_en||[]).map((o,i) => `<button onclick="selectOption(${i})" class="w-full text-left p-3.5 rounded-xl border text-xs font-semibold ${ch===i?'border-2 border-[#2740a8] bg-indigo-50 text-[#2740a8]':'bg-white'}">${String.fromCharCode(65+i)}. ${o}</button>`).join('')}</div>`;
+      document.getElementById('quiz-prev-btn').disabled = quizIdx === 0;
+      document.getElementById('quiz-next-btn').innerText = quizIdx === activeQuestions.length - 1 ? "Save & Finish →" : "Save & Next →";
     }
-
     function selectOption(i) { userAnswers[quizIdx] = i; renderQuestion(); }
     function clearAnswer() { userAnswers[quizIdx] = null; renderQuestion(); }
     function jumpToQuestion(i) { quizIdx = i; renderQuestion(); }
     function prevQuestion() { if (quizIdx > 0) { quizIdx--; renderQuestion(); } }
-    function saveNextQuestion() {
-      if (quizIdx < activeQuestions.length - 1) { quizIdx++; renderQuestion(); }
-      else { submitQuiz(false); }
-    }
-
+    function saveNextQuestion() { if (quizIdx < activeQuestions.length - 1) { quizIdx++; renderQuestion(); } else submitQuiz(false); }
     function submitQuiz(auto = false) {
-      if (quizSubmitted) return;
-      if (!auto && !confirm("Kya aap test submit karna chahte hain?")) return;
-      quizSubmitted = true;
-      clearInterval(quizTimerInterval);
-
-      let correct = 0, wrong = 0, skipped = 0;
-      activeQuestions.forEach((q, i) => {
-        if (userAnswers[i] === null) skipped++;
-        else if (userAnswers[i] === q.ans) correct++;
-        else wrong++;
-      });
-      const acc = Math.round((correct / activeQuestions.length) * 100);
-
-      document.getElementById('quiz-palette').classList.add('hidden');
-      document.getElementById('quiz-footer').classList.add('hidden');
-      document.getElementById('quiz-top-submit').classList.add('hidden');
-      document.getElementById('quiz-save-q-btn').classList.add('hidden');
-      document.getElementById('quiz-progress').innerText = "Final Result & Answer Key";
-
-      const reviewHtml = activeQuestions.map((q, i) => {
-        const u = userAnswers[i];
-        const opts = q.opts_en || [];
-        const isOk = u === q.ans;
-        const badge = u === null ? '<span class="text-slate-500 font-bold">Skipped</span>' : (isOk ? '<span class="text-emerald-600 font-bold">✅ Correct</span>' : '<span class="text-red-600 font-bold">❌ Wrong</span>');
-        return `<div class="p-3 rounded-xl border text-xs space-y-1 ${u===null?'bg-slate-50':(isOk?'bg-emerald-50/50 border-emerald-200':'bg-red-50/50 border-red-200')}">
-          <div class="flex justify-between"><b>Q${i+1}. ${q.q_en}</b></div>
-          <p>${badge} ${u !== null ? `• Your Ans: <b>${opts[u]}</b>` : ''}</p>
-          <p class="text-emerald-700">Correct Answer: <b>${opts[q.ans]}</b></p>
-        </div>`;
+      if (quizSubmitted || (!auto && !confirm("Test submit karein?"))) return;
+      quizSubmitted = true; clearInterval(quizTimerInterval);
+      let c = 0, w = 0, s = 0;
+      activeQuestions.forEach((q, i) => { if (userAnswers[i] === null) s++; else if (Number(userAnswers[i]) === Number(q.ans)) c++; else w++; });
+      const acc = Math.round((c / activeQuestions.length) * 100);
+      ['quiz-palette','quiz-footer','quiz-top-submit','quiz-save-q-btn'].forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById('quiz-progress').innerText = "Result & Answer Key";
+      const rev = activeQuestions.map((q, i) => {
+        const u = userAnswers[i], r = Number(q.ans), o = q.opts_en || [], ok = u !== null && Number(u) === r;
+        return `<div class="p-3 rounded-xl border text-xs space-y-1 ${u===null?'bg-slate-50':(ok?'bg-emerald-50 border-emerald-200':'bg-red-50 border-red-200')}"><b>Q${i+1}. ${q.q_en}</b><p>${u===null?'Skipped':(ok?'✅ Correct':'❌ Wrong')} ${u!==null?`• Your: <b>${String.fromCharCode(65+u)}) ${o[u]}</b>`:''}</p><p class="text-emerald-700">Right Answer: <b>${String.fromCharCode(65+r)}) ${o[r]}</b></p></div>`;
       }).join('');
-
-      document.getElementById('quiz-body').innerHTML = `
-        <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-center space-y-3">
-          <div class="w-20 h-20 mx-auto bg-[#2740a8] text-white rounded-full flex flex-col items-center justify-center shadow">
-            <span class="font-extrabold text-xl">${correct}/${activeQuestions.length}</span>
-            <span class="text-[10px]">SCORE</span>
-          </div>
-          <h3 class="font-extrabold text-lg text-slate-900">Accuracy: ${acc}%</h3>
-          <div class="grid grid-cols-3 gap-2 text-xs">
-            <div class="bg-white p-2 rounded-xl border"><p class="font-extrabold text-emerald-600 text-base">${correct}</p><p class="text-[10px] text-slate-500">Correct</p></div>
-            <div class="bg-white p-2 rounded-xl border"><p class="font-extrabold text-red-600 text-base">${wrong}</p><p class="text-[10px] text-slate-500">Wrong</p></div>
-            <div class="bg-white p-2 rounded-xl border"><p class="font-extrabold text-slate-600 text-base">${skipped}</p><p class="text-[10px] text-slate-500">Skipped</p></div>
-          </div>
-          <button onclick="closeQuizModal()" class="w-full bg-[#2740a8] text-white py-2.5 rounded-xl text-xs font-bold">Back to App</button>
-        </div>
-        <h4 class="font-bold text-sm text-slate-800 pt-2">Answer Key & Solution Review</h4>
-        <div class="space-y-2.5">${reviewHtml}</div>`;
+      document.getElementById('quiz-body').innerHTML = `<div class="bg-indigo-50 border rounded-2xl p-4 text-center space-y-3"><div class="w-20 h-20 mx-auto bg-[#2740a8] text-white rounded-full flex flex-col items-center justify-center"><span class="font-extrabold text-xl">${c}/${activeQuestions.length}</span><span class="text-[10px]">SCORE</span></div><h3 class="font-extrabold text-lg">Accuracy: ${acc}%</h3><div class="grid grid-cols-3 gap-2 text-xs"><div class="bg-white p-2 rounded-xl"><b class="text-emerald-600 text-base">${c}</b><br>Correct</div><div class="bg-white p-2 rounded-xl"><b class="text-red-600 text-base">${w}</b><br>Wrong</div><div class="bg-white p-2 rounded-xl"><b class="text-slate-600 text-base">${s}</b><br>Skipped</div></div><button onclick="closeQuizModal()" class="w-full bg-[#2740a8] text-white py-2.5 rounded-xl text-xs font-bold">Back to App</button></div><div class="space-y-2 pt-2">${rev}</div>`;
+      document.getElementById('quiz-body').scrollTop = 0;
     }
 
     async function saveCurrentQuestion() {
       if (!currentUser || !activeQuestions[quizIdx]) return;
       const q = activeQuestions[quizIdx];
-      try {
-        await db.collection('saved_questions').add({ userId: currentUser.uid, q_en: q.q_en, answerText: (q.opts_en||[])[q.ans] || '', createdAt: Date.now() });
-        alert("⭐ Question Saved!");
-      } catch (e) { alert(e.message); }
+      await db.collection('saved_questions').add({ userId: currentUser.uid, q_en: q.q_en, answerText: (q.opts_en||[])[Number(q.ans)]||'', createdAt: Date.now() });
+      alert("⭐ Saved!");
     }
-
-    function openSavedQuestions() {
-      document.getElementById('list-modal-title').innerText = "Saved Questions";
-      document.getElementById('list-modal-body').innerHTML = savedQuestionsList.length
-        ? savedQuestionsList.map(q => `<div class="p-3 bg-purple-50 border border-purple-100 rounded-xl text-xs"><p class="font-bold">${q.q_en}</p><p class="text-emerald-700 mt-1"><b>Ans:</b> ${q.answerText}</p></div>`).join('')
-        : '<p class="text-xs text-slate-500 text-center py-6">Test dete waqt ⭐ Save dabane par questions yahan dikhenge.</p>';
-      openModal('listModal');
-    }
-
-    function openVacancies() {
-      document.getElementById('list-modal-title').innerText = "New Vacancy Alerts";
-      document.getElementById('list-modal-body').innerHTML = liveVacancies.length
-        ? liveVacancies.map(v => `<div class="p-3 border rounded-xl space-y-1"><h4 class="font-bold text-xs">${v.title}</h4><p class="text-[11px] text-slate-500">${v.details}</p>${v.url?`<button onclick="openExternalUrl('${v.url}')" class="text-xs font-bold text-[#2740a8]">View / Apply →</button>`:''}</div>`).join('')
-        : '<p class="text-xs text-slate-500 text-center py-6">Abhi koi naya vacancy post nahi hua hai.</p>';
-      openModal('listModal');
-    }
-
+    function openSavedQuestions() { openFreshPage("Saved Questions", savedQuestionsList.length ? savedQuestionsList.map(q => `<div class="p-3 bg-white border rounded-xl text-xs"><b>${q.q_en}</b><p class="text-emerald-700 mt-1">Ans: ${q.answerText}</p></div>`).join('') : '<div class="bg-white p-6 rounded-xl border text-xs text-center text-slate-500">Koi saved question nahi hai.</div>'); }
+    function openVacancies() { openFreshPage("New Vacancy", liveVacancies.length ? liveVacancies.map(v => `<div class="bg-white p-3.5 border rounded-xl space-y-1"><h4 class="font-bold text-xs">${v.title}</h4><p class="text-[11px] text-slate-500">${v.details}</p>${v.url?`<button onclick="openExternalUrl('${v.url}')" class="text-xs font-bold text-[#2740a8]">Apply →</button>`:''}</div>`).join('') : '<div class="bg-white p-6 rounded-xl border text-xs text-center text-slate-500">Koi vacancy nahi hai.</div>'); }
     function openJoinUs() {
-      document.getElementById('list-modal-title').innerText = "Join Us (Official Channels)";
-      let html = '';
-      if (appConfig.ytLink) html += `<button onclick="openExternalUrl('${appConfig.ytLink}')" class="w-full p-3 bg-red-50 border border-red-200 rounded-xl text-xs font-bold text-red-700">▶ Subscribe YouTube Channel</button>`;
-      if (appConfig.tgLink) html += `<button onclick="openExternalUrl('${appConfig.tgLink}')" class="w-full p-3 bg-sky-50 border border-sky-200 rounded-xl text-xs font-bold text-sky-700">✈ Join Telegram Channel</button>`;
-      if (appConfig.waLink) html += `<button onclick="openExternalUrl('${appConfig.waLink}')" class="w-full p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-700">💬 Join WhatsApp Group</button>`;
-      document.getElementById('list-modal-body').innerHTML = html || '<p class="text-xs text-slate-500 text-center py-6">Admin ne abhi channel links add nahi kiye hain.</p>';
-      openModal('listModal');
+      let h = '';
+      if (appConfig.ytLink) h += `<button onclick="openExternalUrl('${appConfig.ytLink}')" class="w-full p-3.5 bg-white border rounded-xl text-xs font-bold text-red-700">▶ YouTube Channel</button>`;
+      if (appConfig.tgLink) h += `<button onclick="openExternalUrl('${appConfig.tgLink}')" class="w-full p-3.5 bg-white border rounded-xl text-xs font-bold text-sky-700">✈ Telegram Channel</button>`;
+      if (appConfig.waLink) h += `<button onclick="openExternalUrl('${appConfig.waLink}')" class="w-full p-3.5 bg-white border rounded-xl text-xs font-bold text-emerald-700">💬 WhatsApp Group</button>`;
+      openFreshPage("Join Us", h || '<div class="bg-white p-6 rounded-xl border text-xs text-center text-slate-500">Links add nahi kiye gaye hain.</div>');
     }
-
     function runSearch() {
       const q = document.getElementById('search-input').value.trim().toLowerCase();
-      if (!q) { document.getElementById('search-results').innerHTML = ''; return; }
-      const bRes = liveBatches.filter(b => b.title.toLowerCase().includes(q)).map(b => `<div onclick="closeModal('searchModal');openBatchDetail('${b.id}')" class="p-2 border rounded-lg"><b>Batch:</b> ${b.title}</div>`);
-      const mRes = liveMaterials.filter(m => m.title.toLowerCase().includes(q)).map(m => `<div onclick="closeModal('searchModal');openMaterialItem('${m.id}')" class="p-2 border rounded-lg"><b>PDF:</b> ${m.title}</div>`);
-      document.getElementById('search-results').innerHTML = [...bRes, ...mRes].join('') || '<p class="text-slate-400">Kuch nahi mila.</p>';
+      if (!q) return document.getElementById('search-results').innerHTML = '';
+      document.getElementById('search-results').innerHTML = [...liveBatches.filter(b=>b.title.toLowerCase().includes(q)).map(b=>`<div onclick="closeModal('searchModal');openBatchDetail('${b.id}')" class="p-2 border rounded-lg"><b>Batch:</b> ${b.title}</div>`), ...liveMaterials.filter(m=>m.title.toLowerCase().includes(q)).map(m=>`<div onclick="closeModal('searchModal');openMaterialItem('${m.id}')" class="p-2 border rounded-lg"><b>PDF:</b> ${m.title}</div>`)].join('') || '<p>Not found</p>';
     }
+    async function submitDoubt() { const q = document.getElementById('doubt-input').value.trim(); if (!q || !currentUser) return; await db.collection('doubts').add({ userId: currentUser.uid, userName: userProfile.name, subject: document.getElementById('doubt-subject').value, question: q, status: 'open', reply: '', createdAt: Date.now() }); document.getElementById('doubt-input').value=''; alert("Submitted!"); }
 
-    function openDoubtModal() { openModal('doubtModal'); }
-    async function submitDoubt() {
-      const q = document.getElementById('doubt-input').value.trim();
-      if (!q || !currentUser) return;
-      try {
-        await db.collection('doubts').add({ userId: currentUser.uid, userName: userProfile.name, subject: document.getElementById('doubt-subject').value, question: q, status: 'open', reply: '', createdAt: Date.now() });
-        document.getElementById('doubt-input').value = ''; alert("Doubt submitted!");
-      } catch (e) { alert(e.message); }
-    }
-
-    // ==================== IN-APP ADMIN FUNCTIONS ====================
-    function openAdminPanel() {
-      if (!currentUser || (currentUser.email || '').toLowerCase() !== ADMIN_EMAIL) return;
-      openModal('adminModal');
-      if (!adminUnsubs.length) startAdminListeners();
-    }
-
+    // ADMIN
+    function openAdminPanel() { if (currentUser && (currentUser.email||'').toLowerCase() === ADMIN_EMAIL) { openModal('adminModal'); if (!adminUnsubs.length) startAdminListeners(); } }
     function showAdmSec(sec) {
-      ['batches','classes','materials','tests','payments','extra'].forEach(s => document.getElementById('adm-sec-' + s).classList.add('hidden'));
-      document.getElementById('adm-sec-' + sec).classList.remove('hidden');
-      document.querySelectorAll('.adm-tab').forEach(b => {
-        b.className = b.dataset.sec === sec ? "adm-tab bg-[#2740a8] text-white px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0" : "adm-tab bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0";
-      });
+      ['batches','classes','materials','tests','payments','extra'].forEach(s => document.getElementById('adm-sec-'+s).classList.add('hidden'));
+      document.getElementById('adm-sec-'+sec).classList.remove('hidden');
+      document.querySelectorAll('.adm-tab').forEach(b => b.className = b.dataset.sec===sec ? "adm-tab bg-[#2740a8] text-white px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0" : "adm-tab bg-slate-100 text-slate-700 px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0");
     }
-
     function populateBatchDropdowns() {
       const opts = `<option value="FREE">Free for All</option>` + liveBatches.map(b => `<option value="${b.id}">${b.title} (₹${b.price})</option>`).join('');
       ['adm-c-batch','adm-m-batch','adm-t-batch'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = opts; });
     }
-
-    function compressImageToDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = ev => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const scale = Math.min(1, 520 / img.width);
-            canvas.width = img.width * scale; canvas.height = img.height * scale;
-            canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', 0.72));
-          };
-          img.onerror = reject;
-          img.src = ev.target.result;
-        };
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
+    function compressImg(file) {
+      return new Promise((res, rej) => { const r = new FileReader(); r.onload = e => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'), s = Math.min(1, 520/img.width); c.width = img.width*s; c.height = img.height*s; c.getContext('2d').drawImage(img,0,0,c.width,c.height); res(c.toDataURL('image/jpeg',0.72)); }; img.src = e.target.result; }; r.onerror = rej; r.readAsDataURL(file); });
     }
-
     async function admAddBatch() {
-      const title = document.getElementById('adm-b-title').value.trim();
-      if (!title) return alert("Batch Name likhein!");
+      const title = document.getElementById('adm-b-title').value.trim(); if (!title) return alert("Batch Name likhein!");
       const btn = document.getElementById('adm-b-btn'); btn.disabled = true; btn.innerText = "Publishing...";
       try {
-        let thumb = document.getElementById('adm-b-thumb-url').value.trim();
-        const file = document.getElementById('adm-b-thumb-file').files[0];
-        if (file) thumb = await compressImageToDataUrl(file);
-        await db.collection('batches').add({
-          title, exam: document.getElementById('adm-b-exam').value,
-          price: parseInt(document.getElementById('adm-b-price').value) || 0,
-          rzpLink1: document.getElementById('adm-b-rzp1').value.trim(),
-          rzpLink2: document.getElementById('adm-b-rzp2').value.trim(),
-          thumb, createdAt: Date.now()
-        });
-        ['adm-b-title','adm-b-price','adm-b-rzp1','adm-b-rzp2','adm-b-thumb-url','adm-b-thumb-file'].forEach(id => document.getElementById(id).value = '');
+        let thumb = document.getElementById('adm-b-thumb-url').value.trim(); const f = document.getElementById('adm-b-thumb-file').files[0]; if (f) thumb = await compressImg(f);
+        await db.collection('batches').add({ title, exam: document.getElementById('adm-b-exam').value, price: parseInt(document.getElementById('adm-b-price').value)||0, rzpLink1: document.getElementById('adm-b-rzp1').value.trim(), rzpLink2: document.getElementById('adm-b-rzp2').value.trim(), thumb, createdAt: Date.now() });
+        ['adm-b-title','adm-b-price','adm-b-rzp1','adm-b-rzp2','adm-b-thumb-url','adm-b-thumb-file'].forEach(id => document.getElementById(id).value='');
         alert("✅ Batch Published!");
-      } catch (e) { alert("❌ " + e.message); }
-      finally { btn.disabled = false; btn.innerText = "Publish Batch"; }
+      } catch (e) { alert("❌ " + e.message); } finally { btn.disabled = false; btn.innerText = "Publish Batch"; }
     }
-
     async function admAddClass() {
-      const title = document.getElementById('adm-c-title').value.trim();
-      if (!title) return alert("Video Title likhein!");
-      try {
-        await db.collection('classes').add({
-          title, batchId: document.getElementById('adm-c-batch').value,
-          subject: document.getElementById('adm-c-subject').value,
-          teacher: document.getElementById('adm-c-teacher').value.trim() || "Suresh Sir",
-          url: document.getElementById('adm-c-url').value.trim(), createdAt: Date.now()
-        });
-        document.getElementById('adm-c-title').value = ''; document.getElementById('adm-c-url').value = '';
-        alert("✅ Video Published!");
-      } catch (e) { alert("❌ " + e.message); }
+      const title = document.getElementById('adm-c-title').value.trim(); if (!title) return alert("Title likhein!");
+      try { await db.collection('classes').add({ title, batchId: document.getElementById('adm-c-batch').value, subject: document.getElementById('adm-c-subject').value, teacher: document.getElementById('adm-c-teacher').value.trim()||"Suresh Sir", url: document.getElementById('adm-c-url').value.trim(), downloadable: document.getElementById('adm-c-dl').value==='true', createdAt: Date.now() }); document.getElementById('adm-c-title').value=''; document.getElementById('adm-c-url').value=''; alert("✅ Video Published!"); } catch (e) { alert(e.message); }
     }
-
-    function readFileAsBase64(file) {
-      return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.split(',')[1]); r.onerror = rej; r.readAsDataURL(file); });
-    }
-
     async function admAddMaterial() {
-      const title = document.getElementById('adm-m-title').value.trim();
-      const fileInput = document.getElementById('adm-m-file'), url = document.getElementById('adm-m-url').value.trim(), file = fileInput.files[0];
-      if (!title || (!file && !url)) return alert("Title aur PDF File ya Link daalein!");
-      if (file && file.size > 20 * 1024 * 1024) return alert("Direct PDF max 20 MB rakhein.");
-      const btn = document.getElementById('adm-m-btn'); const prog = document.getElementById('adm-m-prog');
-      btn.disabled = true; btn.innerText = "Uploading...";
+      const title = document.getElementById('adm-m-title').value.trim(), fIn = document.getElementById('adm-m-file'), url = document.getElementById('adm-m-url').value.trim(), file = fIn.files[0];
+      if (!title || (!file && !url)) return alert("Title aur PDF ya Link daalein!");
+      if (file && file.size > 20*1024*1024) return alert("Max 20 MB.");
+      const btn = document.getElementById('adm-m-btn'), prog = document.getElementById('adm-m-prog'); btn.disabled = true; btn.innerText = "Uploading...";
       try {
         let chunks = [];
-        if (file) {
-          prog.classList.remove('hidden'); prog.innerText = "Preparing PDF...";
-          const b64 = await readFileAsBase64(file);
-          for (let i = 0; i < b64.length; i += 450000) chunks.push(b64.slice(i, i + 450000));
-        }
-        const docRef = await db.collection('materials').add({
-          title, category: document.getElementById('adm-m-cat').value, subject: document.getElementById('adm-m-subject').value,
-          batchId: document.getElementById('adm-m-batch').value, url, hasEmbeddedPdf: chunks.length > 0, createdAt: Date.now()
-        });
-        for (let i = 0; i < chunks.length; i += 4) {
-          prog.innerText = `Uploading PDF: ${Math.min(i + 4, chunks.length)} / ${chunks.length} parts...`;
-          await Promise.all(chunks.slice(i, i + 4).map((data, k) => db.collection('pdf_chunks').add({ materialId: docRef.id, index: i + k, data })));
-        }
-        document.getElementById('adm-m-title').value = ''; document.getElementById('adm-m-url').value = ''; fileInput.value = '';
-        prog.classList.add('hidden');
-        alert("✅ PDF Published!");
-      } catch (e) { alert("❌ " + e.message); } finally { btn.disabled = false; btn.innerText = "Upload & Publish PDF"; }
+        if (file) { prog.classList.remove('hidden'); prog.innerText = "Preparing..."; const b64 = await new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result.split(',')[1]); r.onerror=rej; r.readAsDataURL(file); }); for (let i=0; i<b64.length; i+=450000) chunks.push(b64.slice(i,i+450000)); }
+        const ref = await db.collection('materials').add({ title, category: document.getElementById('adm-m-cat').value, subject: document.getElementById('adm-m-subject').value, batchId: document.getElementById('adm-m-batch').value, url, hasEmbeddedPdf: chunks.length>0, createdAt: Date.now() });
+        for (let i=0; i<chunks.length; i+=4) { prog.innerText = `Uploading ${Math.min(i+4,chunks.length)}/${chunks.length}...`; await Promise.all(chunks.slice(i,i+4).map((data,k) => db.collection('pdf_chunks').add({ materialId: ref.id, index: i+k, data }))); }
+        document.getElementById('adm-m-title').value=''; document.getElementById('adm-m-url').value=''; fIn.value=''; prog.classList.add('hidden'); alert("✅ PDF Published!");
+      } catch (e) { alert("❌ "+e.message); } finally { btn.disabled = false; btn.innerText = "Upload & Publish PDF"; }
     }
-
+    function renderAdmQPreview() {
+      document.getElementById('adm-q-count').innerText = admTempQs.length;
+      document.getElementById('adm-q-preview').innerHTML = admTempQs.map((q, idx) => `<div class="bg-slate-50 border rounded-xl p-2 text-[11px] space-y-1"><div class="flex justify-between"><b>Q${idx+1}. ${q.q_en}</b><button onclick="admTempQs.splice(${idx},1);renderAdmQPreview()" class="text-red-600 font-bold">X</button></div><div class="grid grid-cols-2 gap-1">${(q.opts_en||[]).map((o,oi)=>`<button onclick="admTempQs[${idx}].ans=${oi};renderAdmQPreview()" class="text-left px-2 py-1 rounded border ${Number(q.ans)===oi?'bg-emerald-600 text-white font-bold':'bg-white'}">${String.fromCharCode(65+oi)}) ${o}</button>`).join('')}</div></div>`).join('');
+    }
+    function admAddOneQ() {
+      const q = document.getElementById('adm-q-en').value.trim(), opts = [0,1,2,3].map(i=>document.getElementById('adm-q-o'+i).value.trim());
+      if (!q || opts.some(o=>!o)) return alert("Question aur 4 options bharein!");
+      admTempQs.push({ q_en: q, opts_en: opts, ans: parseInt(document.getElementById('adm-q-ans').value) });
+      ['adm-q-en','adm-q-o0','adm-q-o1','adm-q-o2','adm-q-o3'].forEach(id=>document.getElementById(id).value=''); renderAdmQPreview();
+    }
+    function resolveAnsIndex(rawAns, opts) {
+      const lMap = { a:0, b:1, c:2, d:3 }, nMap = { '1':0, '2':1, '3':2, '4':3, '0':0 };
+      let clean = String(rawAns||'').replace(/^(?:Option|Opt)\s*/i,'').trim();
+      const lm = clean.match(/^\(?([A-Da-d])\)?(?:[\.\)\:]|\s|$)/); if (lm) return lMap[lm[1].toLowerCase()];
+      const nm = clean.match(/^\(?([1-4])\)?(?:[\.\)\:]|\s|$)/); if (nm) return nMap[nm[1]];
+      const ti = (opts||[]).findIndex(o=>o.toLowerCase()===clean.toLowerCase()); return ti >= 0 ? ti : 0;
+    }
     function admParseBlock() {
-      const raw = document.getElementById('adm-q-block').value.trim();
-      if (!raw) return alert("Block code paste karein!");
-      let parsed = [];
-      const ansMap = { a:0, b:1, c:2, d:3, '1':0, '2':1, '3':2, '4':3, '0':0 };
-
+      let raw = document.getElementById('adm-q-block').value.trim(); if (!raw) return alert("Code paste karein!");
+      let parsed = [], lMap = { a:0, b:1, c:2, d:3 };
       try {
         if (raw.startsWith('[')) {
-          const arr = JSON.parse(raw);
-          arr.forEach(item => {
-            const opts = item.opts_en || item.options || [item.a, item.b, item.c, item.d];
-            if (item.q_en || item.q) {
-              parsed.push({
-                q_en: item.q_en || item.q, q_hi: item.q_hi || "", opts_en: opts.map(String),
-                ans: typeof item.ans === 'number' ? item.ans : (ansMap[String(item.ans).trim().toLowerCase()] ?? 0)
-              });
-            }
-          });
+          JSON.parse(raw).forEach(it => { const opts=(it.opts_en||it.options||[it.a,it.b,it.c,it.d]).map(String), ra=it.ans??it.answer??it.correct??0; parsed.push({ q_en: it.q_en||it.q, opts_en: opts, ans: typeof ra==='number'?ra:resolveAnsIndex(ra,opts) }); });
         } else if (raw.includes('|')) {
-          raw.split('\n').forEach(line => {
-            const parts = line.split('|').map(x => x.trim());
-            if (parts.length >= 6) {
-              const aKey = parts[5].toLowerCase().charAt(0);
-              parsed.push({ q_en: parts[0], q_hi: "", opts_en: [parts[1], parts[2], parts[3], parts[4]], ans: ansMap[aKey] ?? 0 });
-            }
-          });
+          raw.split('\n').forEach(l => { const p=l.split('|').map(x=>x.trim()); if (p.length>=6) { const o=[p[1],p[2],p[3],p[4]]; parsed.push({ q_en:p[0], opts_en:o, ans:resolveAnsIndex(p[5],o) }); } });
         } else {
-          let cur = null;
-          const flush = () => { if (cur && cur.q_en && cur.opts_en.length === 4) parsed.push(cur); cur = null; };
-          raw.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
-            const qMatch = line.match(/^(?:Q\.?\s*\d+|\d+)[\.\)\:]\s*(.+)/i);
-            const oMatch = line.match(/^\(?([A-Da-d])\)?[\.\)\:]\s*(.+)/);
-            const aMatch = line.match(/^(?:Ans(?:wer)?|Correct|उत्तर)\s*[:\-]?\s*\(?([A-Da-d1-4])\)?/i);
-            if (qMatch && !oMatch && !aMatch) {
-              flush(); cur = { q_en: qMatch[1].trim(), q_hi: "", opts_en: [], ans: 0 };
-            } else if (oMatch && cur) {
-              cur.opts_en[ansMap[oMatch[1].toLowerCase()]] = oMatch[2].trim();
-            } else if (aMatch && cur) {
-              cur.ans = ansMap[aMatch[1].toLowerCase()] ?? 0; flush();
-            } else if (cur && cur.opts_en.length === 0) {
-              cur.q_en += " " + line;
-            }
-          });
-          flush();
+          raw = raw.replace(/\s+(?=(?:\([A-Da-d]\)|[A-Da-d]\)|Ans(?:wer)?\s*:|Correct\s*:))/gi, '\n');
+          let cur = null; const flush = () => { if (cur && cur.q_en && cur.opts_en.length===4) parsed.push(cur); cur=null; };
+          raw.split('\n').map(l=>l.trim()).filter(Boolean).forEach(line => {
+            const am = line.match(/^(?:Ans(?:wer)?|Correct(?:\s*Answer)?|Right\s*Answer|Sahi\s*Uttar|उत्तर)\s*(?:is|है)?\s*[:\-\.=]*\s*(.+)$/i);
+            const om = line.match(/^\(?([A-Da-d])\)?[\.\)\:]\s*(.+)/);
+            const qm = line.match(/^(?:Q\.?\s*\d+|\d+)[\.\)\:]\s*(.+)/i);
+            if (am && cur) { cur.ans = resolveAnsIndex(am[1], cur.opts_en); flush(); }
+            else if (om && cur) { cur.opts_en[lMap[om[1].toLowerCase()]] = om[2].trim(); }
+            else if (qm) { flush(); cur = { q_en: qm[1].trim(), opts_en: [], ans: 0 }; }
+            else if (cur && !cur.opts_en.length) cur.q_en += " " + line;
+          }); flush();
         }
-      } catch (e) { return alert("Block parse error: " + e.message); }
-
-      if (!parsed.length) return alert("Koi question parse nahi ho paya! Format check karein.");
-      admTempQs = admTempQs.concat(parsed);
-      document.getElementById('adm-q-count').innerText = admTempQs.length;
-      document.getElementById('adm-q-block').value = '';
-      alert(`✅ ${parsed.length} Questions Loaded! Total: ${admTempQs.length}`);
+      } catch (e) { return alert("Error: " + e.message); }
+      if (!parsed.length) return alert("Questions parse nahi hue!");
+      admTempQs = admTempQs.concat(parsed); document.getElementById('adm-q-block').value=''; renderAdmQPreview();
+      alert(`✅ ${parsed.length} Qs Loaded! Green answers check kar lein.`);
     }
-
-    function admClearQs() { admTempQs = []; document.getElementById('adm-q-count').innerText = '0'; }
-
+    function admClearQs() { admTempQs = []; renderAdmQPreview(); }
     async function admPublishTest() {
-      const title = document.getElementById('adm-t-title').value.trim();
-      if (!title || !admTempQs.length) return alert("Test title likhein aur questions load karein!");
-      try {
-        await db.collection('tests').add({
-          title, tag: document.getElementById('adm-t-tag').value, mins: parseInt(document.getElementById('adm-t-mins').value) || 60,
-          batchId: document.getElementById('adm-t-batch').value, questions: admTempQs, createdAt: Date.now()
-        });
-        admClearQs(); document.getElementById('adm-t-title').value = '';
-        alert("✅ Quiz Published!");
-      } catch (e) { alert("❌ " + e.message); }
+      const title = document.getElementById('adm-t-title').value.trim(); if (!title || !admTempQs.length) return alert("Title aur questions daalein!");
+      try { await db.collection('tests').add({ title, tag: document.getElementById('adm-t-tag').value, mins: parseInt(document.getElementById('adm-t-mins').value)||60, batchId: document.getElementById('adm-t-batch').value, questions: admTempQs, createdAt: Date.now() }); admClearQs(); document.getElementById('adm-t-title').value=''; alert("✅ Quiz Published!"); } catch (e) { alert("❌ "+e.message); }
     }
-
     async function admSaveConfig() {
-      try {
-        await db.collection('app_config').doc('main').set({
-          rzpLink1: document.getElementById('adm-cfg-rzp1').value.trim(),
-          rzpLink2: document.getElementById('adm-cfg-rzp2').value.trim(),
-          ytLink: document.getElementById('adm-cfg-yt').value.trim(),
-          tgLink: document.getElementById('adm-cfg-tg').value.trim(),
-          waLink: document.getElementById('adm-cfg-wa').value.trim()
-        }, { merge: true });
-        alert("✅ Settings Saved!");
-      } catch (e) { alert("❌ " + e.message); }
+      try { await db.collection('app_config').doc('main').set({ rzpLink1: document.getElementById('adm-cfg-rzp1').value.trim(), rzpLink2: document.getElementById('adm-cfg-rzp2').value.trim(), ytLink: document.getElementById('adm-cfg-yt').value.trim(), tgLink: document.getElementById('adm-cfg-tg').value.trim(), waLink: document.getElementById('adm-cfg-wa').value.trim() }, { merge: true }); alert("✅ Saved!"); } catch (e) { alert(e.message); }
     }
-
-    async function admAddVacancy() {
-      const title = document.getElementById('adm-v-title').value.trim(); if (!title) return;
-      try {
-        await db.collection('vacancies').add({ title, details: document.getElementById('adm-v-date').value.trim(), url: document.getElementById('adm-v-url').value.trim(), createdAt: Date.now() });
-        document.getElementById('adm-v-title').value = ''; document.getElementById('adm-v-date').value = ''; document.getElementById('adm-v-url').value = '';
-        alert("✅ Vacancy Posted!");
-      } catch (e) { alert("❌ " + e.message); }
-    }
-
-    async function admAddAlert() {
-      const msg = document.getElementById('adm-a-msg').value.trim(); if (!msg) return;
-      try { await db.collection('announcements').add({ tag: document.getElementById('adm-a-title').value.trim() || "UPDATE", msg, createdAt: Date.now() }); document.getElementById('adm-a-msg').value = ''; alert("✅ Sent!"); }
-      catch (e) { alert("❌ " + e.message); }
-    }
-
-    async function admDel(col, id) {
-      if (!confirm("Delete karein?")) return;
-      try {
-        if (col === 'materials') { const ch = await db.collection('pdf_chunks').where('materialId', '==', id).get(); for (const d of ch.docs) await d.ref.delete(); }
-        await db.collection(col).doc(id).delete();
-      } catch (e) { alert("❌ " + e.message); }
-    }
-
+    async function admAddVacancy() { const t=document.getElementById('adm-v-title').value.trim(); if(!t)return; await db.collection('vacancies').add({ title:t, details:document.getElementById('adm-v-date').value.trim(), url:document.getElementById('adm-v-url').value.trim(), createdAt:Date.now() }); ['adm-v-title','adm-v-date','adm-v-url'].forEach(i=>document.getElementById(i).value=''); alert("✅ Posted!"); }
+    async function admAddAlert() { const m=document.getElementById('adm-a-msg').value.trim(); if(!m)return; await db.collection('announcements').add({ tag:document.getElementById('adm-a-title').value.trim()||"UPDATE", msg:m, createdAt:Date.now() }); document.getElementById('adm-a-msg').value=''; alert("✅ Sent!"); }
+    async function admDel(col, id) { if (!confirm("Delete?")) return; if (col==='materials'){ const ch=await db.collection('pdf_chunks').where('materialId','==',id).get(); for(const d of ch.docs) await d.ref.delete(); } await db.collection(col).doc(id).delete(); }
     async function admGrantBatch(uid) {
-      if (!liveBatches.length) return alert("Pehle kam se kam 1 Batch banayein!");
-      const list = liveBatches.map((b, i) => `${i+1}. ${b.title} (₹${b.price})`).join('\n');
-      const num = parseInt(prompt("Kaun sa Batch unlock karna hai? Number likhein:\n" + list));
-      if (!num || !liveBatches[num-1]) return;
-      try {
-        await db.collection('users').doc(uid).update({ purchasedBatches: firebase.firestore.FieldValue.arrayUnion(liveBatches[num-1].id) });
-        alert("✅ Batch Unlocked for Student!");
-      } catch (e) { alert("❌ " + e.message); }
+      if (!liveBatches.length) return alert("Pehle Batch banayein!");
+      const n = parseInt(prompt("Batch number likhein:\n" + liveBatches.map((b,i)=>`${i+1}. ${b.title} (₹${b.price})`).join('\n')));
+      if (n && liveBatches[n-1]) { await db.collection('users').doc(uid).update({ purchasedBatches: firebase.firestore.FieldValue.arrayUnion(liveBatches[n-1].id) }); alert("✅ Unlocked!"); }
     }
-
-    async function admReplyDoubt(id) {
-      const reply = prompt("Faculty Reply likhein:"); if (!reply) return;
-      try { await db.collection('doubts').doc(id).update({ reply, status: 'resolved' }); } catch (e) { alert("❌ " + e.message); }
-    }
+    async function admReplyDoubt(id) { const r=prompt("Reply:"); if(r) await db.collection('doubts').doc(id).update({ reply:r, status:'resolved' }); }
 
     function startAdminListeners() {
-      document.getElementById('adm-cfg-rzp1').value = appConfig.rzpLink1 || '';
-      document.getElementById('adm-cfg-rzp2').value = appConfig.rzpLink2 || '';
-      document.getElementById('adm-cfg-yt').value = appConfig.ytLink || '';
-      document.getElementById('adm-cfg-tg').value = appConfig.tgLink || '';
-      document.getElementById('adm-cfg-wa').value = appConfig.waLink || '';
+      ['rzpLink1','rzpLink2','ytLink','tgLink','waLink'].forEach((k,i) => document.getElementById(['adm-cfg-rzp1','adm-cfg-rzp2','adm-cfg-yt','adm-cfg-tg','adm-cfg-wa'][i]).value = appConfig[k]||'');
       populateBatchDropdowns();
-
-      adminUnsubs.push(db.collection('batches').onSnapshot(snap => {
-        document.getElementById('adm-list-batches').innerHTML = snap.docs.map(doc => {
-          const d = doc.data();
-          return `<div class="bg-white p-2.5 rounded-xl border flex justify-between items-center"><div><b>${d.title}</b> (${d.exam}) • ₹${d.price}</div><button onclick="admDel('batches','${doc.id}')" class="text-red-600 font-bold">Delete</button></div>`;
-        }).join('');
-      }));
-      adminUnsubs.push(db.collection('classes').onSnapshot(snap => {
-        document.getElementById('adm-list-classes').innerHTML = snap.docs.map(doc => {
-          const d = doc.data();
-          return `<div class="bg-white p-2.5 rounded-xl border flex justify-between items-center"><div><b>${d.title}</b> • ${d.subject}</div><button onclick="admDel('classes','${doc.id}')" class="text-red-600 font-bold">Delete</button></div>`;
-        }).join('');
-      }));
-      adminUnsubs.push(db.collection('materials').onSnapshot(snap => {
-        document.getElementById('adm-list-materials').innerHTML = snap.docs.map(doc => {
-          const d = doc.data();
-          return `<div class="bg-white p-2.5 rounded-xl border flex justify-between items-center"><div><b>${d.title}</b> (${d.subject})</div><button onclick="admDel('materials','${doc.id}')" class="text-red-600 font-bold">Delete</button></div>`;
-        }).join('');
-      }));
-      adminUnsubs.push(db.collection('tests').onSnapshot(snap => {
-        document.getElementById('adm-list-tests').innerHTML = snap.docs.map(doc => {
-          const d = doc.data();
-          return `<div class="bg-white p-2.5 rounded-xl border flex justify-between items-center"><div><b>${d.title}</b> (${(d.questions||[]).length} Qs)</div><button onclick="admDel('tests','${doc.id}')" class="text-red-600 font-bold">Delete</button></div>`;
-        }).join('');
-      }));
-      adminUnsubs.push(db.collection('users').onSnapshot(snap => {
-        document.getElementById('adm-list-users').innerHTML = snap.docs.map(doc => {
-          const d = doc.data();
-          return `<div class="p-2 border rounded-xl flex justify-between items-center"><div><b>${d.name}</b> (${d.phone||''})<br><span class="text-slate-500">${d.email} • Batches: ${(d.purchasedBatches||[]).length}</span></div><button onclick="admGrantBatch('${doc.id}')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-bold">+ Batch</button></div>`;
-        }).join('');
-      }));
-      adminUnsubs.push(db.collection('vacancies').onSnapshot(snap => {
-        document.getElementById('adm-list-vacancies').innerHTML = snap.docs.map(doc => `<div class="p-2 border rounded-lg flex justify-between"><span>${doc.data().title}</span><button onclick="admDel('vacancies','${doc.id}')" class="text-red-600 font-bold">X</button></div>`).join('');
-      }));
-      adminUnsubs.push(db.collection('announcements').onSnapshot(snap => {
-        document.getElementById('adm-list-announcements').innerHTML = snap.docs.map(doc => `<div class="p-2 border rounded-lg flex justify-between"><span>${doc.data().msg}</span><button onclick="admDel('announcements','${doc.id}')" class="text-red-600 font-bold">X</button></div>`).join('');
-      }));
-      adminUnsubs.push(db.collection('doubts').onSnapshot(snap => {
-        document.getElementById('adm-list-doubts').innerHTML = snap.docs.map(doc => {
-          const d = doc.data();
-          return `<div class="p-2 border rounded-xl"><b>${d.userName}:</b> ${d.question} ${d.reply ? `<p class="text-emerald-700">Reply: ${d.reply}</p>` : `<button onclick="admReplyDoubt('${doc.id}')" class="bg-violet-600 text-white px-2 py-0.5 rounded ml-1">Reply</button>`}</div>`;
-        }).join('');
-      }));
+      const bind = (col, elId, fn) => adminUnsubs.push(db.collection(col).onSnapshot(s => document.getElementById(elId).innerHTML = s.docs.map(d => fn(d.id, d.data())).join('')));
+      bind('batches','adm-list-batches',(id,d)=>`<div class="bg-white p-2 rounded-xl border flex justify-between"><b>${d.title} (₹${d.price})</b><button onclick="admDel('batches','${id}')" class="text-red-600 font-bold">Del</button></div>`);
+      bind('classes','adm-list-classes',(id,d)=>`<div class="bg-white p-2 rounded-xl border flex justify-between"><span>${d.title} (${d.subject})</span><button onclick="admDel('classes','${id}')" class="text-red-600 font-bold">Del</button></div>`);
+      bind('materials','adm-list-materials',(id,d)=>`<div class="bg-white p-2 rounded-xl border flex justify-between"><span>${d.title} (${d.subject})</span><button onclick="admDel('materials','${id}')" class="text-red-600 font-bold">Del</button></div>`);
+      bind('tests','adm-list-tests',(id,d)=>`<div class="bg-white p-2 rounded-xl border flex justify-between"><span>${d.title} (${(d.questions||[]).length} Qs)</span><button onclick="admDel('tests','${id}')" class="text-red-600 font-bold">Del</button></div>`);
+      bind('users','adm-list-users',(id,d)=>`<div class="p-2 border rounded-xl flex justify-between items-center"><div><b>${d.name}</b> (${d.phone||''})<br><span class="text-slate-500">${d.email}</span></div><button onclick="admGrantBatch('${id}')" class="bg-emerald-600 text-white px-2 py-1 rounded font-bold">+ Batch</button></div>`);
+      bind('vacancies','adm-list-vacancies',(id,d)=>`<div class="p-2 border rounded flex justify-between"><span>${d.title}</span><button onclick="admDel('vacancies','${id}')" class="text-red-600 font-bold">X</button></div>`);
+      bind('announcements','adm-list-announcements',(id,d)=>`<div class="p-2 border rounded flex justify-between"><span>${d.msg}</span><button onclick="admDel('announcements','${id}')" class="text-red-600 font-bold">X</button></div>`);
+      bind('doubts','adm-list-doubts',(id,d)=>`<div class="p-2 border rounded-xl"><b>${d.userName}:</b> ${d.question} ${d.reply?`<p class="text-emerald-700">${d.reply}</p>`:`<button onclick="admReplyDoubt('${id}')" class="bg-violet-600 text-white px-2 py-0.5 rounded ml-1">Reply</button>`}</div>`);
     }
 
     function switchTab(tabId) {
-      ['home', 'batches', 'tests', 'profile'].forEach(t => document.getElementById(`tab-${t}`).classList.add('hidden'));
+      ['home','batches','tests','profile'].forEach(t => document.getElementById(`tab-${t}`).classList.add('hidden'));
       document.getElementById(`tab-${tabId}`).classList.remove('hidden');
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        const active = btn.dataset.tab === tabId;
-        btn.className = `nav-btn flex flex-col items-center gap-0.5 ${active ? 'text-[#2740a8] font-bold' : 'text-slate-400'}`;
-      });
+      document.querySelectorAll('.nav-btn').forEach(b => b.className = `nav-btn flex flex-col items-center gap-0.5 ${b.dataset.tab===tabId?'text-[#2740a8] font-bold':'text-slate-400'}`);
       document.getElementById('main-scroll').scrollTop = 0;
     }
-
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); lucide.createIcons(); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
-
-    switchTab('home');
-    lucide.createIcons();
+    switchTab('home'); lucide.createIcons();
   </script>
 </body>
 </html>
