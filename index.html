@@ -21,6 +21,75 @@
 </head>
 <body class="w-full h-screen bg-[#f8fafc] overflow-hidden flex flex-col">
 
+  <!-- ==================== RWA-STYLE OPENING LOGIN / OTP GATE ==================== -->
+  <div id="auth-gate" class="fixed inset-0 bg-gradient-to-b from-slate-50 to-white z-50 flex flex-col justify-center p-6 overflow-y-auto">
+    <div class="max-w-sm w-full mx-auto space-y-6">
+      <!-- Brand Logo Header -->
+      <div class="text-center space-y-2">
+        <div class="w-24 h-24 mx-auto rounded-full bg-gradient-to-br from-[#007a99] to-[#004e66] p-4 shadow-lg border-4 border-orange-400/80 flex items-center justify-center">
+          <svg viewBox="0 0 24 24" class="w-14 h-14" fill="none" stroke-width="1.8">
+            <path d="M12 4.5C9.5 4.5 7.5 6 7 8c-1.8.4-3 2-3 3.8 0 1.3.7 2.5 1.8 3.2-.3 1.5.5 3.1 2 3.8.8.4 1.8.5 2.7.2.5.6 1 .9 1.5 1V4.5z" stroke="#38bdf8" stroke-linecap="round"/>
+            <path d="M12 4.5c2.5 0 4.5 1.5 5 3.5 1.8.4 3 2 3 3.8 0 1.3-.7 2.5-1.8 3.2.3 1.5-.5 3.1-2 3.8-.8.4-1.8.5-2.7.2-.5.6-1 .9-1.5 1V4.5z" stroke="#fb923c" stroke-linecap="round"/>
+            <circle cx="9" cy="10" r="1.1" fill="#38bdf8"/><circle cx="15" cy="10" r="1.1" fill="#fb923c"/>
+            <circle cx="8.5" cy="14" r="1.1" fill="#38bdf8"/><circle cx="15.5" cy="14" r="1.1" fill="#fb923c"/>
+          </svg>
+        </div>
+        <h1 class="font-extrabold text-2xl text-[#004e66] tracking-tight">SSC MIND MAP</h1>
+        <p class="text-xs text-slate-500">Smart Competitive Exam Coaching</p>
+      </div>
+
+      <!-- SIGN IN VIEW -->
+      <div id="gate-signin-box" class="space-y-3.5">
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Email / Account</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input id="gate-si-email" type="email" placeholder="Enter your email" class="w-full bg-white border border-slate-300 rounded-xl py-3 pl-10 pr-3 text-sm focus:outline-[#007a99]">
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Password</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+            <input id="gate-si-pass" type="password" placeholder="Enter password" class="w-full bg-white border border-slate-300 rounded-xl py-3 pl-10 pr-3 text-sm focus:outline-[#007a99]">
+          </div>
+        </div>
+        <p id="gate-si-err" class="hidden text-xs text-red-600 font-semibold"></p>
+        <button id="gate-si-btn" onclick="gateSignIn()" class="w-full bg-[#3b5bdb] hover:bg-[#364fc7] text-white font-bold py-3.5 rounded-xl text-sm shadow-md transition">Sign In</button>
+        <button onclick="switchGate('register')" class="w-full bg-white border-2 border-[#3b5bdb] text-[#3b5bdb] font-bold py-3 rounded-xl text-sm transition">Register (New Student OTP)</button>
+        <button onclick="forgotPassword()" class="w-full text-center text-xs text-slate-500 font-semibold pt-1">Forgot Password? Reset via Email</button>
+      </div>
+
+      <!-- REGISTER + REAL EMAIL OTP VIEW -->
+      <div id="gate-register-box" class="hidden space-y-3">
+        <div id="gate-reg-step1" class="space-y-2.5">
+          <p class="text-xs font-bold text-teal-800 bg-teal-50 p-2.5 rounded-xl text-center">Naya Account Banane ke liye Real OTP Verify Karein</p>
+          <input id="gate-reg-name" type="text" placeholder="Full Name (e.g., Rahul Kumar)" class="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs">
+          <input id="gate-reg-phone" type="tel" placeholder="Mobile Number (+91)" class="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs">
+          <input id="gate-reg-email" type="email" placeholder="Email Address (OTP yahan aayega)" class="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs">
+          <input id="gate-reg-pass" type="password" placeholder="Create App Password (min 6 chars)" class="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs">
+          <select id="gate-reg-exam" class="w-full bg-white border border-slate-300 rounded-xl p-3 text-xs">
+            <option>SSC CGL</option><option>SSC CHSL</option><option>SSC GD</option><option>Delhi Police</option><option>SSC MTS</option><option>Railway Exams</option>
+          </select>
+          <button id="gate-otp-btn" onclick="sendEmailOtp()" class="w-full bg-[#007a99] text-white font-bold py-3 rounded-xl text-sm shadow">Get 6-Digit Email OTP</button>
+        </div>
+
+        <div id="gate-reg-step2" class="hidden space-y-3">
+          <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl text-xs text-emerald-800 text-center">
+            6-digit OTP bhej diya gaya hai:<br><b id="gate-reg-sent-email"></b>
+          </div>
+          <input id="gate-reg-otp" type="number" placeholder="Enter 6-Digit OTP" class="w-full bg-white border-2 border-[#007a99] rounded-xl p-3 text-center font-extrabold text-lg tracking-widest">
+          <button id="gate-verify-btn" onclick="verifyAndRegister()" class="w-full bg-emerald-600 text-white font-bold py-3.5 rounded-xl text-sm shadow">Verify OTP & Open App</button>
+          <button onclick="sendEmailOtp()" class="w-full text-xs font-bold text-[#007a99] text-center">Resend OTP</button>
+        </div>
+
+        <p id="gate-reg-err" class="hidden text-xs text-red-600 font-semibold text-center"></p>
+        <button onclick="switchGate('signin')" class="w-full text-xs font-bold text-slate-600 pt-1">← Back to Sign In</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN APP SHELL ==================== -->
   <div class="relative w-full h-full bg-[#f8fafc] overflow-hidden flex flex-col">
 
     <!-- Top App Bar -->
@@ -62,10 +131,10 @@
       <section id="tab-home" class="p-4 space-y-5">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
-            <div onclick="openModal('authModal')" class="w-11 h-11 rounded-full bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 font-bold text-base shadow-sm cursor-pointer" id="user-avatar">SC</div>
+            <div onclick="switchTab('profile')" class="w-11 h-11 rounded-full bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 font-bold text-base shadow-sm cursor-pointer" id="user-avatar">SC</div>
             <div>
-              <h2 class="font-bold text-slate-900 text-[15px]" id="greeting-name">Welcome, Aspirant!</h2>
-              <p class="text-[11px] text-slate-500" data-i18n="readyMsg">Tap avatar to Register / Login</p>
+              <h2 class="font-bold text-slate-900 text-[15px]" id="greeting-name">Hello!</h2>
+              <p class="text-[11px] text-slate-500" data-i18n="readyMsg">Ready to crack your SSC exam today?</p>
             </div>
           </div>
           <span onclick="openModal('paymentModal')" id="plan-badge-wrap" class="cursor-pointer bg-slate-700 text-white text-[10px] font-bold px-2.5 py-1 rounded-full shadow-sm flex items-center gap-1">
@@ -74,7 +143,7 @@
           </span>
         </div>
 
-        <!-- Quick Access 4x2 Clean Grid (8 Exact Features) -->
+        <!-- Quick Access 4x2 Clean Grid (8 Features) -->
         <div>
           <div class="flex items-center justify-between mb-3">
             <h3 class="font-bold text-slate-900 text-base" data-i18n="quickAccess">Quick Access</h3>
@@ -137,7 +206,7 @@
         </div>
       </section>
 
-      <!-- CLASSES TAB (Recorded Lectures Only) -->
+      <!-- CLASSES TAB -->
       <section id="tab-classes" class="hidden p-4 space-y-4">
         <h2 class="font-bold text-lg text-slate-900" data-i18n="classesTitle">Recorded Video Lectures</h2>
         <div id="classes-container" class="space-y-3"></div>
@@ -157,17 +226,13 @@
         <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex items-center gap-3.5">
           <div class="w-14 h-14 rounded-full bg-teal-600 text-white font-bold text-xl flex items-center justify-center" id="profile-avatar">SC</div>
           <div class="flex-1">
-            <h3 class="font-bold text-slate-900" id="profile-name">Guest Aspirant</h3>
-            <p class="text-xs text-slate-500" id="profile-meta">Register / Login to save progress</p>
+            <h3 class="font-bold text-slate-900" id="profile-name">Student</h3>
+            <p class="text-xs text-slate-500" id="profile-meta"></p>
             <span id="profile-plan-pill" class="inline-block mt-1 text-[10px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">Free Account</span>
           </div>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-sm">
-          <button onclick="openModal('authModal')" class="w-full px-4 py-3 flex items-center justify-between text-sm font-medium text-slate-700">
-            <span class="flex items-center gap-2.5"><i data-lucide="user-plus" class="w-4 h-4 text-teal-600"></i> <span id="auth-btn-label">Student Register / Login</span></span>
-            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
-          </button>
           <button onclick="openModal('paymentModal')" class="w-full px-4 py-3 flex items-center justify-between text-sm font-medium text-slate-700">
             <span class="flex items-center gap-2.5"><i data-lucide="crown" class="w-4 h-4 text-orange-500"></i> Upgrade to Premium</span>
             <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
@@ -180,7 +245,7 @@
             <span class="flex items-center gap-2.5"><i data-lucide="shield-check" class="w-4 h-4"></i> Open Live Admin Control (Upload/Edit)</span>
             <i data-lucide="chevron-right" class="w-4 h-4"></i>
           </button>
-          <button id="logout-btn" onclick="logoutUser()" class="hidden w-full px-4 py-3 flex items-center justify-between text-sm font-semibold text-red-600">
+          <button id="logout-btn" onclick="logoutUser()" class="w-full px-4 py-3 flex items-center justify-between text-sm font-semibold text-red-600">
             <span class="flex items-center gap-2.5"><i data-lucide="log-out" class="w-4 h-4"></i> Logout</span>
           </button>
         </div>
@@ -218,7 +283,6 @@
       </div>
     </div>
 
-    <!-- IN-APP PDF READER MODAL -->
     <div id="pdfViewerModal" class="hidden fixed inset-0 bg-slate-900 z-50 flex flex-col">
       <div class="header-gradient text-white p-3.5 flex items-center justify-between shrink-0">
         <h3 id="pdf-viewer-title" class="font-bold text-sm truncate pr-2">PDF Reader</h3>
@@ -300,28 +364,6 @@
           <button onclick="submitPaymentRequest()" class="w-full bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold">Submit UTR for Instant Activation</button>
           <p id="pay-status-msg" class="text-xs text-emerald-700 font-semibold hidden text-center"></p>
         </div>
-      </div>
-    </div>
-
-    <div id="authModal" class="hidden fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4">
-      <div class="bg-white w-full rounded-2xl p-5 space-y-3">
-        <div class="flex justify-between items-center">
-          <h3 class="font-bold text-base">Student Account</h3>
-          <button onclick="closeModal('authModal')" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
-        </div>
-        <div class="flex bg-slate-100 p-1 rounded-xl text-xs font-bold">
-          <button onclick="setAuthMode('register')" id="tab-register" class="flex-1 py-1.5 rounded-lg bg-white text-teal-700 shadow-sm">New Register</button>
-          <button onclick="setAuthMode('login')" id="tab-login" class="flex-1 py-1.5 rounded-lg text-slate-500">Login</button>
-        </div>
-        <p id="auth-hint" class="text-[11px] text-teal-800 bg-teal-50 p-2 rounded-lg">Pehli baar aaye hain? Apna naam, email aur naya password banayein:</p>
-        <input type="text" id="auth-name" placeholder="Full Name (e.g., Rahul Kumar)" class="w-full border rounded-xl p-2.5 text-xs">
-        <input type="email" id="auth-email" placeholder="Email Address" class="w-full border rounded-xl p-2.5 text-xs">
-        <input type="password" id="auth-pass" placeholder="Create App Password (min 6 chars)" class="w-full border rounded-xl p-2.5 text-xs">
-        <select id="auth-exam" class="w-full border rounded-xl p-2.5 text-xs">
-          <option>SSC CGL</option><option>SSC CHSL</option><option>SSC GD</option><option>Delhi Police</option><option>SSC MTS</option><option>Railway Exams</option>
-        </select>
-        <p id="auth-err" class="hidden text-xs text-red-600 font-semibold"></p>
-        <button onclick="handleAuthSubmit()" id="auth-submit-btn" class="w-full bg-teal-700 text-white py-2.5 rounded-xl text-xs font-bold">Create Free Account</button>
       </div>
     </div>
 
@@ -445,6 +487,8 @@
 
   <script>
     const ADMIN_EMAIL = "suresh978464@gmail.com";
+    const OTP_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbwWzYayK-E-hQpJrLQ_zR-rsVAtVh5b4evna6dxN8gM4a0gG7S8sJJ2juTk0vcDKDwK/exec";
+
     const firebaseConfig = {
       apiKey: "AIzaSyByY30iyKLqAN8c--fLkxRp-DKQWUuixNA",
       authDomain: "ssc-mind-map.firebaseapp.com",
@@ -461,8 +505,7 @@
 
     let currentLang = 'en';
     let currentUser = null;
-    let userProfile = { name: "Aspirant", isPremium: false, targetExam: "SSC CGL" };
-    let authMode = 'register';
+    let userProfile = { name: "Student", isPremium: false, targetExam: "SSC CGL" };
     let appConfig = { priceText: "₹499/month", upiId: "", razorpayLink: "" };
 
     let liveClassesList = [];
@@ -475,7 +518,7 @@
 
     const i18n = {
       en: {
-        tagline: "Smart Coaching Platform", readyMsg: "Tap avatar to Register / Login",
+        tagline: "Smart Coaching Platform", readyMsg: "Ready to crack your SSC exam today?",
         quickAccess: "Quick Access", freePlusPremium: "Free + Premium",
         f_recorded: "Recorded Lectures", f_study: "SSC Study Material", f_ca: "Current Affairs",
         f_pdf: "PDF Notes", f_pyq: "PYQ",
@@ -486,7 +529,7 @@
         classesTitle: "Recorded Video Lectures", testsTitle: "Online Test Series"
       },
       hi: {
-        tagline: "स्मार्ट कोचिंग प्लेटफॉर्म", readyMsg: "रजिस्टर / लॉगिन करने के लिए टैप करें",
+        tagline: "स्मार्ट कोचिंग प्लेटफॉर्म", readyMsg: "क्या आप आज अपनी SSC परीक्षा की तैयारी के लिए तैयार हैं?",
         quickAccess: "त्वरित पहुंच", freePlusPremium: "मुफ़्त + प्रीमियम",
         f_recorded: "रिकॉर्डेड लेक्चर", f_study: "SSC स्टडी मटेरियल", f_ca: "करेंट अफेयर्स",
         f_pdf: "PDF नोट्स", f_pyq: "पिछले वर्ष के प्रश्न",
@@ -513,6 +556,138 @@
       { name: "SSC MTS", bg: "bg-[#009245]" }, { name: "Railway Exams", bg: "bg-[#5e35b1]" }
     ];
 
+    // ==================== REAL OTP API (JSONP) ====================
+    function callOtpApi(params) {
+      return new Promise((resolve, reject) => {
+        const cbName = "otpCb_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+        const script = document.createElement("script");
+        const timer = setTimeout(() => {
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+          reject(new Error("OTP server timeout. Internet check karein."));
+        }, 15000);
+
+        window[cbName] = function(res) {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+          resolve(res);
+        };
+
+        const query = Object.keys(params).map(k => k + "=" + encodeURIComponent(params[k])).join("&");
+        script.src = OTP_SCRIPT_URL + "?" + query + "&callback=" + cbName;
+        script.onerror = function() {
+          clearTimeout(timer);
+          delete window[cbName];
+          if (script.parentNode) script.parentNode.removeChild(script);
+          reject(new Error("Network error. OTP server connect nahi ho paya."));
+        };
+        document.body.appendChild(script);
+      });
+    }
+
+    function switchGate(view) {
+      document.getElementById('gate-signin-box').classList.toggle('hidden', view !== 'signin');
+      document.getElementById('gate-register-box').classList.toggle('hidden', view !== 'register');
+      document.getElementById('gate-si-err').classList.add('hidden');
+      document.getElementById('gate-reg-err').classList.add('hidden');
+      if (view === 'register') {
+        document.getElementById('gate-reg-step1').classList.remove('hidden');
+        document.getElementById('gate-reg-step2').classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    async function gateSignIn() {
+      const email = document.getElementById('gate-si-email').value.trim();
+      const pass = document.getElementById('gate-si-pass').value;
+      const err = document.getElementById('gate-si-err');
+      err.classList.add('hidden');
+      if (!email || !pass) { err.innerText = "Email aur Password dono bharein!"; err.classList.remove('hidden'); return; }
+      const btn = document.getElementById('gate-si-btn');
+      btn.disabled = true; btn.innerText = "Signing In...";
+      try {
+        await auth.signInWithEmailAndPassword(email, pass);
+      } catch (e) {
+        err.innerText = (e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password')
+          ? "Account nahi mila ya password galat hai! Naye student hain toh 'Register' par click karein."
+          : e.message;
+        err.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.innerText = "Sign In";
+      }
+    }
+
+    async function forgotPassword() {
+      const email = document.getElementById('gate-si-email').value.trim();
+      if (!email) return alert("Upar Email box mein apna Email daalein, phir 'Forgot Password' dabayein.");
+      try {
+        await auth.sendPasswordResetEmail(email);
+        alert("Password reset link aapke Email par bhej diya gaya hai!");
+      } catch (e) { alert("Error: " + e.message); }
+    }
+
+    async function sendEmailOtp() {
+      const name = document.getElementById('gate-reg-name').value.trim();
+      const phone = document.getElementById('gate-reg-phone').value.trim();
+      const email = document.getElementById('gate-reg-email').value.trim();
+      const pass = document.getElementById('gate-reg-pass').value;
+      const err = document.getElementById('gate-reg-err');
+      err.classList.add('hidden');
+
+      if (!name || !phone || !email || pass.length < 6) {
+        err.innerText = "Naam, Mobile Number, Email aur kam se kam 6 letters ka Password bharein!";
+        err.classList.remove('hidden');
+        return;
+      }
+
+      const btn = document.getElementById('gate-otp-btn');
+      btn.disabled = true; btn.innerText = "Sending OTP...";
+      try {
+        const res = await callOtpApi({ action: "send", email });
+        if (!res.ok) throw new Error(res.msg || "OTP bhejne mein error aaya");
+        document.getElementById('gate-reg-sent-email').innerText = email;
+        document.getElementById('gate-reg-step1').classList.add('hidden');
+        document.getElementById('gate-reg-step2').classList.remove('hidden');
+      } catch (e) {
+        err.innerText = e.message;
+        err.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.innerText = "Get 6-Digit Email OTP";
+      }
+    }
+
+    async function verifyAndRegister() {
+      const name = document.getElementById('gate-reg-name').value.trim();
+      const phone = document.getElementById('gate-reg-phone').value.trim();
+      const email = document.getElementById('gate-reg-email').value.trim();
+      const pass = document.getElementById('gate-reg-pass').value;
+      const exam = document.getElementById('gate-reg-exam').value;
+      const otp = document.getElementById('gate-reg-otp').value.trim();
+      const err = document.getElementById('gate-reg-err');
+      err.classList.add('hidden');
+
+      if (otp.length !== 6) { err.innerText = "6-digit OTP daalein!"; err.classList.remove('hidden'); return; }
+      const btn = document.getElementById('gate-verify-btn');
+      btn.disabled = true; btn.innerText = "Verifying OTP...";
+      try {
+        const res = await callOtpApi({ action: "verify", email, otp });
+        if (!res.ok) throw new Error(res.msg || "Galat OTP!");
+        const cred = await auth.createUserWithEmailAndPassword(email, pass);
+        await db.collection('users').doc(cred.user.uid).set({
+          name, phone, email, targetExam: exam, isPremium: false, otpVerified: true, createdAt: Date.now()
+        });
+      } catch (e) {
+        err.innerText = e.code === 'auth/email-already-in-use'
+          ? "Ye Email pehle se registered hai! Sign In karein."
+          : e.message;
+        err.classList.remove('hidden');
+      } finally {
+        btn.disabled = false; btn.innerText = "Verify OTP & Open App";
+      }
+    }
+
+    // ==================== AUTH STATE ====================
     auth.onAuthStateChanged(user => {
       currentUser = user;
       if (userUnsub) { userUnsub(); userUnsub = null; }
@@ -521,8 +696,7 @@
       adminUnsubs = [];
 
       if (user) {
-        document.getElementById('logout-btn').classList.remove('hidden');
-        document.getElementById('auth-btn-label').innerText = "Switch Account";
+        document.getElementById('auth-gate').classList.add('hidden');
         if (user.email === ADMIN_EMAIL) document.getElementById('owner-admin-btn').classList.remove('hidden');
         else document.getElementById('owner-admin-btn').classList.add('hidden');
 
@@ -540,23 +714,19 @@
           `).join('') || '<p class="text-slate-400">Abhi koi doubt nahi poocha hai.</p>';
         });
       } else {
-        userProfile = { name: "Aspirant", isPremium: false, targetExam: "SSC CGL" };
-        document.getElementById('logout-btn').classList.add('hidden');
+        document.getElementById('auth-gate').classList.remove('hidden');
         document.getElementById('owner-admin-btn').classList.add('hidden');
-        document.getElementById('auth-btn-label').innerText = "Student Register / Login";
-        document.getElementById('my-doubts-list').innerHTML = '<p class="text-slate-400">Doubt dekhne ke liye login karein.</p>';
-        updateUserUI();
       }
     });
 
     function updateUserUI() {
-      const name = currentUser ? (userProfile.name || "Student") : "Aspirant";
+      const name = userProfile.name || "Student";
       const initials = name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase() || "SC";
       document.getElementById('user-avatar').innerText = initials;
       document.getElementById('profile-avatar').innerText = initials;
-      document.getElementById('greeting-name').innerText = currentUser ? `Hello, ${name}!` : `Welcome, ${name}!`;
-      document.getElementById('profile-name').innerText = currentUser ? name : "Guest Aspirant";
-      document.getElementById('profile-meta').innerText = currentUser ? `${currentUser.email} • ${userProfile.targetExam || 'SSC'}` : "Tap Register / Login to save progress";
+      document.getElementById('greeting-name').innerText = `Hello, ${name}!`;
+      document.getElementById('profile-name').innerText = name;
+      document.getElementById('profile-meta').innerText = `${userProfile.phone ? userProfile.phone + ' • ' : ''}${currentUser ? currentUser.email : ''} • ${userProfile.targetExam || 'SSC'}`;
 
       const isPrem = !!userProfile.isPremium || (currentUser && currentUser.email === ADMIN_EMAIL);
       userProfile.isPremium = isPrem;
@@ -576,51 +746,9 @@
       renderTests();
     }
 
-    function setAuthMode(mode) {
-      authMode = mode;
-      document.getElementById('tab-register').className = mode === 'register' ? "flex-1 py-1.5 rounded-lg bg-white text-teal-700 shadow-sm" : "flex-1 py-1.5 rounded-lg text-slate-500";
-      document.getElementById('tab-login').className = mode === 'login' ? "flex-1 py-1.5 rounded-lg bg-white text-teal-700 shadow-sm" : "flex-1 py-1.5 rounded-lg text-slate-500";
-      document.getElementById('auth-name').classList.toggle('hidden', mode === 'login');
-      document.getElementById('auth-exam').classList.toggle('hidden', mode === 'login');
-      document.getElementById('auth-hint').innerText = mode === 'register'
-        ? "Pehli baar aaye hain? Apna naam, email aur naya password banayein:"
-        : "Agar pehle se account bana liya hai toh apna Email aur Password daalein:";
-      document.getElementById('auth-submit-btn').innerText = mode === 'register' ? "Create Free Account" : "Login";
-      document.getElementById('auth-err').classList.add('hidden');
-    }
+    function logoutUser() { auth.signOut(); switchGate('signin'); }
 
-    async function handleAuthSubmit() {
-      const email = document.getElementById('auth-email').value.trim();
-      const pass = document.getElementById('auth-pass').value;
-      const err = document.getElementById('auth-err');
-      err.classList.add('hidden');
-      try {
-        if (authMode === 'login') {
-          await auth.signInWithEmailAndPassword(email, pass);
-        } else {
-          const name = document.getElementById('auth-name').value.trim();
-          const exam = document.getElementById('auth-exam').value;
-          if (!name) throw new Error("Apna poora naam likhein!");
-          const cred = await auth.createUserWithEmailAndPassword(email, pass);
-          await db.collection('users').doc(cred.user.uid).set({
-            name, email, targetExam: exam, isPremium: false, createdAt: Date.now()
-          });
-        }
-        closeModal('authModal');
-      } catch (e) {
-        if (e.code === 'auth/invalid-credential' || e.code === 'auth/user-not-found' || e.code === 'auth/wrong-password') {
-          err.innerText = "Account nahi mila ya password galat hai! Naye hain toh 'New Register' par click karein.";
-        } else if (e.code === 'auth/email-already-in-use') {
-          err.innerText = "Ye Email pehle se registered hai! Upar 'Login' par click karein.";
-        } else {
-          err.innerText = e.message;
-        }
-        err.classList.remove('hidden');
-      }
-    }
-
-    function logoutUser() { auth.signOut(); }
-
+    // ==================== IN-APP ADMIN FUNCTIONS ====================
     function openAdminPanel() {
       if (!currentUser || currentUser.email !== ADMIN_EMAIL) return;
       openModal('adminModal');
@@ -830,7 +958,7 @@
         document.getElementById('adm-list-users').innerHTML = snap.docs.map(doc => {
           const d = doc.data();
           return `<div class="p-2 border rounded-xl flex justify-between items-center">
-            <div><b>${d.name || 'Student'}</b><br><span class="text-slate-500">${d.email} • ${d.isPremium?'PREMIUM':'FREE'}</span></div>
+            <div><b>${d.name || 'Student'}</b> (${d.phone || ''})<br><span class="text-slate-500">${d.email} • ${d.isPremium?'PREMIUM':'FREE'}</span></div>
             <button onclick="admTogglePrem('${doc.id}',${!!d.isPremium})" class="${d.isPremium?'bg-orange-500':'bg-teal-700'} text-white px-2 py-1 rounded-lg font-bold">${d.isPremium?'Make Free':'Give Premium'}</button>
           </div>`;
         }).join('');
@@ -852,6 +980,7 @@
       }));
     }
 
+    // ==================== STUDENT LISTENERS ====================
     db.collection('app_config').doc('main').onSnapshot(doc => {
       if (doc.exists) appConfig = Object.assign(appConfig, doc.data());
       document.getElementById('upgrade-btn-text').innerText = `Upgrade Now • ${appConfig.priceText || '₹499/month'}`;
@@ -1062,7 +1191,7 @@
     }
 
     async function submitPaymentRequest() {
-      if (!currentUser) { alert("Pehle Register / Login karein!"); openModal('authModal'); return; }
+      if (!currentUser) { document.getElementById('auth-gate').classList.remove('hidden'); return; }
       const utr = document.getElementById('pay-utr').value.trim();
       if (!utr) return alert("Apna UTR / Transaction ID likhein!");
       try {
@@ -1078,7 +1207,7 @@
     }
 
     function openDoubtModal() {
-      if (!currentUser) { alert("Doubt poochne ke liye pehle Register / Login karein!"); openModal('authModal'); return; }
+      if (!currentUser) { document.getElementById('auth-gate').classList.remove('hidden'); return; }
       openModal('doubtModal');
     }
 
