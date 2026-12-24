@@ -17,7 +17,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Generate Project & Signing Key
+      - name: Generate Clean Android Project
         run: |
           mkdir -p app/src/main/assets app/src/main/java/com/sscmindmap/app app/src/main/res/drawable app/src/main/res/layout app/src/main/res/values
           cp index.html app/src/main/assets/index.html
@@ -63,8 +63,8 @@ jobs:
                   applicationId = "com.sscmindmap.app"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 3
-                  versionName = "3.0.0"
+                  versionCode = 4
+                  versionName = "4.0.0"
               }
               signingConfigs {
                   create("release") {
@@ -96,13 +96,7 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-              <queries>
-                  <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="upi" /></intent>
-                  <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="tez" /></intent>
-                  <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="phonepe" /></intent>
-                  <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="paytmmp" /></intent>
-              </queries>
-              <application android:allowBackup="true" android:icon="@drawable/ic_app_logo" android:roundIcon="@drawable/ic_app_logo" android:label="@string/app_name" android:supportsRtl="true" android:theme="@style/Theme.SSCMindMap" android:usesCleartextTraffic="true">
+              <application android:allowBackup="true" android:icon="@drawable/ic_app_logo" android:roundIcon="@drawable/ic_app_logo" android:label="@string/app_name" android:supportsRtl="true" android:theme="@style/Theme.SSCMindMap">
                   <activity android:name=".MainActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true">
                       <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
                   </activity>
@@ -158,10 +152,6 @@ jobs:
                   val res: Array<Uri>? = if (result.resultCode == RESULT_OK && result.data?.data != null) arrayOf(result.data!!.data!!) else null
                   filePathCallback?.onReceiveValue(res); filePathCallback = null
               }
-              inner class WebAppBridge {
-                  @JavascriptInterface
-                  fun openExternal(url: String) { runOnUiThread { try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) {} } }
-              }
               @SuppressLint("SetJavaScriptEnabled")
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
@@ -169,18 +159,14 @@ jobs:
                   window.statusBarColor = Color.parseColor("#1A2E8A")
                   webView = findViewById(R.id.webView)
                   webView.overScrollMode = View.OVER_SCROLL_NEVER
-                  CookieManager.getInstance().setAcceptCookie(true)
-                  CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
                   val s = webView.settings
                   s.javaScriptEnabled = true; s.domStorageEnabled = true; s.databaseEnabled = true
-                  s.allowFileAccess = true; s.allowContentAccess = true; s.javaScriptCanOpenWindowsAutomatically = true
+                  s.allowFileAccess = true; s.allowContentAccess = true
                   s.cacheMode = WebSettings.LOAD_DEFAULT; s.setSupportZoom(false); s.builtInZoomControls = false; s.displayZoomControls = false
-                  webView.addJavascriptInterface(WebAppBridge(), "AndroidBridge")
                   webView.webViewClient = object : WebViewClient() {
                       override fun shouldOverrideUrlLoading(v: WebView?, req: WebResourceRequest?): Boolean {
                           val u = req?.url?.toString() ?: return false
-                          if (u.startsWith("file://") || u.startsWith("http://") || u.startsWith("https://") || u.startsWith("about:")) return false
-                          if (u.startsWith("intent://")) { try { startActivity(Intent.parseUri(u, Intent.URI_INTENT_SCHEME)) } catch (_: Exception) {}; return true }
+                          if (u.startsWith("file://")) return false
                           try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } catch (_: Exception) {}
                           return true
                       }
