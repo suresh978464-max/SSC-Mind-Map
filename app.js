@@ -53,7 +53,7 @@ function closeDrawerSync() { $('sideDrawer').classList.add('hidden'); backStack 
 function openPushModal(id, tag = '') { if (!$(id).classList.contains('hidden')) return; openModal(id); pushNav(() => closeModal(id), tag); }
 function openExternalUrl(u) { if (window.AndroidBridge && window.AndroidBridge.openExternal) window.AndroidBridge.openExternal(u); else window.open(u, '_blank'); }
 
-function callApi(p, timeoutMs = 35000) {
+function callApi(p, timeoutMs = 45000) {
   return new Promise((res, rej) => {
     const cb = "api_" + Date.now() + "_" + Math.floor(Math.random()*999), s = document.createElement("script");
     const t = setTimeout(() => { delete window[cb]; s.remove(); rej(new Error("Timeout - dubara try karein")); }, timeoutMs);
@@ -65,7 +65,7 @@ function callApi(p, timeoutMs = 35000) {
 }
 
 async function askGemini(prompt) {
-  const r = await callApi({ action: "ai", prompt: prompt.slice(0, 3500) }, 40000);
+  const r = await callApi({ action: "ai", prompt: prompt.slice(0, 3800) }, 50000);
   if (!r || !r.ok) throw new Error((r && r.msg) || "AI response error");
   return (r.text || "").trim();
 }
@@ -647,44 +647,57 @@ switchTabRaw('home'); lucide.createIcons();
   }, () => {});
 })();
 
-// ==================== AI SUPERPOWERS (QUIZ GEN, DOUBT TUTOR, NOTES, COACH) ====================
+// ==================== AI SUPERPOWERS (100 HARD MCQs + FOLDER COMMAND CENTER) ====================
 (function initAiFeatures() {
-  // 1. Admin 1-Click AI Quiz Generator inside 4. Quiz
-  const testCard = $('adm-sec-tests') ? $('adm-sec-tests').firstElementChild : null;
-  if (testCard) {
-    testCard.insertAdjacentHTML('afterbegin', `
-      <div class="bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200 p-3 rounded-xl space-y-2 mb-2">
-        <p class="font-extrabold text-xs text-indigo-900">✨ 1-Click AI Quiz Generator (Seconds mein MCQs Banayein)</p>
-        <input id="adm-ai-topic" type="text" placeholder="Topic likhein (e.g. SSC CGL Polity Fundamental Rights)" class="w-full bg-white border rounded-lg p-2 text-xs">
-        <div class="grid grid-cols-2 gap-1.5">
-          <select id="adm-ai-qcnt" class="bg-white border rounded-lg p-2 text-xs font-semibold">
-            <option value="5">5 Questions</option>
-            <option value="10" selected>10 Questions</option>
-            <option value="15">15 Questions</option>
-            <option value="20">20 Questions</option>
-          </select>
-          <select id="adm-ai-lang" class="bg-white border rounded-lg p-2 text-xs font-semibold">
-            <option value="English">English</option>
-            <option value="Hindi">Hindi</option>
-            <option value="Bilingual (English + Hindi)">Bilingual</option>
-          </select>
+  const admScroll = $('adm-scroll');
+  if (admScroll) {
+    admScroll.insertAdjacentHTML('afterbegin', `
+      <div class="bg-gradient-to-r from-[#1a2e8a] to-[#3b5bdb] text-white p-3.5 rounded-2xl shadow-md space-y-2">
+        <div class="flex items-center justify-between">
+          <p class="font-extrabold text-xs">🤖 AI Folder Command Center (Direct Edit / Upload)</p>
+          <span class="text-[9px] bg-white/20 px-2 py-0.5 rounded-full">Live Control</span>
         </div>
-        <button id="adm-ai-qbtn" onclick="admAiGenQuiz()" class="w-full bg-gradient-to-r from-[#3b5bdb] to-purple-600 text-white py-2 rounded-lg text-xs font-bold shadow">✨ Generate MCQs with AI</button>
+        <textarea id="adm-ai-cmd" rows="2" placeholder="Command dein (e.g. 'Delhi Police batch ka price 99 karo', 'Polity ke 25 hard MCQ bana kar SSC CGL Free Weekly Test dalo', 'Alert bhejo...')" class="w-full text-slate-900 rounded-xl p-2 text-xs"></textarea>
+        <button id="adm-ai-cmd-btn" onclick="admRunAiCmd()" class="w-full bg-orange-500 hover:bg-orange-600 text-white py-2 rounded-xl text-xs font-bold shadow">⚡ Run AI Command</button>
       </div>
     `);
   }
 
-  // 2. Admin 1-Click AI Batch Description & Alert Buttons
-  const bDesc = $('adm-b-desc');
-  if (bDesc) {
-    bDesc.insertAdjacentHTML('beforebegin', `<button id="adm-b-ai-btn" onclick="admAiBatchDesc()" class="w-full bg-indigo-50 border border-indigo-200 text-indigo-800 py-1.5 rounded-xl text-[11px] font-bold">✨ AI se Course Description Likhwao</button>`);
-  }
-  const aMsg = $('adm-a-msg');
-  if (aMsg) {
-    aMsg.insertAdjacentHTML('beforebegin', `<button id="adm-a-ai-btn" onclick="admAiAlertMsg()" class="w-full bg-indigo-50 border border-indigo-200 text-indigo-800 py-1.5 rounded-xl text-[11px] font-bold">✨ AI se Alert Message Likhwao</button>`);
+  const testCard = $('adm-sec-tests') ? $('adm-sec-tests').firstElementChild : null;
+  if (testCard) {
+    testCard.insertAdjacentHTML('afterbegin', `
+      <div class="bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200 p-3 rounded-xl space-y-2 mb-2">
+        <p class="font-extrabold text-xs text-indigo-900">✨ Deep AI Quiz Generator (Up to 100 Hard MCQs)</p>
+        <input id="adm-ai-topic" type="text" placeholder="Topic likhein (e.g. Indian Polity Articles, Modern History)" class="w-full bg-white border rounded-lg p-2 text-xs">
+        <div class="grid grid-cols-3 gap-1.5">
+          <select id="adm-ai-qcnt" class="bg-white border rounded-lg p-2 text-xs font-semibold">
+            <option value="10">10 Qs</option>
+            <option value="25" selected>25 Qs</option>
+            <option value="50">50 Qs</option>
+            <option value="100">100 Qs</option>
+          </select>
+          <select id="adm-ai-diff" class="bg-white border rounded-lg p-2 text-xs font-semibold">
+            <option value="Hard">Hard (Tier-2)</option>
+            <option value="Extreme">Extreme Hard</option>
+            <option value="Moderate">Moderate PYQ</option>
+          </select>
+          <select id="adm-ai-lang" class="bg-white border rounded-lg p-2 text-xs font-semibold">
+            <option value="English">English</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Bilingual">Bilingual</option>
+          </select>
+        </div>
+        <input id="adm-ai-focus" type="text" placeholder="Deep Focus (Optional: e.g. Statement-based, Chronology, PYQ)" class="w-full bg-white border rounded-lg p-2 text-xs">
+        <button id="adm-ai-qbtn" onclick="admAiGenQuiz()" class="w-full bg-gradient-to-r from-[#3b5bdb] to-purple-600 text-white py-2.5 rounded-lg text-xs font-bold shadow">✨ Generate Deep MCQs with AI</button>
+      </div>
+    `);
   }
 
-  // 3. Student 24x7 AI Doubt Tutor inside Support/Doubt Modal
+  const bDesc = $('adm-b-desc');
+  if (bDesc) bDesc.insertAdjacentHTML('beforebegin', `<button id="adm-b-ai-btn" onclick="admAiBatchDesc()" class="w-full bg-indigo-50 border border-indigo-200 text-indigo-800 py-1.5 rounded-xl text-[11px] font-bold">✨ AI se Course Description Likhwao</button>`);
+  const aMsg = $('adm-a-msg');
+  if (aMsg) aMsg.insertAdjacentHTML('beforebegin', `<button id="adm-a-ai-btn" onclick="admAiAlertMsg()" class="w-full bg-indigo-50 border border-indigo-200 text-indigo-800 py-1.5 rounded-xl text-[11px] font-bold">✨ AI se Alert Message Likhwao</button>`);
+
   const dIn = $('doubt-input');
   if (dIn) {
     dIn.insertAdjacentHTML('afterend', `
@@ -693,7 +706,6 @@ switchTabRaw('home'); lucide.createIcons();
     `);
   }
 
-  // 4. Student AI Mind Map / Revision Notes Button on Home Greeting
   const greet = $('home-greeting-name');
   if (greet) {
     greet.outerHTML = `<div class="flex items-center justify-between px-0.5"><h2 class="font-extrabold text-base" id="home-greeting-name">${greet.innerText}</h2><button onclick="openPushModal('aiNotesModal')" class="bg-gradient-to-r from-[#3b5bdb] to-purple-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-full shadow flex items-center gap-1">✨ AI Notes</button></div>`;
@@ -710,28 +722,114 @@ switchTabRaw('home'); lucide.createIcons();
     </div>
   `);
 
-  window.admAiGenQuiz = async function() {
-    const topic = V('adm-ai-topic') || V('adm-t-title'), cnt = $('adm-ai-qcnt').value, lang = $('adm-ai-lang').value;
-    if (!topic) return alert("Pehle Topic ya Test Title likhein!");
-    const b = $('adm-ai-qbtn'); b.disabled = true; b.innerText = "AI Questions bana raha hai...";
-    try {
-      const prompt = `Create exactly ${cnt} SSC exam level MCQs on "${topic}" in ${lang}. Return ONLY a valid JSON array with no markdown or extra text. Format: [{"q_en":"Question text","opts_en":["Opt A","Opt B","Opt C","Opt D"],"ans":0}] where ans is 0,1,2 or 3.`;
+  async function generateDeepMcqsBatch(topic, totalCount, diff, lang, focus, onProg) {
+    const chunkSize = 20;
+    let collected = [];
+    const diffRule = diff === 'Extreme'
+      ? "Extreme Hard UPSC/SSC CGL Tier-2 depth: multi-statement ('Which of the following statements are correct?'), assertion-reason, chronology, exact constitutional clauses/articles, tricky numericals."
+      : (diff === 'Hard'
+        ? "Hard SSC CGL Tier-2 / CPO level: deep conceptual, multi-fact, non-obvious options, analytical questions (avoid trivial one-liners)."
+        : "Standard SSC CHSL / GD / Delhi Police PYQ level.");
+    while (collected.length < totalCount) {
+      const need = Math.min(chunkSize, totalCount - collected.length);
+      if (onProg) onProg(collected.length, totalCount);
+      const avoid = collected.slice(-6).map(x => x.q_en.slice(0, 45)).join(" | ");
+      const prompt = `Generate exactly ${need} unique ${diffRule} MCQs on "${topic}" in ${lang}.${focus ? ' Focus: ' + focus + '.' : ''}${avoid ? ' Do NOT repeat: ' + avoid : ''} Output ONLY valid JSON array, no markdown: [{"q_en":"...","opts_en":["A","B","C","D"],"ans":0}] where ans is 0-3.`;
       const txt = await askGemini(prompt);
       const m = txt.match(/\[[\s\S]*\]/);
-      if (!m) throw new Error("AI response format galat aaya, dubara click karein!");
+      if (!m) break;
       const arr = JSON.parse(m[0]);
       const valid = arr.map(it => ({
         q_en: String(it.q_en || it.q || '').trim(),
         opts_en: (it.opts_en || it.options || [it.a, it.b, it.c, it.d]).slice(0, 4).map(String),
         ans: Math.min(3, Math.max(0, parseInt(it.ans ?? 0) || 0))
       })).filter(x => x.q_en && x.opts_en.length === 4);
-      if (!valid.length) throw new Error("Questions extract nahi hue!");
-      admTempQs = admTempQs.concat(valid);
-      if (!V('adm-t-title')) $('adm-t-title').value = topic;
+      if (!valid.length) break;
+      collected = collected.concat(valid);
+    }
+    return collected.slice(0, totalCount);
+  }
+
+  window.admAiGenQuiz = async function() {
+    const topic = V('adm-ai-topic') || V('adm-t-title'), cnt = parseInt($('adm-ai-qcnt').value) || 25, diff = $('adm-ai-diff').value, lang = $('adm-ai-lang').value, focus = V('adm-ai-focus');
+    if (!topic) return alert("Pehle Topic ya Test Title likhein!");
+    const b = $('adm-ai-qbtn'); b.disabled = true;
+    try {
+      const qs = await generateDeepMcqsBatch(topic, cnt, diff, lang, focus, (done, tot) => {
+        b.innerText = `Deep AI Generating: ${done}/${tot}...`;
+      });
+      if (!qs.length) throw new Error("Questions generate nahi ho paye, dubara try karein!");
+      admTempQs = admTempQs.concat(qs);
+      if (!V('adm-t-title')) $('adm-t-title').value = `${topic} (${diff})`;
       renderAdmQPreview();
-      alert(`✅ ${valid.length} AI Questions Load Ho Gaye! Niche check karke Publish Quiz dabayein.`);
+      alert(`✅ ${qs.length} Deep ${diff} MCQs Load Ho Gaye! Niche check karke Publish Quiz dabayein.`);
     } catch (e) { alert("❌ " + e.message); }
-    finally { b.disabled = false; b.innerText = "✨ Generate MCQs with AI"; }
+    finally { b.disabled = false; b.innerText = "✨ Generate Deep MCQs with AI"; }
+  };
+
+  window.admRunAiCmd = async function() {
+    const cmd = V('adm-ai-cmd');
+    if (!cmd) return alert("AI ko koi command likhein!");
+    const b = $('adm-ai-cmd-btn'); b.disabled = true; b.innerText = "AI samajh raha hai...";
+    try {
+      const ctx = {
+        batches: liveBatches.map(x => ({id:x.id, title:x.title, price:x.price, exam:x.exam, coupon:x.couponCode||''})),
+        tests: liveTests.slice(0, 15).map(x => ({id:x.id, title:x.title, tag:x.tag, exam:x.exam})),
+        freePdfs: liveFreePdfs.slice(0, 15).map(x => ({id:x.id, title:x.title, subject:x.subject})),
+        vacancies: liveVacancies.slice(0, 10).map(x => ({id:x.id, title:x.title}))
+      };
+      const prompt = `You are Admin Assistant for SSC MIND MAP. Current folders JSON: ${JSON.stringify(ctx).slice(0, 1800)}. Admin Command: "${cmd}". Return ONLY ONE JSON object (no markdown):
+- To update a batch: {"action":"update_batch","docId":"ID","data":{"price":99,"couponCode":"DP2027","discountPrice":49,"title":"..."},"summary":"..."}
+- To create a batch: {"action":"create_batch","data":{"title":"...","exam":"SSC CGL","price":199,"validity":"12 Months","desc":"...","couponCode":"","discountPrice":null},"summary":"..."}
+- To create & publish AI MCQ test into a folder: {"action":"create_test","topic":"...","count":20,"diff":"Hard","lang":"English","title":"...","tag":"Free Weekly Test","exam":"SSC CGL","batchId":"FREE","mins":30,"summary":"..."}
+- To send notification/alert: {"action":"add_alert","data":{"tag":"UPDATE","msg":"..."},"summary":"..."}
+- To post vacancy: {"action":"add_vacancy","data":{"title":"...","details":"...","url":""},"summary":"..."}
+- To add free PDF link: {"action":"add_free_pdf","data":{"title":"...","category":"free_pdf","subject":"History","url":"...","hasEmbeddedPdf":false},"summary":"..."}
+- To delete an item: {"action":"delete_doc","col":"batches|tests|free_pdfs|vacancies|announcements|classes","docId":"ID","summary":"..."}`;
+
+      const txt = await askGemini(prompt);
+      const m = txt.match(/\{[\s\S]*\}/);
+      if (!m) throw new Error("AI command samajh nahi paya, thoda clear likhein!");
+      const plan = JSON.parse(m[0]);
+      if (!confirm(`🤖 AI Plan:\n${plan.summary || plan.action}\n\nApply karein?`)) return;
+
+      if (plan.action === 'update_batch' && plan.docId) {
+        await db.collection('batches').doc(plan.docId).update(plan.data || {});
+        alert("✅ Batch Folder Updated!");
+      } else if (plan.action === 'create_batch') {
+        await db.collection('batches').add({ ...(plan.data || {}), createdAt: Date.now() });
+        alert("✅ New Batch Created!");
+      } else if (plan.action === 'create_test') {
+        const cnt = Math.min(100, parseInt(plan.count) || 20);
+        const qs = await generateDeepMcqsBatch(plan.topic || plan.title, cnt, plan.diff || 'Hard', plan.lang || 'English', '', (done, tot) => {
+          b.innerText = `Creating Test: ${done}/${tot} Qs...`;
+        });
+        if (!qs.length) throw new Error("Questions generate nahi hue!");
+        await db.collection('tests').add({
+          title: plan.title || plan.topic, tag: plan.tag || 'Free Weekly Test',
+          exam: plan.exam || 'All', mins: parseInt(plan.mins) || Math.max(10, cnt),
+          batchId: plan.batchId || 'FREE', questions: qs, createdAt: Date.now()
+        });
+        await autoNotify("NEW TEST", `${plan.title || plan.topic} (${qs.length} Qs) added!`);
+        alert(`✅ ${qs.length} Hard MCQs Test Folder Mein Publish Ho Gaya!`);
+      } else if (plan.action === 'add_alert') {
+        await db.collection('announcements').add({ ...(plan.data || {}), createdAt: Date.now() });
+        alert("✅ Notification Sent!");
+      } else if (plan.action === 'add_vacancy') {
+        await db.collection('vacancies').add({ ...(plan.data || {}), createdAt: Date.now() });
+        alert("✅ Vacancy Posted!");
+      } else if (plan.action === 'add_free_pdf') {
+        await db.collection('free_pdfs').add({ ...(plan.data || {}), createdAt: Date.now() });
+        alert("✅ Free PDF Added!");
+      } else if (plan.action === 'delete_doc' && plan.col && plan.docId) {
+        await db.collection(plan.col).doc(plan.docId).delete();
+        alert("✅ Deleted from Folder!");
+      } else {
+        throw new Error("Unsupported action!");
+      }
+      $('adm-ai-cmd').value = '';
+    } catch (e) { alert("❌ " + e.message); }
+    finally { b.disabled = false; b.innerText = "⚡ Run AI Command"; }
   };
 
   window.admAiBatchDesc = async function() {
