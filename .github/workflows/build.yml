@@ -20,7 +20,7 @@ jobs:
       - name: Generate Clean Android Project
         run: |
           mkdir -p app/src/main/assets app/src/main/java/com/sscmindmap/app app/src/main/res/drawable app/src/main/res/layout app/src/main/res/values
-          cp index.html app/src/main/assets/index.html
+          cp -f index.html app/src/main/assets/ && ([ -f app.js ] && cp -f app.js app/src/main/assets/ || true)
           keytool -genkeypair -v -keystore app/release.keystore -alias sscmindmap -keyalg RSA -keysize 2048 -validity 10000 -storepass sscmindmap123 -keypass sscmindmap123 -dname "CN=SSC MIND MAP, O=SSC Mind Map, C=IN"
 
           cat << 'EOF' > settings.gradle.kts
