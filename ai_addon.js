@@ -1,5 +1,10 @@
 (function() {
-  // 1. BOLD DASHBOARD + COLORFUL FOLDER PICS
+  // REMOVE AI NOTES & HOME NOTIF BOX COMPLETELY
+  document.querySelectorAll('[onclick*="aiNotesModal"]').forEach(el => el.remove());
+  if ($('aiNotesModal')) $('aiNotesModal').remove();
+  if ($('home-notif-box')) $('home-notif-box').remove();
+
+  // 1. BOLD DASHBOARD + COLORFUL FOLDER PICS (Create Test -> Premium PDF, Daily Quiz -> Free Test Series)
   const NEW_CARDS = [
     {t:"Paid Classes",c:"bg-indigo-100",fn:"openCoursesList(false,'all')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="4" y="7" width="28" height="18" rx="3" fill="#4f46e5"/><rect x="7" y="10" width="22" height="12" rx="1.5" fill="#e0e7ff"/><polygon points="16,13 16,19 22,16" fill="#f59e0b"/><rect x="2" y="26" width="32" height="3" rx="1.5" fill="#312e81"/></svg>`},
     {t:"Free Courses",c:"bg-rose-100",fn:"openCoursesList(true,'all')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="6" y="15" width="24" height="16" rx="2.5" fill="#f43f5e"/><rect x="4" y="11" width="28" height="5" rx="1.5" fill="#fb7185"/><rect x="16" y="11" width="4" height="20" fill="#fde047"/><path d="M18 11c-4 0-7-3-5-5s5 3 5 5zm0 0c4 0 7-3 5-5s-5 3-5 5z" fill="#facc15"/></svg>`},
@@ -9,7 +14,7 @@
     {t:"Paid Test Series",c:"bg-cyan-100",fn:"openTestsByTag('Paid Test Series')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="7" y="6" width="22" height="26" rx="3" fill="#0891b2"/><rect x="13" y="4" width="10" height="4" rx="1.5" fill="#f59e0b"/><rect x="11" y="13" width="14" height="2.5" rx="1" fill="#cffafe"/><rect x="11" y="19" width="14" height="2.5" rx="1" fill="#cffafe"/><rect x="11" y="25" width="9" height="2.5" rx="1" fill="#fde047"/></svg>`},
     {t:"Syllabus Previous",c:"bg-lime-100",fn:"openMaterialCategory('syllabus_pyq','Syllabus & Previous Year')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="6" y="5" width="20" height="26" rx="3" fill="#65a30d"/><rect x="10" y="11" width="12" height="2.5" rx="1" fill="#ecfccb"/><rect x="10" y="17" width="12" height="2.5" rx="1" fill="#ecfccb"/><rect x="10" y="23" width="8" height="2.5" rx="1" fill="#ecfccb"/><path d="M28 14l4 4-9 9-4-4z" fill="#f59e0b"/></svg>`},
     {t:"Premium PDF",c:"bg-purple-100",fn:"openPremiumPdfs()",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><path d="M8 5h14l8 8v18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" fill="#7c3aed"/><path d="M22 5v8h8" fill="#c4b5fd"/><rect x="12" y="18" width="12" height="9" rx="2" fill="#f59e0b"/><path d="M15 18v-2.5a3 3 0 0 1 6 0V18" stroke="#fef3c7" stroke-width="2" fill="none"/></svg>`},
-    {t:"Daily Quiz",c:"bg-orange-100",fn:"openTestsByTag('Daily Quiz')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><circle cx="18" cy="19" r="12" fill="#f97316"/><rect x="14" y="4" width="8" height="3" rx="1.5" fill="#c2410c"/><path d="M18 12v7l5 3" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round"/></svg>`},
+    {t:"Free Test Series",c:"bg-orange-100",fn:"openTestsByTag('Free Test Series')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="7" y="6" width="22" height="26" rx="3" fill="#ea580c"/><rect x="13" y="4" width="10" height="4" rx="1.5" fill="#fde047"/><path d="M13 18l3.5 3.5 7-7" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="11" y="25" width="14" height="2.5" rx="1" fill="#fed7aa"/></svg>`},
     {t:"Saved Question",c:"bg-purple-100",fn:"openSavedQuestions()",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><path d="M9 5h18a2 2 0 0 1 2 2v24l-11-6-11 6V7a2 2 0 0 1 2-2z" fill="#9333ea"/><polygon points="18,10 20,14 24,14.5 21,17.5 22,21.5 18,19.5 14,21.5 15,17.5 12,14.5 16,14" fill="#fde047"/></svg>`},
     {t:"New Vacancy",c:"bg-yellow-100",fn:"openVacancies()",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="4" y="11" width="28" height="19" rx="3" fill="#d97706"/><path d="M13 11V8a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3" stroke="#78350f" stroke-width="2.5" fill="none"/><rect x="15" y="18" width="6" height="4" rx="1" fill="#fef3c7"/><circle cx="29" cy="10" r="4.5" fill="#ef4444"/></svg>`},
     {t:"Join Us",c:"bg-blue-100",fn:"openJoinUs()",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><circle cx="18" cy="18" r="13" fill="#2563eb"/><ellipse cx="18" cy="18" rx="6" ry="13" stroke="#bfdbfe" stroke-width="2" fill="none"/><line x1="5" y1="18" x2="31" y2="18" stroke="#bfdbfe" stroke-width="2"/></svg>`}
@@ -18,7 +23,6 @@
     $('rwa-grid').innerHTML = NEW_CARDS.map(x => `<button onclick="${x.fn}" class="bg-white card-ui rounded-2xl p-3 shadow-sm border border-slate-100 flex flex-col items-center gap-2"><div class="w-12 h-12 rounded-2xl ${x.c} flex items-center justify-center shadow-inner">${x.svg}</div><span class="text-xs font-extrabold text-center leading-tight">${x.t}</span></button>`).join('');
   }
   if ($('home-greeting-name')) $('home-greeting-name').className = "font-extrabold text-base px-0.5";
-  if ($('home-notif-box')) $('home-notif-box').remove();
 
   // HOOK PUSH NOTIFICATION TO PHONE STATUS BAR
   const _origAutoNotify = window.autoNotify;
@@ -43,11 +47,13 @@
   };
   window.populateBatchDropdowns = function() {
     const vidBatches = liveBatches.filter(b => !b.isTestSeries);
-    const seriesList = liveBatches.filter(b => b.isTestSeries);
+    const freeSeries = liveBatches.filter(b => b.isTestSeries && Number(b.price) === 0);
+    const paidSeries = liveBatches.filter(b => b.isTestSeries && Number(b.price) > 0);
     const foVid = `<option value="FREE">Free for All</option>` + vidBatches.map(b => `<option value="${b.id}">${b.title} (₹${b.price})</option>`).join('');
     if ($('adm-c-batch')) $('adm-c-batch').innerHTML = foVid;
-    const foTest = `<option value="FREE">Free for All</option>`
-      + (seriesList.length ? `<optgroup label="🏆 Paid Test Series Folders">` + seriesList.map(b => `<option value="${b.id}">📝 ${b.title} (₹${b.price})</option>`).join('') + `</optgroup>` : '')
+    const foTest = `<option value="FREE">Free (Standalone Test)</option>`
+      + (freeSeries.length ? `<optgroup label="🟢 Free Test Series Folders">` + freeSeries.map(b => `<option value="${b.id}">🟢 ${b.title} (FREE)</option>`).join('') + `</optgroup>` : '')
+      + (paidSeries.length ? `<optgroup label="🏆 Paid Test Series Folders">` + paidSeries.map(b => `<option value="${b.id}">🏆 ${b.title} (₹${b.price})</option>`).join('') + `</optgroup>` : '')
       + (vidBatches.length ? `<optgroup label="📚 Video Batches">` + vidBatches.map(b => `<option value="${b.id}">${b.title} (₹${b.price})</option>`).join('') + `</optgroup>` : '');
     if ($('adm-t-batch')) $('adm-t-batch').innerHTML = foTest;
     const po = vidBatches.filter(b => Number(b.price) > 0), mp = $('adm-mp-batch');
@@ -57,7 +63,7 @@
   };
   renderTopBatches(); populateBatchDropdowns();
 
-  // MY COURSES FILTER (Exclude Test Series Folders, Show Bought + Free Video Batches)
+  // MY COURSES FILTER
   window.openCoursesList = function(isFree, subTab = 'all') {
     switchTab('batches');
     $('batches-tab-title').innerText = isFree ? "Free Courses" : (subTab === 'my' ? "My Courses" : "Paid Classes");
@@ -75,32 +81,40 @@
     lucide.createIcons();
   };
 
-  // TESTS: FREE TESTS vs NAMED PAID TEST SERIES FOLDERS (Ranks, Winner, etc.)
-  let curTestTab = 'free';
+  // TESTS: COMPLETELY SEPARATE PAID TEST SERIES & FREE TEST SERIES FOLDERS
   if ($('tests-container') && !$('tests-tabs-bar')) {
-    $('tests-container').insertAdjacentHTML('beforebegin', `<div id="tests-tabs-bar" class="flex gap-2"></div>`);
+    $('tests-container').insertAdjacentHTML('beforebegin', `<div id="tests-tabs-bar" class="hidden flex gap-2"></div>`);
   }
   window.openTestSeriesFolder = function(seriesId) {
     const s = liveBatches.find(x => x.id === seriesId); if (!s) return;
-    if (!hasBatchAccess(seriesId)) { buyBatchRazorpay(seriesId); return; }
+    if (Number(s.price) > 0 && !hasBatchAccess(seriesId)) { buyBatchRazorpay(seriesId); return; }
     const tests = liveTests.filter(t => t.batchId === seriesId);
+    const isFree = Number(s.price) === 0;
     const html = tests.length ? tests.map((t, i) => `
       <div class="bg-white p-3.5 rounded-2xl border shadow-sm flex items-center justify-between">
-        <div><span class="text-[10px] font-bold bg-cyan-50 text-cyan-700 px-2 py-0.5 rounded-full">Test #${i+1} • ${t.exam||'All'}</span><h4 class="font-bold text-xs mt-1">${t.title}</h4><p class="text-[11px] text-slate-500">${(t.questions||[]).length} Qs • ${t.mins} Mins</p></div>
+        <div><span class="text-[10px] font-bold ${isFree?'bg-emerald-50 text-emerald-700':'bg-cyan-50 text-cyan-700'} px-2 py-0.5 rounded-full">Test #${i+1} • ${t.exam||'All'}</span><h4 class="font-bold text-xs mt-1">${t.title}</h4><p class="text-[11px] text-slate-500">${(t.questions||[]).length} Qs • ${t.mins} Mins</p></div>
         <button onclick="startTestById('${t.id}')" class="bg-[#3b5bdb] text-white text-xs font-bold px-3.5 py-2 rounded-xl">Start</button>
       </div>`).join('') : `<div class="bg-white p-6 rounded-xl border text-xs text-slate-400 text-center">Admin ne is Test Series mein abhi koi test add nahi kiya hai.</div>`;
-    openFreshPage(`🏆 ${s.title}`, html);
+    openFreshPage(`${isFree?'🟢':'🏆'} ${s.title}`, html);
   };
   window.openTestsByTag = function(tag) {
     switchTab('tests');
-    if (tag === 'Paid Test Series' || tag === 'paid') curTestTab = 'paid';
-    else if (tag === 'free' || tag === 'Free' || tag === 'Daily Quiz' || tag === 'All') curTestTab = 'free';
-    $('tests-tab-title').innerText = tag === 'Daily Quiz' ? 'Daily Quiz' : (curTestTab === 'paid' ? 'Paid Test Series' : 'Free Tests');
-    if ($('tests-tabs-bar')) {
-      $('tests-tabs-bar').innerHTML = [['free','🟢 Free Tests'],['paid','🏆 Paid Test Series']].map(([k,l]) => `<button onclick="openTestsByTag('${k}')" class="flex-1 py-2 rounded-xl text-xs font-bold ${curTestTab===k?'bg-[#3b5bdb] text-white shadow':'bg-white card-ui border text-slate-600'}">${l}</button>`).join('');
+    const bar = $('tests-tabs-bar');
+    // Show tabs ONLY when opened from Bottom Nav 'Tests' ('All'), hide on dedicated dashboard buttons!
+    if (tag === 'All' || tag === 'tab_free' || tag === 'tab_paid') {
+      const mode = tag === 'tab_paid' ? 'paid' : 'free';
+      if (bar) {
+        bar.classList.remove('hidden');
+        bar.innerHTML = [['tab_free','🟢 Free Test Series'],['tab_paid','🏆 Paid Test Series']].map(([k,l]) => `<button onclick="openTestsByTag('${k}')" class="flex-1 py-2 rounded-xl text-xs font-bold ${(mode==='free'&&k==='tab_free')||(mode==='paid'&&k==='tab_paid')?'bg-[#3b5bdb] text-white shadow':'bg-white card-ui border text-slate-600'}">${l}</button>`).join('');
+      }
+      tag = mode === 'paid' ? 'Paid Test Series' : 'Free Test Series';
+    } else {
+      if (bar) bar.classList.add('hidden');
     }
-    if (curTestTab === 'paid') {
-      const seriesFolders = liveBatches.filter(b => b.isTestSeries);
+
+    if (tag === 'Paid Test Series') {
+      $('tests-tab-title').innerText = 'Paid Test Series';
+      const seriesFolders = liveBatches.filter(b => b.isTestSeries && Number(b.price) > 0);
       const seriesIds = seriesFolders.map(b => b.id);
       let html = seriesFolders.map(s => {
         const o = hasBatchAccess(s.id);
@@ -109,16 +123,14 @@
           <div class="flex items-center justify-between gap-2">
             <div>
               <div class="flex gap-1.5 flex-wrap">
-                <span class="text-[10px] font-bold bg-cyan-50 text-cyan-800 px-2.5 py-0.5 rounded-full">🏆 TEST SERIES • ${cnt} Tests</span>
+                <span class="text-[10px] font-bold bg-cyan-50 text-cyan-800 px-2.5 py-0.5 rounded-full">🏆 PAID SERIES • ${cnt} Tests</span>
                 <span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">${s.exam||'All'}</span>
                 ${s.couponCode?`<span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">Code: ${s.couponCode}</span>`:''}
               </div>
               <h4 class="font-extrabold text-sm text-slate-900 mt-1.5">${s.title}</h4>
               <p class="text-[11px] text-slate-500">${s.desc || `${cnt} Full Mock Tests • ${s.validity||'6 Months'}`}</p>
             </div>
-            <div class="text-right shrink-0">
-              <p class="font-extrabold text-lg text-[#2740a8]">₹${s.price}</p>
-            </div>
+            <div class="text-right shrink-0"><p class="font-extrabold text-lg text-[#2740a8]">₹${s.price}</p></div>
           </div>
           <button onclick="${o?`openTestSeriesFolder('${s.id}')`:`buyBatchRazorpay('${s.id}')`}" class="w-full ${o?'bg-emerald-600':'bg-[#0891b2]'} text-white py-2.5 rounded-xl text-xs font-bold shadow">${o?`Open ${cnt} Tests ✅`:`Buy Test Series ₹${s.price} 🔒`}</button>
         </div>`;
@@ -130,10 +142,29 @@
       }).join('');
       $('tests-container').innerHTML = html || `<p class="text-xs text-slate-400 text-center py-8">Abhi koi Paid Test Series nahi hai.</p>`;
     } else {
-      const isPaidTest = t => t.tag === 'Paid Test Series' || (t.batchId && t.batchId !== 'FREE' && Number((liveBatches.find(x=>x.id===t.batchId)||{}).price||0) > 0);
-      let l = liveTests.filter(t => !isPaidTest(t));
-      if (tag === 'Daily Quiz') l = liveTests.filter(t => t.tag === 'Daily Quiz');
-      $('tests-container').innerHTML = l.length ? l.map(t => `<div class="bg-white card-ui p-3.5 rounded-2xl border shadow-sm flex items-center justify-between"><div><span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">${t.tag} • ${t.exam||'All'}</span><h4 class="font-bold text-xs mt-1">${t.title}</h4><p class="text-[11px] text-slate-500">${(t.questions||[]).length} Qs • ${t.mins} Mins</p></div><button onclick="startTestById('${t.id}')" class="bg-[#3b5bdb] text-white text-xs font-bold px-3.5 py-2 rounded-xl">Start</button></div>`).join('') : `<p class="text-xs text-slate-400 text-center py-8">Is section mein abhi koi Free Test nahi hai.</p>`;
+      $('tests-tab-title').innerText = 'Free Test Series';
+      const freeFolders = liveBatches.filter(b => b.isTestSeries && Number(b.price) === 0);
+      const freeFolderIds = freeFolders.map(b => b.id);
+      let html = freeFolders.map(s => {
+        const cnt = liveTests.filter(t => t.batchId === s.id).length;
+        return `<div class="bg-white card-ui rounded-2xl border-2 border-emerald-200 shadow-sm p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="flex gap-1.5 flex-wrap">
+                <span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full">🟢 FREE SERIES • ${cnt} Tests</span>
+                <span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full">${s.exam||'All'}</span>
+              </div>
+              <h4 class="font-extrabold text-sm text-slate-900 mt-1.5">${s.title}</h4>
+              <p class="text-[11px] text-slate-500">${s.desc || `${cnt} Free Practice Tests`}</p>
+            </div>
+            <div class="text-right shrink-0"><p class="font-extrabold text-sm text-emerald-600">FREE</p></div>
+          </div>
+          <button onclick="openTestSeriesFolder('${s.id}')" class="w-full bg-emerald-600 text-white py-2.5 rounded-xl text-xs font-bold shadow">Open ${cnt} Free Tests →</button>
+        </div>`;
+      }).join('');
+      const looseFree = liveTests.filter(t => !freeFolderIds.includes(t.batchId) && (!t.batchId || t.batchId === 'FREE') && t.tag !== 'Paid Test Series');
+      html += looseFree.map(t => `<div class="bg-white card-ui p-3.5 rounded-2xl border shadow-sm flex items-center justify-between"><div><span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">${t.tag} • ${t.exam||'All'}</span><h4 class="font-bold text-xs mt-1">${t.title}</h4><p class="text-[11px] text-slate-500">${(t.questions||[]).length} Qs • ${t.mins} Mins</p></div><button onclick="startTestById('${t.id}')" class="bg-[#3b5bdb] text-white text-xs font-bold px-3.5 py-2 rounded-xl">Start</button></div>`).join('');
+      $('tests-container').innerHTML = html || `<p class="text-xs text-slate-400 text-center py-8">Abhi koi Free Test Series nahi hai.</p>`;
     }
   };
 
@@ -144,7 +175,6 @@
   }
   window.openPremiumPdfs = function(sub = 'All', upd = false) {
     const pills = ['All',...SUBJECTS].map(s => `<button onclick="openPremiumPdfs('${s}',true)" class="px-3 py-1 rounded-full text-[11px] font-bold shrink-0 ${s===sub?'bg-purple-700 text-white':'bg-white border text-slate-700'}">${s}</button>`).join('');
-    // ONLY Single Paid PDFs & Locked Free PDFs (NEVER Batch PDFs!)
     const items = [
       ...livePaidPdfs.filter(m => !!m.isSinglePaid).map(m => ({...m, isPaidCol: true})),
       ...liveFreePdfs.filter(m => !!m.locked).map(m => ({...m, isPaidCol: false}))
@@ -154,7 +184,7 @@
       const pr = Number(m.price || 20);
       const badge = needBuy ? `🔒 ₹${pr} • ${m.subject}` : `UNLOCKED ✅ • ${m.subject}`;
       return `<div class="bg-white p-3.5 border rounded-xl flex justify-between items-center gap-2.5 shadow-sm"><div class="flex items-center gap-2.5 min-w-0">${pdfThumbHtml(m)}<div class="min-w-0"><span class="text-[10px] font-bold ${needBuy?'bg-purple-100 text-purple-800':'bg-emerald-50 text-emerald-700'} px-2 py-0.5 rounded-full">${badge}</span><p class="font-bold text-xs mt-1 truncate">${m.title}</p></div></div><button onclick="openPdfItem(${m.isPaidCol},'${m.id}')" class="${needBuy?'bg-orange-500':'bg-purple-700'} text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shrink-0">${needBuy?`Buy ₹${pr} 🔒`:'Open PDF'}</button></div>`;
-    }).join('') : '<div class="bg-white p-6 rounded-xl border text-xs text-slate-500 text-center">Abhi koi Single Premium PDF nahi hai. (Batch ki PDFs Paid Classes > Batch mein rahengi.)</div>';
+    }).join('') : '<div class="bg-white p-6 rounded-xl border text-xs text-slate-500 text-center">Abhi koi Single Premium PDF nahi hai. (Batch PDFs sirf Batch ke andar rahengi.)</div>';
     const fh = `<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">${pills}</div>${lh}`;
     if (upd) { $('list-modal-body').innerHTML = fh; $('list-modal-scroll').scrollTop = 0; lucide.createIcons(); } else openFreshPage("Premium PDF", fh);
   };
@@ -218,59 +248,69 @@
     _origBuyBatch(id);
   };
 
-  // ADMIN: CREATE PAID TEST SERIES FOLDERS (Ranks, Winner, etc.) inside 4. Quiz
+  // ADMIN: CREATE PAID OR FREE TEST SERIES FOLDERS (Ranks, Winner, Safalta Free, etc.)
   if ($('adm-sec-tests') && !$('adm-ts-title')) {
     $('adm-sec-tests').insertAdjacentHTML('afterbegin', `
       <div class="bg-white p-3.5 rounded-2xl border-2 border-cyan-300 space-y-2">
-        <h4 class="font-bold text-xs text-cyan-800">🏆 Create Paid Test Series Folder (e.g. Ranks / Winner - ₹99)</h4>
-        <input id="adm-ts-title" type="text" placeholder="Series Name (e.g. Ranks Test Series (20 Tests))" class="w-full border rounded-xl p-2 text-xs">
-        <div class="grid grid-cols-3 gap-1.5">
+        <h4 class="font-bold text-xs text-cyan-800">🏆 Create Test Series Folder (Paid ya Free — e.g. Ranks / Winner)</h4>
+        <div class="grid grid-cols-2 gap-1.5">
+          <select id="adm-ts-kind" onchange="$('adm-ts-price').value=(this.value==='free'?'0':'99');$('adm-ts-paid-opts').classList.toggle('hidden',this.value==='free')" class="border rounded-xl p-2 text-xs font-bold text-cyan-900">
+            <option value="paid">🏆 Paid Test Series</option>
+            <option value="free">🟢 Free Test Series</option>
+          </select>
           <select id="adm-ts-exam" class="border rounded-xl p-2 text-xs">${EXAMS.map(x=>`<option>${x}</option>`).join('')}<option value="All">All</option></select>
-          <input id="adm-ts-price" type="number" placeholder="Price ₹ (99)" class="border rounded-xl p-2 text-xs">
-          <input id="adm-ts-valid" type="text" placeholder="6 Months" class="border rounded-xl p-2 text-xs">
+        </div>
+        <input id="adm-ts-title" type="text" placeholder="Series Name (e.g. Ranks Test Series / Safalta Free Series)" class="w-full border rounded-xl p-2 text-xs">
+        <div class="grid grid-cols-2 gap-1.5">
+          <input id="adm-ts-price" type="number" value="99" placeholder="Price ₹ (0 for Free)" class="border rounded-xl p-2 text-xs">
+          <input id="adm-ts-valid" type="text" placeholder="Validity (6 Months)" class="border rounded-xl p-2 text-xs">
         </div>
         <input id="adm-ts-desc" type="text" placeholder="Short Info (e.g. 20 Full Hard Mock Tests)" class="w-full border rounded-xl p-2 text-xs">
-        <input id="adm-ts-rzp" type="url" placeholder="Razorpay Link for this Series (Optional)" class="w-full border rounded-xl p-2 text-xs">
-        <div class="grid grid-cols-2 gap-1.5 bg-emerald-50 border border-emerald-200 rounded-xl p-2">
-          <input id="adm-ts-coupon" type="text" placeholder="Coupon (Optional)" class="border rounded-lg p-1.5 text-xs bg-white uppercase">
-          <input id="adm-ts-dprice" type="number" placeholder="Offer Price ₹" class="border rounded-lg p-1.5 text-xs bg-white">
+        <div id="adm-ts-paid-opts" class="space-y-2">
+          <input id="adm-ts-rzp" type="url" placeholder="Razorpay Link for this Series (Optional)" class="w-full border rounded-xl p-2 text-xs">
+          <div class="grid grid-cols-2 gap-1.5 bg-emerald-50 border border-emerald-200 rounded-xl p-2">
+            <input id="adm-ts-coupon" type="text" placeholder="Coupon (Optional)" class="border rounded-lg p-1.5 text-xs bg-white uppercase">
+            <input id="adm-ts-dprice" type="number" placeholder="Offer Price ₹" class="border rounded-lg p-1.5 text-xs bg-white">
+          </div>
         </div>
-        <button id="adm-ts-btn" onclick="admAddTestSeries()" class="w-full bg-[#0891b2] text-white py-2 rounded-xl text-xs font-bold shadow">🏆 Create Test Series Folder</button>
+        <button id="adm-ts-btn" onclick="admAddTestSeries()" class="w-full bg-[#0891b2] text-white py-2 rounded-xl text-xs font-bold shadow">Create Test Series Folder</button>
         <div id="adm-list-series" class="space-y-1.5 text-xs pt-1"></div>
       </div>`);
   }
   window.renderAdmSeries = function() {
     const box = $('adm-list-series'); if (!box) return;
     const sers = liveBatches.filter(b => b.isTestSeries);
-    box.innerHTML = sers.length ? `<p class="font-bold text-[11px] text-cyan-800 pt-1">Test Series Folders (${sers.length}):</p>` + sers.map(s => `<div class="bg-cyan-50 p-2 rounded-xl border border-cyan-200 flex justify-between items-center gap-1"><span class="truncate">🏆 <b>${s.title}</b> • ₹${s.price} (${liveTests.filter(t=>t.batchId===s.id).length} Tests)</span><div class="flex gap-1.5 shrink-0"><button onclick="admEditSeriesPrice('${s.id}')" class="bg-white border px-2 py-0.5 rounded font-bold text-cyan-800">₹ Edit</button><button onclick="admDel('batches','${s.id}')" class="text-red-600 font-bold">Del</button></div></div>`).join('') : '';
+    box.innerHTML = sers.length ? `<p class="font-bold text-[11px] text-cyan-800 pt-1">Test Series Folders (${sers.length}):</p>` + sers.map(s => `<div class="${Number(s.price)>0?'bg-cyan-50 border-cyan-200':'bg-emerald-50 border-emerald-200'} p-2 rounded-xl border flex justify-between items-center gap-1"><span class="truncate">${Number(s.price)>0?'🏆 ₹'+s.price:'🟢 FREE'} • <b>${s.title}</b> (${liveTests.filter(t=>t.batchId===s.id).length} Tests)</span><div class="flex gap-1.5 shrink-0"><button onclick="admEditSeriesPrice('${s.id}')" class="bg-white border px-2 py-0.5 rounded font-bold text-cyan-800">₹ Edit</button><button onclick="admDel('batches','${s.id}')" class="text-red-600 font-bold">Del</button></div></div>`).join('') : '';
   };
   db.collection('batches').onSnapshot(() => { if (window.renderAdmSeries) window.renderAdmSeries(); }, () => {});
   window.admAddTestSeries = async function() {
-    const t = V('adm-ts-title'), price = parseInt($('adm-ts-price').value) || 99;
+    const t = V('adm-ts-title'), kind = $('adm-ts-kind').value, price = kind === 'free' ? 0 : (parseInt($('adm-ts-price').value) || 0);
     if (!t) return alert("Test Series ka naam likhein (jaise Ranks ya Winner)!");
     const b = $('adm-ts-btn'); b.disabled = true; b.innerText = "Creating...";
     try {
       await db.collection('batches').add({
         title: t, exam: $('adm-ts-exam').value, price, validity: V('adm-ts-valid') || '6 Months',
-        desc: V('adm-ts-desc'), rzpLink1: V('adm-ts-rzp'), couponCode: V('adm-ts-coupon').toUpperCase(),
-        discountPrice: $('adm-ts-dprice').value !== '' ? (parseInt($('adm-ts-dprice').value) || 0) : null,
+        desc: V('adm-ts-desc'), rzpLink1: kind === 'free' ? '' : V('adm-ts-rzp'),
+        couponCode: kind === 'free' ? '' : V('adm-ts-coupon').toUpperCase(),
+        discountPrice: (kind === 'paid' && $('adm-ts-dprice').value !== '') ? (parseInt($('adm-ts-dprice').value) || 0) : null,
         isTestSeries: true, createdAt: Date.now()
       });
-      ['adm-ts-title','adm-ts-price','adm-ts-valid','adm-ts-desc','adm-ts-rzp','adm-ts-coupon','adm-ts-dprice'].forEach(i => $(i).value = '');
-      await autoNotify("NEW TEST SERIES", `${t} (Sirf ₹${price}) launched!`);
+      ['adm-ts-title','adm-ts-valid','adm-ts-desc','adm-ts-rzp','adm-ts-coupon','adm-ts-dprice'].forEach(i => $(i).value = '');
+      $('adm-ts-price').value = kind === 'free' ? '0' : '99';
+      await autoNotify("NEW TEST SERIES", `${t} (${price > 0 ? '₹' + price : 'FREE'}) launched!`);
       alert(`✅ Test Series Folder "${t}" Ban Gaya! Ab Quiz Builder mein dropdown se "${t}" chunkar iske andar tests daalein.`);
-    } catch (e) { alert("❌ " + e.message); } finally { b.disabled = false; b.innerText = "🏆 Create Test Series Folder"; }
+    } catch (e) { alert("❌ " + e.message); } finally { b.disabled = false; b.innerText = "Create Test Series Folder"; }
   };
   window.admEditSeriesPrice = async function(id) {
     const s = liveBatches.find(x => x.id === id); if (!s) return;
-    const np = prompt(`"${s.title}" ka naya Price ₹ daalein:`, s.price || 99);
+    const np = prompt(`"${s.title}" ka naya Price ₹ daalein (Free karne ke liye 0 likhein):`, s.price || 0);
     if (np !== null) { await db.collection('batches').doc(id).update({ price: Math.max(0, parseInt(np) || 0) }); alert("✅ Updated!"); }
   };
   window.admGrantTestSeries = async function(uid) {
-    const sers = liveBatches.filter(b => b.isTestSeries);
-    if (!sers.length) return alert("Pehle Paid Test Series folder banayein!");
+    const sers = liveBatches.filter(b => b.isTestSeries && Number(b.price) > 0);
+    if (!sers.length) return alert("Abhi koi Paid Test Series folder nahi hai!");
     const n = parseInt(prompt("Unlock karne ke liye Test Series number daalein:\n" + sers.map((s,i) => `${i+1}. ${s.title} (₹${s.price})`).join('\n')));
-    if (n && sers[n-1]) { await db.collection('users').doc(uid).update({ purchasedBatches: firebase.firestore.FieldValue.arrayUnion(sers[n-1].id) }); alert(`✅ "${sers[n-1].title}" Student ke liye Unlock ho gaya!`); }
+    if (n && sers[n-1]) { await db.collection('users').doc(uid).update({ purchasedBatches: firebase.firestore.FieldValue.arrayUnion(sers[n-1].id) }); alert(`✅ "${sers[n-1].title}" Unlocked!`); }
   };
 
   // ADMIN: SINGLE PAID PDF FORM
