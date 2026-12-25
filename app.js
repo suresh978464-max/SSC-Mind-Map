@@ -38,7 +38,7 @@ document.querySelectorAll('.exam-select').forEach(e => e.innerHTML = EXAMS.map(x
 
 let currentUser = null, userProfile = {name:"Student",phone:"",state:"Rajasthan",city:"",isPremium:false,purchasedBatches:[]}, appConfig = {}, selectedExam = "All";
 let liveBatches = [], liveClasses = [], liveFreePdfs = [], livePaidPdfs = [], liveTests = [], liveVacancies = [], liveNotifs = [], savedQuestionsList = [];
-let userUnsub = null, doubtsUnsub = null, savedUnsub = null, adminUnsubs = [], admTempQs = [], backStack = [], isPopping = false, currentMainTab = 'home', pendingThumbEdit = null;
+let userUnsub = null, doubtsUnsub = null, savedUnsub = null, adminUnsubs = [], admTempQs = [], backStack = [], isPopping = false, currentMainTab = 'home', pendingThumbEdit = null, activeBuyBatchId = null;
 let editIds = {batch:null,class:null,freepdf:null,paidpdf:null,test:null,vacancy:null,alert:null};
 
 function pushNav(fn, tag = '') { if (!isPopping) backStack.push({fn, tag}); }
@@ -170,7 +170,7 @@ function openCoursesList(isFree, subTab = 'all') {
   if (!isFree && subTab === 'my') bs = bs.filter(b => hasBatchAccess(b.id));
   let h = bs.map(b => {
     const o = hasBatchAccess(b.id);
-    return `<div class="bg-white card-ui rounded-2xl border shadow-sm overflow-hidden">${b.thumb?`<img onclick="openCourseModal('${b.id}')" src="${b.thumb}" class="w-full aspect-video object-contain bg-slate-900 cursor-pointer">`:''}<div class="p-4 space-y-2"><div class="flex gap-1.5"><span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full">${b.exam}</span><span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full">${b.validity||'12 Months'}</span></div><h4 onclick="openCourseModal('${b.id}')" class="font-bold text-sm cursor-pointer">${b.title}</h4><p class="font-extrabold text-base">${Number(b.price)>0?'₹ '+b.price:'FREE'}</p><button onclick="openCourseModal('${b.id}')" class="w-full ${o?'bg-emerald-600':'bg-[#4c6ef5]'} text-white py-2.5 rounded-xl text-xs font-bold shadow">${o?'Open Course ✅':'Buy Now'}</button></div></div>`;
+    return `<div class="bg-white card-ui rounded-2xl border shadow-sm overflow-hidden">${b.thumb?`<img onclick="openCourseModal('${b.id}')" src="${b.thumb}" class="w-full aspect-video object-contain bg-slate-900 cursor-pointer">`:''}<div class="p-4 space-y-2"><div class="flex gap-1.5"><span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full">${b.exam}</span><span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full">${b.validity||'12 Months'}</span>${b.couponCode?`<span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full">Code: ${b.couponCode}</span>`:''}</div><h4 onclick="openCourseModal('${b.id}')" class="font-bold text-sm cursor-pointer">${b.title}</h4><p class="font-extrabold text-base">${Number(b.price)>0?'₹ '+b.price:'FREE'}</p><button onclick="openCourseModal('${b.id}')" class="w-full ${o?'bg-emerald-600':'bg-[#4c6ef5]'} text-white py-2.5 rounded-xl text-xs font-bold shadow">${o?'Open Course ✅':'Buy Now'}</button></div></div>`;
   }).join('');
   if (isFree) h += liveClasses.filter(c => !c.batchId || c.batchId === 'FREE').map(c => `<div class="bg-white card-ui p-3.5 rounded-2xl border flex justify-between items-center"><div><span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">FREE • ${c.subject}</span><h4 class="font-bold text-xs mt-1">${c.title}</h4></div><button onclick="openVideo('${c.id}')" class="bg-[#3b5bdb] text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">Watch</button></div>`).join('');
   $('batches-container').innerHTML = h || '<p class="text-xs text-slate-400 text-center py-8">Abhi is section mein koi course nahi hai.</p>'; lucide.createIcons();
@@ -181,7 +181,7 @@ function openCourseModal(id, tab = 'details', upd = false) {
   $('cm-tabs').innerHTML = [['details','Details'],['content','Content'],['books','Books']].map(([k,l]) => `<button onclick="openCourseModal('${id}','${k}',true)" class="px-4 py-1.5 rounded-xl text-xs font-bold ${tab===k?'bg-[#2740a8] text-white':'bg-slate-100 text-slate-700'}">${l}</button>`).join('');
   let body = '';
   if (tab === 'details') {
-    body = `${b.thumb?`<img src="${b.thumb}" class="w-full aspect-video object-contain bg-slate-900 rounded-2xl shadow-sm">`:''}<div class="bg-white card-ui p-4 rounded-2xl border space-y-2"><span class="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 uppercase"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> VALID FOR ${b.validity||'12 MONTHS'}</span><h3 class="font-bold text-base">${b.title}</h3><p class="font-extrabold text-lg text-[#2740a8]">${Number(b.price)>0?'₹ '+b.price:'FREE'}</p></div><div class="bg-white card-ui p-4 rounded-2xl border space-y-1.5"><h4 class="font-bold text-sm">Description</h4><p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">${b.desc||`${b.exam} ke sabhi 12 subjects ke Video Lectures, Paid PDF Notes, aur Online Test Series is batch mein milenge.`}</p></div>`;
+    body = `${b.thumb?`<img src="${b.thumb}" class="w-full aspect-video object-contain bg-slate-900 rounded-2xl shadow-sm">`:''}<div class="bg-white card-ui p-4 rounded-2xl border space-y-2"><span class="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 uppercase"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> VALID FOR ${b.validity||'12 MONTHS'}</span><h3 class="font-bold text-base">${b.title}</h3><p class="font-extrabold text-lg text-[#2740a8]">${Number(b.price)>0?'₹ '+b.price:'FREE'}</p>${b.couponCode?`<p class="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-xl inline-block">🎟 Use Code <b>${b.couponCode}</b> for Offer Price ₹${b.discountPrice}</p>`:''}</div><div class="bg-white card-ui p-4 rounded-2xl border space-y-1.5"><h4 class="font-bold text-sm">Description</h4><p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line">${b.desc||`${b.exam} ke sabhi 12 subjects ke Video Lectures, Paid PDF Notes, aur Online Test Series is batch mein milenge.`}</p></div>`;
   } else if (tab === 'content') {
     body = !o ? `<div class="bg-white p-5 rounded-2xl border border-amber-200 text-center space-y-2"><p class="font-bold text-sm">🔒 Paid Content Locked Hai</p><p class="text-xs text-slate-500">Niche Buy Now par click karke batch unlock karein.</p></div>`
       : `<div class="grid grid-cols-2 gap-2.5">${SUBJECTS.map(s => `<button onclick="openBatchSubject('${id}','${s}')" class="p-3.5 bg-white card-ui border rounded-xl text-left shadow-sm"><p class="font-bold text-xs">${s}</p><p class="text-[10px] text-slate-500 mt-1">${liveClasses.filter(c=>c.batchId===id&&c.subject===s).length} Videos • ${livePaidPdfs.filter(m=>m.batchId===id&&m.subject===s).length} PDFs</p></button>`).join('')}</div>` + liveTests.filter(t => t.batchId === id).map(t => `<div class="p-3.5 bg-white card-ui border rounded-xl flex justify-between items-center mt-2"><b>📝 ${t.title}</b><button onclick="startTestById('${t.id}')" class="bg-emerald-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">Start</button></div>`).join('');
@@ -276,14 +276,49 @@ async function openPdfItem(isPaid, id) {
 
 function buyBatchRazorpay(id) {
   const b = liveBatches.find(x => x.id === id); if (!b) return;
-  $('rzp-batch-title').innerText = b.title; $('rzp-batch-price').innerText = `₹${b.price}`;
-  const rzp = b.rzpLink1 || appConfig.rzpLink1 || '', qr = b.qrImg || appConfig.qrImg || '';
+  activeBuyBatchId = id;
+  $('rzp-coupon-in').value = '';
+  $('rzp-coupon-msg').classList.add('hidden');
+  renderRzpModalBody(b, false);
+  openPushModal('rzpModal');
+}
+
+function applyBatchCoupon() {
+  const b = liveBatches.find(x => x.id === activeBuyBatchId); if (!b) return;
+  const code = V('rzp-coupon-in').toUpperCase(), validCode = (b.couponCode || '').trim().toUpperCase();
+  const msg = $('rzp-coupon-msg');
+  if (validCode && code === validCode && b.discountPrice !== null && b.discountPrice !== undefined && b.discountPrice !== '') {
+    const saved = Math.max(0, Number(b.price) - Number(b.discountPrice));
+    msg.className = "text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 p-2 rounded-xl";
+    msg.innerText = `🎉 Code ${validCode} Applied! ₹${saved} Discount mil gaya!`;
+    msg.classList.remove('hidden');
+    renderRzpModalBody(b, true);
+  } else {
+    msg.className = "text-xs font-bold text-red-600";
+    msg.innerText = "❌ Galat ya expired discount code!";
+    msg.classList.remove('hidden');
+    renderRzpModalBody(b, false);
+  }
+}
+
+function renderRzpModalBody(b, discounted) {
+  const finalPrice = discounted ? Number(b.discountPrice) : Number(b.price);
+  $('rzp-batch-title').innerText = b.title;
+  $('rzp-batch-price').innerHTML = discounted
+    ? `<span class="line-through text-slate-400 text-sm mr-1.5">₹${b.price}</span><span class="text-emerald-600">₹${finalPrice}</span>`
+    : `₹${finalPrice}`;
+  const rzp = (discounted && b.rzpDiscountLink) ? b.rzpDiscountLink : (b.rzpLink1 || appConfig.rzpLink1 || '');
+  const qr = b.qrImg || appConfig.qrImg || '';
   let h = '';
-  if (rzp) h += `<button onclick="openExternalUrl('${rzp}')" class="w-full bg-[#3b5bdb] text-white py-3 rounded-xl text-xs font-bold shadow">1. 💳 Pay ₹${b.price} via Razorpay Link</button>`;
-  else h += `<div class="p-3 bg-slate-50 border rounded-xl text-xs text-slate-500">Razorpay Link Admin ne abhi add nahi kiya hai.</div>`;
-  if (qr) h += `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center space-y-2"><p class="text-xs font-bold text-amber-900">2. 📷 Scan QR Code & Pay ₹${b.price}</p><img src="${qr}" class="w-48 h-48 mx-auto rounded-xl border bg-white p-1 object-contain"><p class="text-[10px] text-slate-600">Payment ke baad screenshot Support par bhejein—Admin turant Batch khol denge.</p></div>`;
-  else h += `<div class="p-3 bg-slate-50 border rounded-xl text-xs text-slate-500">QR Code Admin ne abhi upload nahi kiya hai.</div>`;
-  $('rzp-options-body').innerHTML = h; openPushModal('rzpModal');
+  if (finalPrice === 0) {
+    h += `<div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-semibold">🎉 100% Discount Applied (₹0)! Support par screenshot bhejein, Admin turant unlock kar denge.</div>`;
+  } else {
+    if (rzp) h += `<button onclick="openExternalUrl('${rzp}')" class="w-full bg-[#3b5bdb] text-white py-3 rounded-xl text-xs font-bold shadow">1. 💳 Pay ₹${finalPrice} via Razorpay Link</button>`;
+    else h += `<div class="p-3 bg-slate-50 border rounded-xl text-xs text-slate-500">Razorpay Link Admin ne abhi add nahi kiya hai.</div>`;
+    if (qr) h += `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center space-y-2"><p class="text-xs font-bold text-amber-900">2. 📷 Scan QR Code & Pay ₹${finalPrice}</p><img src="${qr}" class="w-48 h-48 mx-auto rounded-xl border bg-white p-1 object-contain"><p class="text-[10px] text-slate-600">Payment ke baad screenshot Support par bhejein—Admin turant Batch khol denge.</p></div>`;
+    else h += `<div class="p-3 bg-slate-50 border rounded-xl text-xs text-slate-500">QR Code Admin ne abhi upload nahi kiya hai.</div>`;
+  }
+  $('rzp-options-body').innerHTML = h;
 }
 
 function openTestsByTag(tag) {
@@ -353,17 +388,35 @@ async function admRemoveThumb(col, id) { if (confirm("Cover hatayein?")) { await
 
 function cancelEdit(type) {
   editIds[type] = null;
-  const map = {batch:['adm-b-head','Create Batch','adm-b-btn','Publish Batch','adm-b-cancel',['adm-b-title','adm-b-price','adm-b-valid','adm-b-desc','adm-b-rzp1','adm-b-qr-file','adm-b-thumb-url','adm-b-thumb-file']],class:['adm-c-head','Upload Video','adm-c-btn','Publish Video','adm-c-cancel',['adm-c-title','adm-c-url','adm-c-teacher','adm-c-file']],freepdf:['adm-mf-head','Upload FREE PDF','adm-mf-btn','Publish FREE PDF','adm-mf-cancel',['adm-mf-title','adm-mf-url','adm-mf-file','adm-mf-thumb']],paidpdf:['adm-mp-head','Upload PAID PDF','adm-mp-btn','Publish PAID PDF','adm-mp-cancel',['adm-mp-title','adm-mp-url','adm-mp-file','adm-mp-thumb']],test:['adm-t-head','Quiz Builder','adm-t-btn','Publish Quiz','adm-t-cancel',['adm-t-title']],vacancy:['adm-v-head','Post Vacancy','adm-v-btn','Publish Vacancy','adm-v-cancel',['adm-v-title','adm-v-date','adm-v-url']],alert:['adm-a-head','Send Announcement','adm-a-btn','Send to All Students','adm-a-cancel',['adm-a-title','adm-a-msg']]};
+  const map = {batch:['adm-b-head','Create Batch','adm-b-btn','Publish Batch','adm-b-cancel',['adm-b-title','adm-b-price','adm-b-valid','adm-b-desc','adm-b-rzp1','adm-b-coupon','adm-b-dprice','adm-b-rzp2','adm-b-qr-file','adm-b-thumb-url','adm-b-thumb-file']],class:['adm-c-head','Upload Video','adm-c-btn','Publish Video','adm-c-cancel',['adm-c-title','adm-c-url','adm-c-teacher','adm-c-file']],freepdf:['adm-mf-head','Upload FREE PDF','adm-mf-btn','Publish FREE PDF','adm-mf-cancel',['adm-mf-title','adm-mf-url','adm-mf-file','adm-mf-thumb']],paidpdf:['adm-mp-head','Upload PAID PDF','adm-mp-btn','Publish PAID PDF','adm-mp-cancel',['adm-mp-title','adm-mp-url','adm-mp-file','adm-mp-thumb']],test:['adm-t-head','Quiz Builder','adm-t-btn','Publish Quiz','adm-t-cancel',['adm-t-title']],vacancy:['adm-v-head','Post Vacancy','adm-v-btn','Publish Vacancy','adm-v-cancel',['adm-v-title','adm-v-date','adm-v-url']],alert:['adm-a-head','Send Announcement','adm-a-btn','Send to All Students','adm-a-cancel',['adm-a-title','adm-a-msg']]};
   const m = map[type]; if (!m) return;
   $(m[0]).innerText = m[1]; $(m[2]).innerText = m[3]; $(m[4]).classList.add('hidden'); m[5].forEach(i => $(i).value = '');
   if (type === 'test') admClearQs();
 }
 
-function admEditBatch(id) { const d = liveBatches.find(x => x.id === id); if (!d) return; editIds.batch = id; $('adm-b-title').value = d.title||''; $('adm-b-exam').value = d.exam||'SSC CGL'; $('adm-b-price').value = d.price||0; $('adm-b-valid').value = d.validity||'12 Months'; $('adm-b-desc').value = d.desc||''; $('adm-b-rzp1').value = d.rzpLink1||''; $('adm-b-thumb-url').value = (d.thumb && d.thumb.startsWith('http')) ? d.thumb : ''; $('adm-b-head').innerText = 'Edit Batch'; $('adm-b-btn').innerText = 'Update Batch'; $('adm-b-cancel').classList.remove('hidden'); $('adm-scroll').scrollTop = 0; }
+function admEditBatch(id) {
+  const d = liveBatches.find(x => x.id === id); if (!d) return;
+  editIds.batch = id; $('adm-b-title').value = d.title||''; $('adm-b-exam').value = d.exam||'SSC CGL';
+  $('adm-b-price').value = d.price||0; $('adm-b-valid').value = d.validity||'12 Months';
+  $('adm-b-desc').value = d.desc||''; $('adm-b-rzp1').value = d.rzpLink1||'';
+  $('adm-b-coupon').value = d.couponCode||'';
+  $('adm-b-dprice').value = (d.discountPrice !== null && d.discountPrice !== undefined) ? d.discountPrice : '';
+  $('adm-b-rzp2').value = d.rzpDiscountLink||'';
+  $('adm-b-thumb-url').value = (d.thumb && d.thumb.startsWith('http')) ? d.thumb : '';
+  $('adm-b-head').innerText = 'Edit Batch'; $('adm-b-btn').innerText = 'Update Batch';
+  $('adm-b-cancel').classList.remove('hidden'); $('adm-scroll').scrollTop = 0;
+}
+
 async function admAddBatch() {
   const t = V('adm-b-title'); if (!t) return alert("Batch Name likhein!"); const b = $('adm-b-btn'); b.disabled = true; b.innerText = "Saving...";
   try {
-    const data = {title:t,exam:$('adm-b-exam').value,price:parseInt($('adm-b-price').value)||0,validity:V('adm-b-valid')||'12 Months',desc:V('adm-b-desc'),rzpLink1:V('adm-b-rzp1')};
+    const data = {
+      title:t, exam:$('adm-b-exam').value, price:parseInt($('adm-b-price').value)||0,
+      validity:V('adm-b-valid')||'12 Months', desc:V('adm-b-desc'), rzpLink1:V('adm-b-rzp1'),
+      couponCode:V('adm-b-coupon').toUpperCase(),
+      discountPrice:$('adm-b-dprice').value !== '' ? (parseInt($('adm-b-dprice').value)||0) : null,
+      rzpDiscountLink:V('adm-b-rzp2')
+    };
     const f = $('adm-b-thumb-file').files[0], tu = V('adm-b-thumb-url'), qf = $('adm-b-qr-file').files[0];
     if (f) data.thumb = await compressImg(f, 900); else if (tu) data.thumb = tu;
     if (qf) data.qrImg = await compressImg(qf, 420);
@@ -497,7 +550,7 @@ function startAdminListeners() {
   ['rzpLink1','ytLink','tgLink','waLink'].forEach((k,i) => $(['adm-cfg-rzp1','adm-cfg-yt','adm-cfg-tg','adm-cfg-wa'][i]).value = appConfig[k] || '');
   populateBatchDropdowns(); renderAdmClasses(); renderAdmPaidPdfs();
   const bind = (col, el, fn) => adminUnsubs.push(db.collection(col).onSnapshot(s => $(el).innerHTML = s.docs.map(d => fn(d.id, d.data())).join('')));
-  bind('batches','adm-list-batches',(id,d) => `<div class="bg-white p-2 rounded-xl border flex justify-between items-center"><b>${d.title} (₹${d.price})</b><div class="flex gap-2"><button onclick="admEditBatch('${id}')" class="text-[#2740a8] font-bold">Edit</button><button onclick="admDel('batches','${id}')" class="text-red-600 font-bold">Del</button></div></div>`);
+  bind('batches','adm-list-batches',(id,d) => `<div class="bg-white p-2 rounded-xl border flex justify-between items-center gap-1"><div><b>${d.title} (₹${d.price})</b>${d.couponCode?`<br><span class="text-[10px] text-emerald-700 font-bold">🎟 Code: ${d.couponCode} → ₹${d.discountPrice}</span>`:''}</div><div class="flex gap-2 shrink-0"><button onclick="admEditBatch('${id}')" class="text-[#2740a8] font-bold">Edit</button><button onclick="admDel('batches','${id}')" class="text-red-600 font-bold">Del</button></div></div>`);
   bind('free_pdfs','adm-list-freepdfs',(id,d) => `<div class="bg-white p-2 rounded-xl border flex justify-between items-center gap-1"><span class="truncate">🟢 ${d.title}</span><div class="flex gap-1 shrink-0"><button onclick="admEditFreePdf('${id}')" class="text-[#2740a8] font-bold">Edit</button><button onclick="admTriggerEditThumb('free_pdfs','${id}')" class="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">🖼</button>${d.thumb?`<button onclick="admRemoveThumb('free_pdfs','${id}')" class="bg-slate-200 px-1.5 py-0.5 rounded font-bold">✕</button>`:''}<button onclick="admDelFreePdf('${id}')" class="text-red-600 font-bold">Del</button></div></div>`);
   bind('tests','adm-list-tests',(id,d) => `<div class="bg-white p-2 rounded-xl border flex justify-between items-center"><span>${d.title} (${d.exam||'All'} • ${(d.questions||[]).length} Qs)</span><div class="flex gap-2 shrink-0"><button onclick="admEditTest('${id}')" class="text-[#2740a8] font-bold">Edit</button><button onclick="admDel('tests','${id}')" class="text-red-600 font-bold">Del</button></div></div>`);
   bind('users','adm-list-users',(id,d) => `<div class="p-2 border rounded-xl flex justify-between items-center"><div><b>${d.name}</b> (${d.phone||''})<br><span class="text-slate-500">${d.email}</span></div><button onclick="admGrantBatch('${id}')" class="bg-emerald-600 text-white px-2 py-1 rounded font-bold">+ Batch</button></div>`);
