@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,7 +20,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Generate Clean Android Project
+      - name: Generate Live Auto-Update Android Project
         run: |
           mkdir -p app/src/main/assets app/src/main/java/com/sscmindmap/app app/src/main/res/drawable app/src/main/res/layout app/src/main/res/values
           cp -f index.html app/src/main/assets/ && ([ -f app.js ] && cp -f app.js app/src/main/assets/ || true)
@@ -63,8 +66,8 @@ jobs:
                   applicationId = "com.sscmindmap.app"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 4
-                  versionName = "4.0.0"
+                  versionCode = 5
+                  versionName = "5.0.0"
               }
               signingConfigs {
                   create("release") {
@@ -162,13 +165,19 @@ jobs:
                   val s = webView.settings
                   s.javaScriptEnabled = true; s.domStorageEnabled = true; s.databaseEnabled = true
                   s.allowFileAccess = true; s.allowContentAccess = true
+                  s.userAgentString = s.userAgentString + " SSCMindMapVer/5"
                   s.cacheMode = WebSettings.LOAD_DEFAULT; s.setSupportZoom(false); s.builtInZoomControls = false; s.displayZoomControls = false
                   webView.webViewClient = object : WebViewClient() {
                       override fun shouldOverrideUrlLoading(v: WebView?, req: WebResourceRequest?): Boolean {
                           val u = req?.url?.toString() ?: return false
-                          if (u.startsWith("file://")) return false
+                          if (u.startsWith("https://suresh978464-max.github.io/") || u.startsWith("file://")) return false
                           try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } catch (_: Exception) {}
                           return true
+                      }
+                      override fun onReceivedError(v: WebView?, req: WebResourceRequest?, err: WebResourceError?) {
+                          if (req?.isForMainFrame == true && v?.url?.startsWith("http") == true) {
+                              v.loadUrl("file:///android_asset/index.html")
+                          }
                       }
                   }
                   webView.webChromeClient = object : WebChromeClient() {
@@ -182,7 +191,7 @@ jobs:
                           return true
                       }
                   }
-                  webView.loadUrl("file:///android_asset/index.html")
+                  webView.loadUrl("https://suresh978464-max.github.io/SSC-Mind-Map/")
                   onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
                       override fun handleOnBackPressed() {
                           webView.evaluateJavascript("(function(){ return window.handleAndroidBack ? window.handleAndroidBack() : false; })()") { res ->
@@ -202,8 +211,16 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
           gradle assembleRelease --no-daemon
 
-      - name: Upload Release APK
+      - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4
         with:
           name: SSC-MIND-MAP-APK
           path: app/build/outputs/apk/release/app-release.apk
+
+      - name: Publish Direct APK Link (GitHub Release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk SSC-MIND-MAP.apk
+          gh release view latest-apk >/dev/null 2>&1 || gh release create latest-apk --title "SSC MIND MAP Latest APK" --notes "Direct Installable Android APK" --latest
+          gh release upload latest-apk SSC-MIND-MAP.apk --clobber
