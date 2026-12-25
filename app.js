@@ -18,21 +18,22 @@ if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = '';
 const EXAMS = ["SSC CGL","SSC CHSL","SSC GD","Delhi Police","SSC MTS","Railway Exams"];
 const SUBJECTS = ["History","Geography","Polity","Economics","Biology","Physics","Chemistry","Static GK","Computer","Mathematics","Reasoning","General Awareness"];
 const CARDS = [
-  {t:"Paid Classes",i:"laptop",c:"bg-indigo-50 text-indigo-600",fn:"openCoursesList(false,'all')"},
-  {t:"Free Courses",i:"gift",c:"bg-rose-50 text-rose-500",fn:"openCoursesList(true,'all')"},
-  {t:"Free Weekly Test",i:"calendar-check",c:"bg-emerald-50 text-emerald-600",fn:"openWeeklyExamFolders()"},
-  {t:"Books",i:"book-open",c:"bg-amber-50 text-amber-600",fn:"openBooksPage('All')"},
-  {t:"Free PDF",i:"file-text",c:"bg-red-50 text-red-500",fn:"openFreePdfs()"},
-  {t:"Paid Test Series",i:"clipboard-check",c:"bg-cyan-50 text-cyan-600",fn:"openTestsByTag('Paid Test Series')"},
-  {t:"Syllabus Previous",i:"file-edit",c:"bg-lime-50 text-lime-600",fn:"openMaterialCategory('syllabus_pyq','Syllabus & Previous Year')"},
-  {t:"Create Test",i:"plus-circle",c:"bg-green-50 text-green-600",fn:"openPushModal('createTestModal')"},
-  {t:"Daily Quiz",i:"clock",c:"bg-orange-50 text-orange-500",fn:"openTestsByTag('Daily Quiz')"},
-  {t:"Saved Question",i:"bookmark",c:"bg-purple-50 text-purple-600",fn:"openSavedQuestions()"},
-  {t:"New Vacancy",i:"briefcase",c:"bg-yellow-50 text-amber-700",fn:"openVacancies()"},
-  {t:"Join Us",i:"globe",c:"bg-blue-50 text-blue-600",fn:"openJoinUs()"}
+  {t:"Paid Classes",c:"bg-indigo-100",fn:"openCoursesList(false,'all')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="4" y="7" width="28" height="18" rx="3" fill="#4f46e5"/><rect x="7" y="10" width="22" height="12" rx="1.5" fill="#e0e7ff"/><polygon points="16,13 16,19 22,16" fill="#f59e0b"/><rect x="2" y="26" width="32" height="3" rx="1.5" fill="#312e81"/></svg>`},
+  {t:"Free Courses",c:"bg-rose-100",fn:"openCoursesList(true,'all')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="6" y="15" width="24" height="16" rx="2.5" fill="#f43f5e"/><rect x="4" y="11" width="28" height="5" rx="1.5" fill="#fb7185"/><rect x="16" y="11" width="4" height="20" fill="#fde047"/><path d="M18 11c-4 0-7-3-5-5s5 3 5 5zm0 0c4 0 7-3 5-5s-5 3-5 5z" fill="#facc15"/></svg>`},
+  {t:"Free Weekly Test",c:"bg-emerald-100",fn:"openWeeklyExamFolders()",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="5" y="7" width="26" height="24" rx="4" fill="#10b981"/><rect x="5" y="7" width="26" height="7" rx="3" fill="#047857"/><circle cx="11" cy="6" r="2" fill="#d1fae5"/><circle cx="25" cy="6" r="2" fill="#d1fae5"/><path d="M12 21l4 4 8-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`},
+  {t:"Books",c:"bg-amber-100",fn:"openBooksPage('All')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="6" y="7" width="12" height="22" rx="2" fill="#f59e0b"/><rect x="18" y="7" width="12" height="22" rx="2" fill="#d97706"/><rect x="9" y="11" width="6" height="2" rx="1" fill="#fef3c7"/><rect x="21" y="11" width="6" height="2" rx="1" fill="#fef3c7"/><rect x="9" y="15" width="6" height="2" rx="1" fill="#fef3c7"/></svg>`},
+  {t:"Free PDF",c:"bg-red-100",fn:"openFreePdfs()",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><path d="M8 5h14l8 8v18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" fill="#ef4444"/><path d="M22 5v8h8" fill="#fca5a5"/><rect x="9" y="19" width="18" height="8" rx="2" fill="#fff"/><text x="18" y="25" font-size="6.5" font-weight="900" text-anchor="middle" fill="#dc2626">PDF</text></svg>`},
+  {t:"Paid Test Series",c:"bg-cyan-100",fn:"openTestsByTag('Paid Test Series')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="7" y="6" width="22" height="26" rx="3" fill="#0891b2"/><rect x="13" y="4" width="10" height="4" rx="1.5" fill="#f59e0b"/><rect x="11" y="13" width="14" height="2.5" rx="1" fill="#cffafe"/><rect x="11" y="19" width="14" height="2.5" rx="1" fill="#cffafe"/><rect x="11" y="25" width="9" height="2.5" rx="1" fill="#fde047"/></svg>`},
+  {t:"Syllabus Previous",c:"bg-lime-100",fn:"openMaterialCategory('syllabus_pyq','Syllabus & Previous Year')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="6" y="5" width="20" height="26" rx="3" fill="#65a30d"/><rect x="10" y="11" width="12" height="2.5" rx="1" fill="#ecfccb"/><rect x="10" y="17" width="12" height="2.5" rx="1" fill="#ecfccb"/><rect x="10" y="23" width="8" height="2.5" rx="1" fill="#ecfccb"/><path d="M28 14l4 4-9 9-4-4z" fill="#f59e0b"/></svg>`},
+  {t:"Create Test",c:"bg-green-100",fn:"openPushModal('createTestModal')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><circle cx="18" cy="18" r="13" fill="#16a34a"/><path d="M18 11v14M11 18h14" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>`},
+  {t:"Daily Quiz",c:"bg-orange-100",fn:"openTestsByTag('Daily Quiz')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><circle cx="18" cy="19" r="12" fill="#f97316"/><rect x="14" y="4" width="8" height="3" rx="1.5" fill="#c2410c"/><path d="M18 12v7l5 3" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round"/></svg>`},
+  {t:"Saved Question",c:"bg-purple-100",fn:"openSavedQuestions()",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><path d="M9 5h18a2 2 0 0 1 2 2v24l-11-6-11 6V7a2 2 0 0 1 2-2z" fill="#9333ea"/><polygon points="18,10 20,14 24,14.5 21,17.5 22,21.5 18,19.5 14,21.5 15,17.5 12,14.5 16,14" fill="#fde047"/></svg>`},
+  {t:"New Vacancy",c:"bg-yellow-100",fn:"openVacancies()",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="4" y="11" width="28" height="19" rx="3" fill="#d97706"/><path d="M13 11V8a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3" stroke="#78350f" stroke-width="2.5" fill="none"/><rect x="15" y="18" width="6" height="4" rx="1" fill="#fef3c7"/><circle cx="29" cy="10" r="4.5" fill="#ef4444"/></svg>`},
+  {t:"Join Us",c:"bg-blue-100",fn:"openJoinUs()",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><circle cx="18" cy="18" r="13" fill="#2563eb"/><ellipse cx="18" cy="18" rx="6" ry="13" stroke="#bfdbfe" stroke-width="2" fill="none"/><line x1="5" y1="18" x2="31" y2="18" stroke="#bfdbfe" stroke-width="2"/></svg>`}
 ];
 
-$('rwa-grid').innerHTML = CARDS.map(x => `<button onclick="${x.fn}" class="bg-white card-ui rounded-2xl p-3 shadow-sm border border-slate-100 flex flex-col items-center gap-2"><div class="w-11 h-11 rounded-xl ${x.c.split(' ')[0]} flex items-center justify-center"><i data-lucide="${x.i}" class="w-6 h-6 ${x.c.split(' ')[1]}"></i></div><span class="text-[11px] font-semibold text-center leading-tight">${x.t}</span></button>`).join('');
+$('rwa-grid').innerHTML = CARDS.map(x => `<button onclick="${x.fn}" class="bg-white card-ui rounded-2xl p-3 shadow-sm border border-slate-100 flex flex-col items-center gap-2"><div class="w-12 h-12 rounded-2xl ${x.c} flex items-center justify-center shadow-inner">${x.svg}</div><span class="text-xs font-extrabold text-center leading-tight">${x.t}</span></button>`).join('');
+$('home-greeting-name').className = "font-extrabold text-base px-0.5";
 document.querySelectorAll('.sub-select').forEach(e => e.innerHTML = SUBJECTS.map(s => `<option>${s}</option>`).join(''));
 document.querySelectorAll('.exam-select').forEach(e => e.innerHTML = EXAMS.map(x => `<option>${x}</option>`).join('') + `<option value="All">All Exams</option>`);
 
@@ -164,15 +165,21 @@ function renderTopBatches() {
 }
 
 function openCoursesList(isFree, subTab = 'all') {
-  switchTab('batches'); $('batches-tab-title').innerText = isFree ? "Free Courses" : "Paid Classes";
+  switchTab('batches'); $('batches-tab-title').innerText = isFree ? "Free Courses" : (subTab === 'my' ? "My Courses" : "Paid Classes");
   $('batches-tabs-bar').innerHTML = isFree ? '' : [['my','My Courses'],['all','All Courses']].map(([k,l]) => `<button onclick="openCoursesList(false,'${k}')" class="px-4 py-1.5 rounded-xl text-xs font-bold ${subTab===k?'bg-[#3b5bdb] text-white':'bg-white card-ui border text-slate-600'}">${l}</button>`).join('');
-  let bs = liveBatches.filter(b => (isFree ? Number(b.price)===0 : Number(b.price)>0) && (selectedExam==='All' || b.exam===selectedExam || b.exam==='All'));
-  if (!isFree && subTab === 'my') bs = bs.filter(b => hasBatchAccess(b.id));
+  let bs = liveBatches.filter(b => selectedExam === 'All' || b.exam === selectedExam || b.exam === 'All');
+  if (isFree) {
+    bs = bs.filter(b => Number(b.price) === 0);
+  } else if (subTab === 'my') {
+    bs = bs.filter(b => Number(b.price) === 0 || hasBatchAccess(b.id));
+  } else {
+    bs = bs.filter(b => Number(b.price) > 0);
+  }
   let h = bs.map(b => {
     const o = hasBatchAccess(b.id);
     return `<div class="bg-white card-ui rounded-2xl border shadow-sm overflow-hidden">${b.thumb?`<img onclick="openCourseModal('${b.id}')" src="${b.thumb}" class="w-full aspect-video object-contain bg-slate-900 cursor-pointer">`:''}<div class="p-4 space-y-2"><div class="flex gap-1.5"><span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full">${b.exam}</span><span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full">${b.validity||'12 Months'}</span>${b.couponCode?`<span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full">Code: ${b.couponCode}</span>`:''}</div><h4 onclick="openCourseModal('${b.id}')" class="font-bold text-sm cursor-pointer">${b.title}</h4><p class="font-extrabold text-base">${Number(b.price)>0?'₹ '+b.price:'FREE'}</p><button onclick="openCourseModal('${b.id}')" class="w-full ${o?'bg-emerald-600':'bg-[#4c6ef5]'} text-white py-2.5 rounded-xl text-xs font-bold shadow">${o?'Open Course ✅':'Buy Now'}</button></div></div>`;
   }).join('');
-  if (isFree) h += liveClasses.filter(c => !c.batchId || c.batchId === 'FREE').map(c => `<div class="bg-white card-ui p-3.5 rounded-2xl border flex justify-between items-center"><div><span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">FREE • ${c.subject}</span><h4 class="font-bold text-xs mt-1">${c.title}</h4></div><button onclick="openVideo('${c.id}')" class="bg-[#3b5bdb] text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">Watch</button></div>`).join('');
+  if (isFree || subTab === 'my') h += liveClasses.filter(c => !c.batchId || c.batchId === 'FREE').map(c => `<div class="bg-white card-ui p-3.5 rounded-2xl border flex justify-between items-center"><div><span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">FREE • ${c.subject}</span><h4 class="font-bold text-xs mt-1">${c.title}</h4></div><button onclick="openVideo('${c.id}')" class="bg-[#3b5bdb] text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">Watch</button></div>`).join('');
   $('batches-container').innerHTML = h || '<p class="text-xs text-slate-400 text-center py-8">Abhi is section mein koi course nahi hai.</p>'; lucide.createIcons();
 }
 
@@ -589,14 +596,17 @@ switchTabRaw('home'); lucide.createIcons();
       <div class="bg-white p-3.5 rounded-2xl border-2 border-indigo-200 space-y-2">
         <h4 class="font-bold text-xs text-[#2740a8]">🚀 App Update Control (Send Update Popup to Students)</h4>
         <div class="grid grid-cols-2 gap-2">
-          <input id="adm-cfg-ver" type="number" placeholder="Latest Version (e.g. 5)" class="border rounded-xl p-2 text-xs">
+          <input id="adm-cfg-ver" type="number" placeholder="Latest Version (e.g. 6)" class="border rounded-xl p-2 text-xs">
           <select id="adm-cfg-force" class="border rounded-xl p-2 text-xs">
             <option value="false">Force Update: No</option>
             <option value="true">Force Update: Yes</option>
           </select>
         </div>
         <input id="adm-cfg-apk" type="url" placeholder="Direct APK Download Link" class="w-full border rounded-xl p-2 text-xs">
-        <button onclick="admSaveUpdateCfg()" class="w-full bg-[#2740a8] text-white py-2 rounded-xl text-xs font-bold">Save & Push Update Alert</button>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="admSaveUpdateCfg()" class="bg-[#2740a8] text-white py-2 rounded-xl text-xs font-bold">Push Update Alert</button>
+          <button onclick="admDisableUpdatePopup()" class="bg-slate-200 text-slate-800 py-2 rounded-xl text-xs font-bold">Turn OFF Popup</button>
+        </div>
       </div>
     `);
   }
@@ -604,19 +614,29 @@ switchTabRaw('home'); lucide.createIcons();
   window.admSaveUpdateCfg = async function() {
     try {
       await db.collection('app_config').doc('main').set({
-        latestApkVer: parseInt($('adm-cfg-ver').value) || 5,
+        latestApkVer: parseInt($('adm-cfg-ver').value) || 6,
         forceUpdate: $('adm-cfg-force').value === 'true',
         apkUrl: V('adm-cfg-apk') || DEFAULT_APK_URL
       }, { merge: true });
-      alert("✅ Update Settings Saved! Purane APK users ko Update Popup dikhega.");
+      alert("✅ Update Settings Saved!");
+    } catch (e) { alert("❌ " + e.message); }
+  };
+
+  window.admDisableUpdatePopup = async function() {
+    try {
+      await db.collection('app_config').doc('main').set({
+        latestApkVer: 0,
+        forceUpdate: false
+      }, { merge: true });
+      alert("✅ Update Popup Sabhi Phones Se Hat Gaya!");
     } catch (e) { alert("❌ " + e.message); }
   };
 
   db.collection('app_config').doc('main').onSnapshot(d => {
     const cfg = d.exists ? d.data() : {};
-    const latest = Number(cfg.latestApkVer || 5);
+    const latest = Number(cfg.latestApkVer || 0);
     const apkUrl = cfg.apkUrl || DEFAULT_APK_URL;
-    if ($('adm-cfg-ver')) $('adm-cfg-ver').value = latest;
+    if ($('adm-cfg-ver')) $('adm-cfg-ver').value = latest || 6;
     if ($('adm-cfg-apk')) $('adm-cfg-apk').value = apkUrl;
     if ($('adm-cfg-force')) $('adm-cfg-force').value = String(!!cfg.forceUpdate);
 
@@ -625,6 +645,8 @@ switchTabRaw('home'); lucide.createIcons();
       $('upd-btn-now').onclick = () => openExternalUrl(apkUrl);
       $('upd-btn-later').classList.toggle('hidden', !!cfg.forceUpdate);
       $('updateModal').classList.remove('hidden');
+    } else {
+      $('updateModal').classList.add('hidden');
     }
   }, () => {});
 })();
