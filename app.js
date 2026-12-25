@@ -39,7 +39,7 @@ document.querySelectorAll('.exam-select').forEach(e => e.innerHTML = EXAMS.map(x
 
 let currentUser = null, userProfile = {name:"Student",phone:"",state:"Rajasthan",city:"",isPremium:false,purchasedBatches:[]}, appConfig = {}, selectedExam = "All";
 let liveBatches = [], liveClasses = [], liveFreePdfs = [], livePaidPdfs = [], liveTests = [], liveVacancies = [], liveNotifs = [], savedQuestionsList = [];
-let userUnsub = null, doubtsUnsub = null, savedUnsub = null, adminUnsubs = [], admTempQs = [], backStack = [], isPopping = false, currentMainTab = 'home', pendingThumbEdit = null, activeBuyBatchId = null;
+let userUnsub = null, doubtsUnsub = null, savedUnsub = null, adminUnsubs = [], admTempQs = [], backStack = [], isPopping = false, currentMainTab = 'home', pendingThumbEdit = null, activeBuyBatchId = null, lastWrongQs = [];
 let editIds = {batch:null,class:null,freepdf:null,paidpdf:null,test:null,vacancy:null,alert:null};
 
 function pushNav(fn, tag = '') { if (!isPopping) backStack.push({fn, tag}); }
@@ -53,15 +53,21 @@ function closeDrawerSync() { $('sideDrawer').classList.add('hidden'); backStack 
 function openPushModal(id, tag = '') { if (!$(id).classList.contains('hidden')) return; openModal(id); pushNav(() => closeModal(id), tag); }
 function openExternalUrl(u) { if (window.AndroidBridge && window.AndroidBridge.openExternal) window.AndroidBridge.openExternal(u); else window.open(u, '_blank'); }
 
-function callApi(p) {
+function callApi(p, timeoutMs = 35000) {
   return new Promise((res, rej) => {
     const cb = "api_" + Date.now() + "_" + Math.floor(Math.random()*999), s = document.createElement("script");
-    const t = setTimeout(() => { delete window[cb]; s.remove(); rej(new Error("Timeout")); }, 20000);
+    const t = setTimeout(() => { delete window[cb]; s.remove(); rej(new Error("Timeout - dubara try karein")); }, timeoutMs);
     window[cb] = r => { clearTimeout(t); delete window[cb]; s.remove(); res(r); };
     s.src = OTP_URL + "?" + Object.keys(p).map(k => k + "=" + encodeURIComponent(p[k])).join("&") + "&callback=" + cb;
     s.onerror = () => { clearTimeout(t); delete window[cb]; s.remove(); rej(new Error("Network error")); };
     document.body.appendChild(s);
   });
+}
+
+async function askGemini(prompt) {
+  const r = await callApi({ action: "ai", prompt: prompt.slice(0, 3500) }, 40000);
+  if (!r || !r.ok) throw new Error((r && r.msg) || "AI response error");
+  return (r.text || "").trim();
 }
 
 function switchGate(v) {
@@ -168,13 +174,9 @@ function openCoursesList(isFree, subTab = 'all') {
   switchTab('batches'); $('batches-tab-title').innerText = isFree ? "Free Courses" : (subTab === 'my' ? "My Courses" : "Paid Classes");
   $('batches-tabs-bar').innerHTML = isFree ? '' : [['my','My Courses'],['all','All Courses']].map(([k,l]) => `<button onclick="openCoursesList(false,'${k}')" class="px-4 py-1.5 rounded-xl text-xs font-bold ${subTab===k?'bg-[#3b5bdb] text-white':'bg-white card-ui border text-slate-600'}">${l}</button>`).join('');
   let bs = liveBatches.filter(b => selectedExam === 'All' || b.exam === selectedExam || b.exam === 'All');
-  if (isFree) {
-    bs = bs.filter(b => Number(b.price) === 0);
-  } else if (subTab === 'my') {
-    bs = bs.filter(b => Number(b.price) === 0 || hasBatchAccess(b.id));
-  } else {
-    bs = bs.filter(b => Number(b.price) > 0);
-  }
+  if (isFree) bs = bs.filter(b => Number(b.price) === 0);
+  else if (subTab === 'my') bs = bs.filter(b => Number(b.price) === 0 || hasBatchAccess(b.id));
+  else bs = bs.filter(b => Number(b.price) > 0);
   let h = bs.map(b => {
     const o = hasBatchAccess(b.id);
     return `<div class="bg-white card-ui rounded-2xl border shadow-sm overflow-hidden">${b.thumb?`<img onclick="openCourseModal('${b.id}')" src="${b.thumb}" class="w-full aspect-video object-contain bg-slate-900 cursor-pointer">`:''}<div class="p-4 space-y-2"><div class="flex gap-1.5"><span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 px-2.5 py-0.5 rounded-full">${b.exam}</span><span class="text-[10px] font-bold bg-slate-100 text-slate-600 px-2.5 py-0.5 rounded-full">${b.validity||'12 Months'}</span>${b.couponCode?`<span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2.5 py-0.5 rounded-full">Code: ${b.couponCode}</span>`:''}</div><h4 onclick="openCourseModal('${b.id}')" class="font-bold text-sm cursor-pointer">${b.title}</h4><p class="font-extrabold text-base">${Number(b.price)>0?'₹ '+b.price:'FREE'}</p><button onclick="openCourseModal('${b.id}')" class="w-full ${o?'bg-emerald-600':'bg-[#4c6ef5]'} text-white py-2.5 rounded-xl text-xs font-bold shadow">${o?'Open Course ✅':'Buy Now'}</button></div></div>`;
@@ -283,27 +285,20 @@ async function openPdfItem(isPaid, id) {
 
 function buyBatchRazorpay(id) {
   const b = liveBatches.find(x => x.id === id); if (!b) return;
-  activeBuyBatchId = id;
-  $('rzp-coupon-in').value = '';
-  $('rzp-coupon-msg').classList.add('hidden');
-  renderRzpModalBody(b, false);
-  openPushModal('rzpModal');
+  activeBuyBatchId = id; $('rzp-coupon-in').value = ''; $('rzp-coupon-msg').classList.add('hidden');
+  renderRzpModalBody(b, false); openPushModal('rzpModal');
 }
 
 function applyBatchCoupon() {
   const b = liveBatches.find(x => x.id === activeBuyBatchId); if (!b) return;
-  const code = V('rzp-coupon-in').toUpperCase(), validCode = (b.couponCode || '').trim().toUpperCase();
-  const msg = $('rzp-coupon-msg');
+  const code = V('rzp-coupon-in').toUpperCase(), validCode = (b.couponCode || '').trim().toUpperCase(), msg = $('rzp-coupon-msg');
   if (validCode && code === validCode && b.discountPrice !== null && b.discountPrice !== undefined && b.discountPrice !== '') {
     const saved = Math.max(0, Number(b.price) - Number(b.discountPrice));
     msg.className = "text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 p-2 rounded-xl";
-    msg.innerText = `🎉 Code ${validCode} Applied! ₹${saved} Discount mil gaya!`;
-    msg.classList.remove('hidden');
+    msg.innerText = `🎉 Code ${validCode} Applied! ₹${saved} Discount mil gaya!`; msg.classList.remove('hidden');
     renderRzpModalBody(b, true);
   } else {
-    msg.className = "text-xs font-bold text-red-600";
-    msg.innerText = "❌ Galat ya expired discount code!";
-    msg.classList.remove('hidden');
+    msg.className = "text-xs font-bold text-red-600"; msg.innerText = "❌ Galat ya expired discount code!"; msg.classList.remove('hidden');
     renderRzpModalBody(b, false);
   }
 }
@@ -311,9 +306,7 @@ function applyBatchCoupon() {
 function renderRzpModalBody(b, discounted) {
   const finalPrice = discounted ? Number(b.discountPrice) : Number(b.price);
   $('rzp-batch-title').innerText = b.title;
-  $('rzp-batch-price').innerHTML = discounted
-    ? `<span class="line-through text-slate-400 text-sm mr-1.5">₹${b.price}</span><span class="text-emerald-600">₹${finalPrice}</span>`
-    : `₹${finalPrice}`;
+  $('rzp-batch-price').innerHTML = discounted ? `<span class="line-through text-slate-400 text-sm mr-1.5">₹${b.price}</span><span class="text-emerald-600">₹${finalPrice}</span>` : `₹${finalPrice}`;
   const rzp = (discounted && b.rzpDiscountLink) ? b.rzpDiscountLink : (b.rzpLink1 || appConfig.rzpLink1 || '');
   const qr = b.qrImg || appConfig.qrImg || '';
   let h = '';
@@ -359,19 +352,25 @@ function prevQuestion() { if (quizIdx > 0) { quizIdx--; renderQuestion(); } }
 function saveNextQuestion() { if (quizIdx < activeQuestions.length - 1) { quizIdx++; renderQuestion(); } else submitQuiz(false); }
 function submitQuiz(auto = false) {
   if (quizSubmitted || (!auto && !confirm("Test submit karein?"))) return; quizSubmitted = true; clearInterval(quizTimerInterval);
-  let c = 0, w = 0, s = 0; activeQuestions.forEach((q,i) => { if (userAnswers[i] === null) s++; else if (Number(userAnswers[i]) === Number(q.ans)) c++; else w++; });
+  let c = 0, w = 0, s = 0; lastWrongQs = [];
+  activeQuestions.forEach((q,i) => {
+    if (userAnswers[i] === null) { s++; lastWrongQs.push(q); }
+    else if (Number(userAnswers[i]) === Number(q.ans)) c++;
+    else { w++; lastWrongQs.push(q); }
+  });
   const acc = Math.round((c / activeQuestions.length) * 100), hist = JSON.parse(localStorage.getItem('ssc_prog') || '[]');
   hist.unshift({t:$('quiz-title').innerText,c,tot:activeQuestions.length,acc,dt:new Date().toLocaleDateString()}); localStorage.setItem('ssc_prog', JSON.stringify(hist.slice(0,20)));
   ['quiz-palette','quiz-footer','quiz-top-submit','quiz-save-q-btn'].forEach(i => $(i).classList.add('hidden')); $('quiz-progress').innerText = "Result & Answer Key";
   const rev = activeQuestions.map((q,i) => { const u = userAnswers[i], r = Number(q.ans), o = q.opts_en||[], ok = u !== null && Number(u) === r; return `<div class="p-3 rounded-xl border text-xs space-y-1 ${u===null?'bg-slate-50':(ok?'bg-emerald-50 border-emerald-200':'bg-red-50 border-red-200')}"><b>Q${i+1}. ${q.q_en}</b><p>${u===null?'Skipped':(ok?'✅ Correct':'❌ Wrong')} ${u!==null?`• Your: <b>${String.fromCharCode(65+u)}) ${o[u]}</b>`:''}</p><p class="text-emerald-700">Right Answer: <b>${String.fromCharCode(65+r)}) ${o[r]}</b></p></div>`; }).join('');
-  $('quiz-body').innerHTML = `<div class="bg-indigo-50 border rounded-2xl p-4 text-center space-y-3"><div class="w-20 h-20 mx-auto bg-[#3b5bdb] text-white rounded-full flex flex-col items-center justify-center"><span class="font-extrabold text-xl">${c}/${activeQuestions.length}</span><span class="text-[10px]">SCORE</span></div><h3 class="font-extrabold text-lg">Accuracy: ${acc}%</h3><div class="grid grid-cols-3 gap-2 text-xs"><div class="bg-white p-2 rounded-xl"><b class="text-emerald-600 text-base">${c}</b><br>Correct</div><div class="bg-white p-2 rounded-xl"><b class="text-red-600 text-base">${w}</b><br>Wrong</div><div class="bg-white p-2 rounded-xl"><b class="text-slate-600 text-base">${s}</b><br>Skipped</div></div><button onclick="goBack()" class="w-full bg-[#3b5bdb] text-white py-2.5 rounded-xl text-xs font-bold">Back to App</button></div><div class="space-y-2 pt-2">${rev}</div>`;
+  const aiCoachBtn = lastWrongQs.length ? `<button id="ai-coach-btn" onclick="explainQuizMistakes()" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-2.5 rounded-xl text-xs font-bold shadow">🤖 AI Weak-Topic Coach (Explain Mistakes)</button><div id="ai-coach-out" class="hidden bg-white border border-purple-200 rounded-xl p-3 text-left text-xs text-slate-700 whitespace-pre-line"></div>` : '';
+  $('quiz-body').innerHTML = `<div class="bg-indigo-50 border rounded-2xl p-4 text-center space-y-3"><div class="w-20 h-20 mx-auto bg-[#3b5bdb] text-white rounded-full flex flex-col items-center justify-center"><span class="font-extrabold text-xl">${c}/${activeQuestions.length}</span><span class="text-[10px]">SCORE</span></div><h3 class="font-extrabold text-lg">Accuracy: ${acc}%</h3><div class="grid grid-cols-3 gap-2 text-xs"><div class="bg-white p-2 rounded-xl"><b class="text-emerald-600 text-base">${c}</b><br>Correct</div><div class="bg-white p-2 rounded-xl"><b class="text-red-600 text-base">${w}</b><br>Wrong</div><div class="bg-white p-2 rounded-xl"><b class="text-slate-600 text-base">${s}</b><br>Skipped</div></div>${aiCoachBtn}<button onclick="goBack()" class="w-full bg-[#3b5bdb] text-white py-2.5 rounded-xl text-xs font-bold">Back to App</button></div><div class="space-y-2 pt-2">${rev}</div>`;
   $('quiz-body').scrollTop = 0;
 }
 async function saveCurrentQuestion() { if (!currentUser || !activeQuestions[quizIdx]) return; const q = activeQuestions[quizIdx]; await db.collection('saved_questions').add({userId:currentUser.uid,q_en:q.q_en,answerText:(q.opts_en||[])[Number(q.ans)]||'',createdAt:Date.now()}); alert("⭐ Saved!"); }
 
 function openSavedQuestions() { openFreshPage("Saved Questions", savedQuestionsList.length ? savedQuestionsList.map(q => `<div class="p-3 bg-white border rounded-xl text-xs"><b>${q.q_en}</b><p class="text-emerald-700 mt-1">Ans: ${q.answerText}</p></div>`).join('') : '<div class="bg-white p-6 rounded-xl border text-xs text-center text-slate-500">Koi saved question nahi hai.</div>'); }
 function openProgressReport() { const h = JSON.parse(localStorage.getItem('ssc_prog') || '[]'); openFreshPage("Progress Report", h.length ? h.map(x => `<div class="bg-white p-3.5 rounded-xl border flex justify-between items-center text-xs"><div><b>${x.t}</b><p class="text-[10px] text-slate-500">${x.dt}</p></div><div class="text-right"><b class="text-[#3b5bdb]">${x.c}/${x.tot}</b><p class="text-[10px] text-emerald-600 font-bold">${x.acc}%</p></div></div>`).join('') : '<div class="bg-white p-6 rounded-xl border text-xs text-center text-slate-500">Abhi aapne koi test attempt nahi kiya hai.</div>'); }
-function openAppTutorial() { openFreshPage("App Tutorial", `<div class="bg-white p-4 rounded-2xl border space-y-2 text-xs leading-relaxed"><h4 class="font-bold text-sm text-[#2740a8]">SSC MIND MAP Kaise Use Karein?</h4><p>1. <b>Paid Classes:</b> Course par click karke Details, Content, Books aur Demo dekhein.</p><p>2. <b>Free Weekly Test:</b> Apni Exam (SSC CGL, GD, Delhi Police) chunkar Free Test dein.</p><p>3. <b>Free PDF & Books:</b> Sabhi study PDFs aur books ek jagah padhein.</p></div>`); }
+function openAppTutorial() { openFreshPage("App Tutorial", `<div class="bg-white p-4 rounded-2xl border space-y-2 text-xs leading-relaxed"><h4 class="font-bold text-sm text-[#2740a8]">SSC MIND MAP Kaise Use Karein?</h4><p>1. <b>Paid Classes:</b> Course par click karke Details, Content, Books aur Demo dekhein.</p><p>2. <b>Free Weekly Test:</b> Apni Exam (SSC CGL, GD, Delhi Police) chunkar Free Test dein.</p><p>3. <b>AI Doubt Tutor & Notes:</b> Support mein jakar turant AI se solution payein.</p></div>`); }
 function openVacancies() { openFreshPage("New Vacancy", liveVacancies.length ? liveVacancies.map(v => `<div class="bg-white p-3.5 border rounded-xl space-y-1"><h4 class="font-bold text-xs">${v.title}</h4><p class="text-[11px] text-slate-500">${v.details}</p>${v.url?`<button onclick="openExternalUrl('${v.url}')" class="text-xs font-bold text-[#3b5bdb]">Apply →</button>`:''}</div>`).join('') : '<div class="bg-white p-6 rounded-xl border text-xs text-center text-slate-500">Koi vacancy nahi hai.</div>'); }
 function openJoinUs() { let h = ''; if (appConfig.ytLink) h += `<button onclick="openExternalUrl('${appConfig.ytLink}')" class="w-full p-3.5 bg-white border rounded-xl text-xs font-bold text-red-700">▶ YouTube Channel</button>`; if (appConfig.tgLink) h += `<button onclick="openExternalUrl('${appConfig.tgLink}')" class="w-full p-3.5 bg-white border rounded-xl text-xs font-bold text-sky-700">✈ Telegram Channel</button>`; if (appConfig.waLink) h += `<button onclick="openExternalUrl('${appConfig.waLink}')" class="w-full p-3.5 bg-white border rounded-xl text-xs font-bold text-emerald-700">💬 WhatsApp Group</button>`; openFreshPage("Join Us", h || '<div class="bg-white p-6 rounded-xl border text-xs text-center text-slate-500">Links add nahi kiye gaye hain.</div>'); }
 function runSearch() { const q = V('search-input').toLowerCase(); if (!q) return $('search-results').innerHTML = ''; $('search-results').innerHTML = [...liveBatches.filter(b => b.title.toLowerCase().includes(q)).map(b => `<div onclick="goBack();openCourseModal('${b.id}')" class="p-2 border rounded-lg"><b>Batch:</b> ${b.title}</div>`), ...liveFreePdfs.filter(m => m.title.toLowerCase().includes(q)).map(m => `<div onclick="goBack();openPdfItem(false,'${m.id}')" class="p-2 border rounded-lg"><b>Free PDF:</b> ${m.title}</div>`), ...livePaidPdfs.filter(m => m.title.toLowerCase().includes(q)).map(m => `<div onclick="goBack();openPdfItem(true,'${m.id}')" class="p-2 border rounded-lg"><b>Paid PDF:</b> ${m.title}</div>`)].join('') || '<p>Not found</p>'; }
@@ -563,7 +562,7 @@ function startAdminListeners() {
   bind('users','adm-list-users',(id,d) => `<div class="p-2 border rounded-xl flex justify-between items-center"><div><b>${d.name}</b> (${d.phone||''})<br><span class="text-slate-500">${d.email}</span></div><button onclick="admGrantBatch('${id}')" class="bg-emerald-600 text-white px-2 py-1 rounded font-bold">+ Batch</button></div>`);
   bind('vacancies','adm-list-vacancies',(id,d) => `<div class="p-2 border rounded flex justify-between"><span>${d.title}</span><div class="flex gap-2"><button onclick="admEditVacancy('${id}')" class="text-[#2740a8] font-bold">Edit</button><button onclick="admDel('vacancies','${id}')" class="text-red-600 font-bold">X</button></div></div>`);
   bind('announcements','adm-list-announcements',(id,d) => `<div class="p-2 border rounded flex justify-between"><span>${d.msg}</span><div class="flex gap-2"><button onclick="admEditAlert('${id}')" class="text-[#2740a8] font-bold">Edit</button><button onclick="admDel('announcements','${id}')" class="text-red-600 font-bold">X</button></div></div>`);
-  bind('doubts','adm-list-doubts',(id,d) => `<div class="p-2 border rounded-xl"><b>${d.userName}:</b> ${d.question} ${d.reply?`<p class="text-emerald-700">${d.reply}</p>`:`<button onclick="admReplyDoubt('${id}')" class="bg-violet-600 text-white px-2 py-0.5 rounded ml-1">Reply</button>`}</div>`);
+  bind('doubts','adm-list-doubts',(id,d) => `<div class="p-2 border rounded-xl space-y-1"><div><b>${d.userName}:</b> ${d.question}</div>${d.reply?`<p class="text-emerald-700">${d.reply}</p>`:`<div class="flex gap-1.5"><button onclick="admReplyDoubt('${id}')" class="bg-violet-600 text-white px-2 py-0.5 rounded font-bold">Reply</button><button onclick='admAiDraftDoubt("${id}", ${JSON.stringify(d.question||"")})' class="bg-indigo-600 text-white px-2 py-0.5 rounded font-bold">✨ AI Draft</button></div>`}</div>`);
 }
 
 function switchTabRaw(t) { currentMainTab = t; ['home','batches','tests','profile'].forEach(x => $(`tab-${x}`).classList.add('hidden')); $(`tab-${t}`).classList.remove('hidden'); document.querySelectorAll('.nav-btn').forEach(b => b.className = `nav-btn flex flex-col items-center gap-0.5 ${b.dataset.tab===t?'text-[#2740a8] font-bold':'text-slate-400'}`); $('main-scroll').scrollTop = 0; }
@@ -624,10 +623,7 @@ switchTabRaw('home'); lucide.createIcons();
 
   window.admDisableUpdatePopup = async function() {
     try {
-      await db.collection('app_config').doc('main').set({
-        latestApkVer: 0,
-        forceUpdate: false
-      }, { merge: true });
+      await db.collection('app_config').doc('main').set({ latestApkVer: 0, forceUpdate: false }, { merge: true });
       alert("✅ Update Popup Sabhi Phones Se Hat Gaya!");
     } catch (e) { alert("❌ " + e.message); }
   };
@@ -649,4 +645,158 @@ switchTabRaw('home'); lucide.createIcons();
       $('updateModal').classList.add('hidden');
     }
   }, () => {});
+})();
+
+// ==================== AI SUPERPOWERS (QUIZ GEN, DOUBT TUTOR, NOTES, COACH) ====================
+(function initAiFeatures() {
+  // 1. Admin 1-Click AI Quiz Generator inside 4. Quiz
+  const testCard = $('adm-sec-tests') ? $('adm-sec-tests').firstElementChild : null;
+  if (testCard) {
+    testCard.insertAdjacentHTML('afterbegin', `
+      <div class="bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200 p-3 rounded-xl space-y-2 mb-2">
+        <p class="font-extrabold text-xs text-indigo-900">✨ 1-Click AI Quiz Generator (Seconds mein MCQs Banayein)</p>
+        <input id="adm-ai-topic" type="text" placeholder="Topic likhein (e.g. SSC CGL Polity Fundamental Rights)" class="w-full bg-white border rounded-lg p-2 text-xs">
+        <div class="grid grid-cols-2 gap-1.5">
+          <select id="adm-ai-qcnt" class="bg-white border rounded-lg p-2 text-xs font-semibold">
+            <option value="5">5 Questions</option>
+            <option value="10" selected>10 Questions</option>
+            <option value="15">15 Questions</option>
+            <option value="20">20 Questions</option>
+          </select>
+          <select id="adm-ai-lang" class="bg-white border rounded-lg p-2 text-xs font-semibold">
+            <option value="English">English</option>
+            <option value="Hindi">Hindi</option>
+            <option value="Bilingual (English + Hindi)">Bilingual</option>
+          </select>
+        </div>
+        <button id="adm-ai-qbtn" onclick="admAiGenQuiz()" class="w-full bg-gradient-to-r from-[#3b5bdb] to-purple-600 text-white py-2 rounded-lg text-xs font-bold shadow">✨ Generate MCQs with AI</button>
+      </div>
+    `);
+  }
+
+  // 2. Admin 1-Click AI Batch Description & Alert Buttons
+  const bDesc = $('adm-b-desc');
+  if (bDesc) {
+    bDesc.insertAdjacentHTML('beforebegin', `<button id="adm-b-ai-btn" onclick="admAiBatchDesc()" class="w-full bg-indigo-50 border border-indigo-200 text-indigo-800 py-1.5 rounded-xl text-[11px] font-bold">✨ AI se Course Description Likhwao</button>`);
+  }
+  const aMsg = $('adm-a-msg');
+  if (aMsg) {
+    aMsg.insertAdjacentHTML('beforebegin', `<button id="adm-a-ai-btn" onclick="admAiAlertMsg()" class="w-full bg-indigo-50 border border-indigo-200 text-indigo-800 py-1.5 rounded-xl text-[11px] font-bold">✨ AI se Alert Message Likhwao</button>`);
+  }
+
+  // 3. Student 24x7 AI Doubt Tutor inside Support/Doubt Modal
+  const dIn = $('doubt-input');
+  if (dIn) {
+    dIn.insertAdjacentHTML('afterend', `
+      <button id="ai-doubt-btn" onclick="askAiDoubt()" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-2.5 rounded-xl text-xs font-bold shadow">🤖 Ask AI Tutor (2 Sec Solution)</button>
+      <div id="ai-doubt-ans" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs text-slate-800 whitespace-pre-line max-h-56 overflow-y-auto"></div>
+    `);
+  }
+
+  // 4. Student AI Mind Map / Revision Notes Button on Home Greeting
+  const greet = $('home-greeting-name');
+  if (greet) {
+    greet.outerHTML = `<div class="flex items-center justify-between px-0.5"><h2 class="font-extrabold text-base" id="home-greeting-name">${greet.innerText}</h2><button onclick="openPushModal('aiNotesModal')" class="bg-gradient-to-r from-[#3b5bdb] to-purple-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-full shadow flex items-center gap-1">✨ AI Notes</button></div>`;
+  }
+  document.body.insertAdjacentHTML('beforeend', `
+    <div id="aiNotesModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+      <div class="bg-white w-full rounded-2xl p-5 space-y-3 max-h-[85%] overflow-y-auto">
+        <div class="flex justify-between items-center"><h3 class="font-bold text-base text-[#2740a8]">✨ AI Instant Revision Notes</h3><button onclick="goBack()" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button></div>
+        <input id="ai-note-topic" type="text" placeholder="Topic likhein (e.g. 1857 Revolt, Vitamins, Trigonometry)" class="w-full border rounded-xl p-2.5 text-xs">
+        <select id="ai-note-lang" class="w-full border rounded-xl p-2.5 text-xs"><option value="Hindi + English (Hinglish)">Hinglish (Easy)</option><option value="Hindi">Shuddh Hindi</option><option value="English">English</option></select>
+        <button id="ai-note-btn" onclick="genAiNotes()" class="w-full bg-gradient-to-r from-[#3b5bdb] to-purple-600 text-white py-2.5 rounded-xl text-xs font-bold shadow">✨ Generate Mind Map Points</button>
+        <div id="ai-note-out" class="hidden bg-slate-50 border rounded-xl p-3 text-xs text-slate-800 whitespace-pre-line leading-relaxed"></div>
+      </div>
+    </div>
+  `);
+
+  window.admAiGenQuiz = async function() {
+    const topic = V('adm-ai-topic') || V('adm-t-title'), cnt = $('adm-ai-qcnt').value, lang = $('adm-ai-lang').value;
+    if (!topic) return alert("Pehle Topic ya Test Title likhein!");
+    const b = $('adm-ai-qbtn'); b.disabled = true; b.innerText = "AI Questions bana raha hai...";
+    try {
+      const prompt = `Create exactly ${cnt} SSC exam level MCQs on "${topic}" in ${lang}. Return ONLY a valid JSON array with no markdown or extra text. Format: [{"q_en":"Question text","opts_en":["Opt A","Opt B","Opt C","Opt D"],"ans":0}] where ans is 0,1,2 or 3.`;
+      const txt = await askGemini(prompt);
+      const m = txt.match(/\[[\s\S]*\]/);
+      if (!m) throw new Error("AI response format galat aaya, dubara click karein!");
+      const arr = JSON.parse(m[0]);
+      const valid = arr.map(it => ({
+        q_en: String(it.q_en || it.q || '').trim(),
+        opts_en: (it.opts_en || it.options || [it.a, it.b, it.c, it.d]).slice(0, 4).map(String),
+        ans: Math.min(3, Math.max(0, parseInt(it.ans ?? 0) || 0))
+      })).filter(x => x.q_en && x.opts_en.length === 4);
+      if (!valid.length) throw new Error("Questions extract nahi hue!");
+      admTempQs = admTempQs.concat(valid);
+      if (!V('adm-t-title')) $('adm-t-title').value = topic;
+      renderAdmQPreview();
+      alert(`✅ ${valid.length} AI Questions Load Ho Gaye! Niche check karke Publish Quiz dabayein.`);
+    } catch (e) { alert("❌ " + e.message); }
+    finally { b.disabled = false; b.innerText = "✨ Generate MCQs with AI"; }
+  };
+
+  window.admAiBatchDesc = async function() {
+    const title = V('adm-b-title') || "SSC Target Batch", exam = $('adm-b-exam').value, price = V('adm-b-price') || "199";
+    const b = $('adm-b-ai-btn'); b.disabled = true; b.innerText = "Likha ja raha hai...";
+    try {
+      const txt = await askGemini(`Write a short, attractive 4-bullet Hinglish course description for SSC coaching app "SSC MIND MAP" for batch "${title}" (${exam}, Price Rs ${price}) mentioning Live/Recorded classes, PDF notes, Mind Maps & Mock tests.`);
+      $('adm-b-desc').value = txt;
+    } catch (e) { alert("❌ " + e.message); }
+    finally { b.disabled = false; b.innerText = "✨ AI se Course Description Likhwao"; }
+  };
+
+  window.admAiAlertMsg = async function() {
+    const tag = V('adm-a-title') || "NEW BATCH", b = $('adm-a-ai-btn'); b.disabled = true; b.innerText = "Likha ja raha hai...";
+    try {
+      const txt = await askGemini(`Write 1 short exciting 1-line Hinglish notification message for SSC students for alert tag "${tag}" in app "SSC MIND MAP".`);
+      $('adm-a-msg').value = txt.replace(/^["']|["']$/g, '');
+    } catch (e) { alert("❌ " + e.message); }
+    finally { b.disabled = false; b.innerText = "✨ AI se Alert Message Likhwao"; }
+  };
+
+  window.admAiDraftDoubt = async function(id, question) {
+    try {
+      const reply = await askGemini(`You are an expert SSC exam teacher. Give a short, clear solution in simple Hinglish for this student doubt: "${question}"`);
+      const edited = prompt("AI Suggested Reply (Edit karke OK dabayein):", reply);
+      if (edited) await db.collection('doubts').doc(id).update({ reply: edited, status: 'resolved' });
+    } catch (e) { alert("❌ " + e.message); }
+  };
+
+  window.askAiDoubt = async function() {
+    const q = V('doubt-input'), sub = $('doubt-subject').value;
+    if (!q) return alert("Pehle apna sawaal likhein!");
+    const b = $('ai-doubt-btn'), out = $('ai-doubt-ans');
+    b.disabled = true; b.innerText = "AI solve kar raha hai...";
+    out.classList.remove('hidden'); out.innerText = "Soch raha hoon... ⏳";
+    try {
+      const txt = await askGemini(`You are an expert SSC exam tutor for ${sub}. Solve this student question step-by-step in simple Hinglish with a shortcut trick if helpful:\n\n${q}`);
+      out.innerText = txt;
+    } catch (e) { out.innerText = "❌ Error: " + e.message; }
+    finally { b.disabled = false; b.innerText = "🤖 Ask AI Tutor (2 Sec Solution)"; }
+  };
+
+  window.genAiNotes = async function() {
+    const topic = V('ai-note-topic'), lang = $('ai-note-lang').value;
+    if (!topic) return alert("Topic ka naam likhein!");
+    const b = $('ai-note-btn'), out = $('ai-note-out');
+    b.disabled = true; b.innerText = "Notes ban rahe hain...";
+    out.classList.remove('hidden'); out.innerText = "Generating crisp Mind Map points... ⏳";
+    try {
+      const txt = await askGemini(`Create a 10-point high-yield SSC exam Mind Map revision summary on "${topic}" in ${lang}. Use short bullet points and exam-important dates/facts/formulas.`);
+      out.innerText = txt;
+    } catch (e) { out.innerText = "❌ Error: " + e.message; }
+    finally { b.disabled = false; b.innerText = "✨ Generate Mind Map Points"; }
+  };
+
+  window.explainQuizMistakes = async function() {
+    if (!lastWrongQs.length) return;
+    const b = $('ai-coach-btn'), out = $('ai-coach-out');
+    b.disabled = true; b.innerText = "AI analyze kar raha hai...";
+    out.classList.remove('hidden'); out.innerText = "Aapki mistakes check ho rahi hain... ⏳";
+    try {
+      const sample = lastWrongQs.slice(0, 5).map((q, i) => `${i+1}. ${q.q_en.slice(0,110)} (Ans: ${(q.opts_en||[])[Number(q.ans)]||''})`).join('\n');
+      const txt = await askGemini(`A student missed these SSC quiz questions:\n${sample}\nExplain each briefly in simple Hinglish and give 2 quick revision tips.`);
+      out.innerText = txt;
+    } catch (e) { out.innerText = "❌ Error: " + e.message; }
+    finally { b.disabled = false; b.innerText = "🤖 AI Weak-Topic Coach (Explain Mistakes)"; }
+  };
 })();
