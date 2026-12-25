@@ -1,12 +1,56 @@
 (function() {
-  // REMOVE AI NOTES & HOME NOTIF BOX COMPLETELY
   document.querySelectorAll('[onclick*="aiNotesModal"]').forEach(el => el.remove());
   if ($('aiNotesModal')) $('aiNotesModal').remove();
   if ($('home-notif-box')) $('home-notif-box').remove();
 
-  const SERIES_ICON = `<div class="w-12 h-12 rounded-full bg-red-50 border-2 border-[#1a2e8a] flex items-center justify-center shrink-0 shadow-sm"><div class="w-9 h-9 rounded-full rwa-header flex items-center justify-center text-white font-extrabold text-[9px] leading-tight text-center">SSC<br>MAP</div></div>`;
+  const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const escJs = s => String(s || '').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
 
-  // 1. BOLD DASHBOARD + COLORFUL FOLDER PICS
+  function getLogoHtml(customUrl, sizeCls = 'w-12 h-12', isPaid = false) {
+    const src = customUrl || appConfig.appLogo || '';
+    const ring = isPaid ? 'border-amber-500 bg-amber-50' : 'border-[#1a2e8a] bg-rose-50';
+    if (src) {
+      return `<div class="${sizeCls} rounded-full ${ring} border-2 overflow-hidden flex items-center justify-center shrink-0 shadow-sm bg-white"><img src="${src}" class="w-full h-full object-cover"></div>`;
+    }
+    return `<div class="${sizeCls} rounded-full ${ring} border-2 flex items-center justify-center shrink-0 shadow-sm"><div class="w-[78%] h-[78%] rounded-full ${isPaid?'bg-gradient-to-br from-amber-500 to-orange-600':'rwa-header'} flex items-center justify-center text-white font-extrabold text-[8.5px] leading-tight text-center">SSC<br>MAP</div></div>`;
+  }
+
+  function folderLogoFrame(customUrl, isPaid = false) {
+    const bg = isPaid ? 'from-amber-100 via-orange-50 to-amber-100 border-amber-200' : 'from-rose-100 via-slate-50 to-slate-200 border-slate-200';
+    return `<div class="w-20 h-14 rounded-xl bg-gradient-to-r ${bg} border flex items-center justify-center shrink-0">${getLogoHtml(customUrl, 'w-11 h-11', isPaid)}</div>`;
+  }
+
+  function compressLogoImg(f, size = 240) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas'), sc = Math.min(1, size / Math.max(img.width, img.height));
+          c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          let out = c.toDataURL('image/png');
+          if (out.length > 180000) out = c.toDataURL('image/jpeg', 0.85);
+          res(out);
+        };
+        img.src = e.target.result;
+      };
+      r.onerror = rej; r.readAsDataURL(f);
+    });
+  }
+
+  function formatTestDate(ts) {
+    const d = new Date(ts || Date.now());
+    const months = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+    return `${String(d.getDate()).padStart(2,'0')} ${months[d.getMonth()]} ${d.getFullYear()} | ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  }
+
+  function formatHMS(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+
   const NEW_CARDS = [
     {t:"Paid Classes",c:"bg-indigo-100",fn:"openCoursesList(false,'all')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="4" y="7" width="28" height="18" rx="3" fill="#4f46e5"/><rect x="7" y="10" width="22" height="12" rx="1.5" fill="#e0e7ff"/><polygon points="16,13 16,19 22,16" fill="#f59e0b"/><rect x="2" y="26" width="32" height="3" rx="1.5" fill="#312e81"/></svg>`},
     {t:"Free Courses",c:"bg-rose-100",fn:"openCoursesList(true,'all')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="6" y="15" width="24" height="16" rx="2.5" fill="#f43f5e"/><rect x="4" y="11" width="28" height="5" rx="1.5" fill="#fb7185"/><rect x="16" y="11" width="4" height="20" fill="#fde047"/><path d="M18 11c-4 0-7-3-5-5s5 3 5 5zm0 0c4 0 7-3 5-5s-5 3-5 5z" fill="#facc15"/></svg>`},
@@ -26,7 +70,6 @@
   }
   if ($('home-greeting-name')) $('home-greeting-name').className = "font-extrabold text-base px-0.5";
 
-  // HOOK PUSH NOTIFICATION TO PHONE STATUS BAR
   const _origAutoNotify = window.autoNotify;
   window.autoNotify = async function(tag, msg) {
     if (_origAutoNotify) await _origAutoNotify(tag, msg);
@@ -41,19 +84,21 @@
     }
   };
 
-  // KEEP VIDEO BATCHES & TEST SERIES SEPARATE
   window.renderTopBatches = function() {
     const paid = liveBatches.filter(b => !b.isTestSeries && Number(b.price) > 0 && (selectedExam === 'All' || b.exam === selectedExam || b.exam === 'All'));
     $('top-batches-slider').innerHTML = paid.length ? paid.map(b => `<div onclick="openCourseModal('${b.id}')" class="w-full min-w-full snap-center bg-slate-900 rounded-2xl shadow-sm border overflow-hidden cursor-pointer">${b.thumb ? `<img src="${b.thumb}" class="w-full aspect-video object-contain bg-slate-900">` : `<div class="w-full aspect-video rwa-header flex flex-col items-center justify-center text-white p-4 text-center"><span class="text-[10px] bg-white/20 px-2.5 py-0.5 rounded-full mb-1">${b.exam}</span><b class="text-base">${b.title}</b><span class="mt-2 bg-orange-500 px-3 py-0.5 rounded-full text-xs font-extrabold">₹${b.price}</span></div>`}</div>`).join('') : `<div class="w-full bg-white card-ui border border-dashed rounded-2xl p-4 text-center text-xs text-slate-500">Admin se Paid Batch add karne par yahan Full HD Thumbnail dikhega.</div>`;
     $('top-batches-dots').innerHTML = paid.map(() => `<span class="w-1.5 h-1.5 rounded-full bg-indigo-300"></span>`).join('');
   };
+
   window.populateBatchDropdowns = function() {
     const vidBatches = liveBatches.filter(b => !b.isTestSeries);
-    const freeSeries = liveBatches.filter(b => b.isTestSeries && Number(b.price) === 0);
+    const weeklyFolders = liveBatches.filter(b => b.isTestSeries && b.seriesType === 'weekly');
+    const freeSeries = liveBatches.filter(b => b.isTestSeries && b.seriesType !== 'weekly' && Number(b.price) === 0);
     const paidSeries = liveBatches.filter(b => b.isTestSeries && Number(b.price) > 0);
     const foVid = `<option value="FREE">Free for All</option>` + vidBatches.map(b => `<option value="${b.id}">${b.title} (₹${b.price})</option>`).join('');
     if ($('adm-c-batch')) $('adm-c-batch').innerHTML = foVid;
-    const foTest = `<option value="FREE">Free (Standalone Test)</option>`
+    const foTest = `<option value="FREE">Free (Standalone / Default Exam Folder)</option>`
+      + (weeklyFolders.length ? `<optgroup label="📅 Free Weekly Test Folders">` + weeklyFolders.map(b => `<option value="${b.id}">📅 ${b.title} (WEEKLY FREE)</option>`).join('') + `</optgroup>` : '')
       + (freeSeries.length ? `<optgroup label="🟢 Free Test Series Folders">` + freeSeries.map(b => `<option value="${b.id}">🟢 ${b.title} (FREE)</option>`).join('') + `</optgroup>` : '')
       + (paidSeries.length ? `<optgroup label="🏆 Paid Test Series Folders">` + paidSeries.map(b => `<option value="${b.id}">🏆 ${b.title} (₹${b.price})</option>`).join('') + `</optgroup>` : '')
       + (vidBatches.length ? `<optgroup label="📚 Video Batches">` + vidBatches.map(b => `<option value="${b.id}">${b.title} (₹${b.price})</option>`).join('') + `</optgroup>` : '');
@@ -65,7 +110,6 @@
   };
   renderTopBatches(); populateBatchDropdowns();
 
-  // MY COURSES FILTER
   window.openCoursesList = function(isFree, subTab = 'all') {
     switchTab('batches');
     $('batches-tab-title').innerText = isFree ? "Free Courses" : (subTab === 'my' ? "My Courses" : "Paid Classes");
@@ -81,121 +125,173 @@
     if (isFree || subTab === 'my') h += liveClasses.filter(c => !c.batchId || c.batchId === 'FREE').map(c => `<div class="bg-white card-ui p-3.5 rounded-2xl border flex justify-between items-center"><div><span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">FREE • ${c.subject}</span><h4 class="font-bold text-xs mt-1">${c.title}</h4></div><button onclick="openVideo('${c.id}')" class="bg-[#3b5bdb] text-white px-3.5 py-1.5 rounded-xl text-xs font-bold">Watch</button></div>`).join('');
     $('batches-container').innerHTML = h || '<p class="text-xs text-slate-400 text-center py-8">Abhi is section mein koi course nahi hai.</p>';
     lucide.createIcons();
-  };
+  };const ICON_THEMES = [
+    {bg:'bg-amber-50 border-amber-200', ic:'text-amber-500'},
+    {bg:'bg-sky-50 border-sky-200', ic:'text-sky-600'},
+    {bg:'bg-emerald-50 border-emerald-200', ic:'text-emerald-600'},
+    {bg:'bg-indigo-50 border-indigo-200', ic:'text-indigo-600'}
+  ];
 
-  // ================= RWA-STYLE TEST SERIES UI (5-STEP FLOW) =================
-  function testCardHtml(t, isFree) {
-    const qLen = (t.questions||[]).length, pos = Number(t.posMarks || 2), maxM = Math.round(qLen * pos * 100) / 100;
+  function testCardHtml(t, isFree, idx = 0) {
+    const qLen = (t.questions||[]).length, pos = Number(t.posMarks ?? 2), maxM = Math.round(qLen * pos * 100) / 100;
     const o = hasBatchAccess(t.batchId);
-    return `<div onclick="startTestById('${t.id}')" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden cursor-pointer">
-      <div class="p-3.5 space-y-2">
+    const th = isFree ? ICON_THEMES[idx % ICON_THEMES.length] : {bg:'bg-amber-50 border-amber-300', ic:'text-amber-600'};
+    return `<div onclick="startTestById('${t.id}')" class="bg-white rounded-2xl border ${isFree?'border-slate-200':'border-amber-200'} shadow-sm overflow-hidden cursor-pointer active:scale-[0.99] transition">
+      <div class="p-3.5 space-y-2.5">
         <div class="flex items-center gap-1.5">
-          <span class="text-[10px] font-extrabold px-2 py-0.5 rounded ${isFree?'bg-emerald-600 text-white':'bg-orange-500 text-white'}">${isFree?'FREE':'PAID'}</span>
+          <span class="text-[10px] font-extrabold px-2 py-0.5 rounded ${isFree?'bg-emerald-600 text-white':'bg-gradient-to-r from-amber-500 to-orange-500 text-white'}">${isFree?'FREE':'PAID'}</span>
           <span class="text-[10px] font-bold px-2 py-0.5 rounded border border-rose-300 text-rose-600 bg-rose-50">• LIVE</span>
-          ${!o?'<span class="text-[10px] font-bold text-orange-600 ml-auto">🔒 Locked</span>':''}
+          ${!isFree ? (o ? '<span class="text-[10px] font-bold text-emerald-600 ml-auto">✅ Unlocked</span>' : '<span class="text-[10px] font-bold text-orange-600 ml-auto">🔒 Premium</span>') : ''}
         </div>
-        <div class="flex items-center justify-between gap-2.5">
-          <div class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center shrink-0"><i data-lucide="file-text" class="w-5 h-5 text-[#3b5bdb]"></i></div>
-          <h4 class="font-bold text-xs text-slate-900 flex-1">${t.title}</h4>
-          <span class="w-6 h-6 rounded-full bg-slate-800 text-white flex items-center justify-center text-xs shrink-0">›</span>
+        <div class="flex items-center justify-between gap-3">
+          <div class="w-11 h-11 rounded-xl ${th.bg} border flex items-center justify-center shrink-0"><i data-lucide="file-text" class="w-5 h-5 ${th.ic}"></i></div>
+          <h4 class="font-bold text-[13px] text-slate-900 flex-1 leading-snug">${esc(t.title)}</h4>
+          <span class="w-6 h-6 rounded-full ${isFree?'bg-slate-800':'bg-amber-600'} text-white flex items-center justify-center text-sm font-bold shrink-0">›</span>
         </div>
       </div>
-      <div class="bg-slate-100 px-3.5 py-2 text-[11px] font-semibold text-slate-600 flex items-center gap-3">
+      <div class="${isFree?'bg-slate-100 text-slate-600':'bg-amber-50/80 text-amber-900'} px-3.5 py-2 text-[11px] font-semibold flex items-center gap-2.5">
         <span>${t.mins||60} min</span><span>•</span><span>${qLen} Qs</span><span>•</span><span>${maxM} marks</span>
       </div>
     </div>`;
   }
 
-  // Inject Terms & Start Confirmation Modals
   if (!$('testTermsModal')) {
     document.body.insertAdjacentHTML('beforeend', `
-      <div id="testTermsModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-end justify-center">
-        <div class="bg-white w-full max-w-md rounded-t-3xl p-5 space-y-4 max-h-[85%] overflow-y-auto shadow-2xl">
-          <div class="flex justify-between items-start">
-            <div class="flex gap-1.5" id="tt-badges"></div>
-            <button onclick="goBack()" class="w-7 h-7 rounded-full bg-slate-800 text-white flex items-center justify-center text-xs font-bold">✕</button>
+      <div id="testTermsModal" class="hidden fixed inset-0 bg-black/55 z-50 flex flex-col justify-end">
+        <div class="flex justify-center pb-3">
+          <button onclick="goBack()" class="w-10 h-10 rounded-full bg-slate-800 text-white flex items-center justify-center text-sm font-bold shadow-xl border border-white/20">✕</button>
+        </div>
+        <div class="bg-white w-full max-w-md mx-auto rounded-t-3xl p-5 space-y-4 max-h-[82%] overflow-y-auto shadow-2xl">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5" id="tt-badges"></div>
+            <span id="tt-date" class="text-[10px] font-semibold text-slate-500"></span>
           </div>
-          <h3 id="tt-title" class="font-extrabold text-base text-slate-900"></h3>
-          <div class="grid grid-cols-3 gap-2 bg-slate-50 border rounded-2xl p-3 text-center">
-            <div><p class="text-[11px] text-slate-400">🕒 Time</p><b id="tt-mins" class="text-sm text-slate-800">60</b><p class="text-[10px] text-slate-500">Minutes</p></div>
-            <div><p class="text-[11px] text-slate-400">❓ Total</p><b id="tt-qs" class="text-sm text-slate-800">80</b><p class="text-[10px] text-slate-500">Questions</p></div>
-            <div><p class="text-[11px] text-slate-400">🏅 Max</p><b id="tt-marks" class="text-sm text-slate-800">160</b><p class="text-[10px] text-slate-500">Marks</p></div>
+          <h3 id="tt-title" class="font-extrabold text-[15px] text-slate-900"></h3>
+          <div class="grid grid-cols-3 gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-3 text-center">
+            <div class="flex items-center justify-center gap-1.5"><span class="w-7 h-7 rounded-full bg-slate-200/80 flex items-center justify-center text-xs">🕒</span><div class="text-left"><b id="tt-mins" class="text-xs text-slate-900 block">60</b><span class="text-[10px] text-slate-500">Minutes</span></div></div>
+            <div class="flex items-center justify-center gap-1.5"><span class="w-7 h-7 rounded-full bg-slate-200/80 flex items-center justify-center text-xs">❓</span><div class="text-left"><b id="tt-qs" class="text-xs text-slate-900 block">100</b><span class="text-[10px] text-slate-500">Questions</span></div></div>
+            <div class="flex items-center justify-center gap-1.5"><span class="w-7 h-7 rounded-full bg-slate-200/80 flex items-center justify-center text-xs">🏅</span><div class="text-left"><b id="tt-marks" class="text-xs text-slate-900 block">200</b><span class="text-[10px] text-slate-500">Marks</span></div></div>
           </div>
-          <div class="space-y-1.5 text-xs text-slate-600">
+          <div class="space-y-1.5 text-xs text-slate-600 leading-relaxed">
             <p class="font-extrabold text-sm text-slate-900">Terms & Conditions</p>
             <ul class="list-disc pl-4 space-y-1">
               <li>Ensure you have a stable internet connection before starting the test.</li>
-              <li>You must attempt the questions within the allotted time.</li>
-              <li>Marks: <b id="tt-scheme">+2.00 correct, -0.25 negative</b>.</li>
-              <li>This test is set up as per the latest SSC exam pattern and difficulty level.</li>
-              <li>Do not close or refresh the app until you submit the test.</li>
+              <li>You must attempt all the questions within the allotted time.</li>
+              <li>The number of questions, duration and maximum marks have been specified above.</li>
+              <li>Marking Scheme: <b id="tt-scheme" class="text-slate-800">+2.00 correct, -0.25 negative</b>. Please attempt carefully.</li>
+              <li>This test is setup as per the latest exam pattern and difficulty level.</li>
+              <li>Make sure that you complete and submit the test before closing the app.</li>
             </ul>
           </div>
-          <button id="tt-attempt-btn" class="w-full bg-[#3b5bdb] text-white py-3.5 rounded-2xl text-sm font-extrabold shadow-lg">Attempt</button>
+          <button id="tt-attempt-btn" class="w-full bg-[#3b5bdb] text-white py-3.5 rounded-xl text-sm font-extrabold shadow-lg">Attempt</button>
         </div>
       </div>
-      <div id="testStartModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-5">
-        <div class="bg-white w-full max-w-sm rounded-3xl p-6 space-y-4 shadow-2xl">
-          <h3 id="ts-title" class="font-extrabold text-lg text-slate-900"></h3>
-          <div class="space-y-2 text-xs text-slate-600">
+
+      <div id="testStartModal" class="hidden fixed inset-0 bg-black/65 z-50 flex items-center justify-center p-5">
+        <div class="bg-white w-full max-w-sm rounded-2xl p-6 space-y-4 shadow-2xl">
+          <h3 id="ts-title" class="font-extrabold text-base text-slate-900 leading-snug"></h3>
+          <div class="space-y-2.5 text-xs text-slate-600 border-y py-3">
             <div class="flex justify-between"><span>Total Number of questions:</span><b id="ts-qs" class="text-slate-900"></b></div>
             <div class="flex justify-between"><span>Total time available:</span><b id="ts-mins" class="text-slate-900"></b></div>
             <div class="flex justify-between"><span>Maximum Marks:</span><b id="ts-marks" class="text-slate-900"></b></div>
           </div>
-          <button id="ts-start-btn" class="w-full bg-[#3b5bdb] text-white py-3 rounded-2xl text-sm font-extrabold shadow">Start test</button>
-          <button onclick="goBack()" class="w-full text-xs font-bold text-slate-400">Cancel</button>
+          <div class="flex flex-col items-center gap-2 pt-1">
+            <button id="ts-start-btn" class="w-44 bg-[#3b5bdb] text-white py-2.5 rounded-xl text-sm font-extrabold shadow">Start test</button>
+            <button onclick="goBack()" class="text-xs font-bold text-slate-400 py-1">Cancel</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="rwaPaletteDrawer" class="hidden fixed inset-0 bg-black/45 z-[55] flex justify-end">
+        <div class="flex-1" onclick="goBack()"></div>
+        <div class="w-[80%] max-w-xs h-full bg-white shadow-2xl flex flex-col">
+          <div class="px-4 py-3 border-b flex items-center justify-between">
+            <h4 id="pal-sec-title" class="font-bold text-sm text-slate-800 truncate">Section</h4>
+            <button onclick="goBack()" class="w-8 h-8 rounded bg-rose-500 text-white font-bold text-sm flex items-center justify-center shrink-0">✕</button>
+          </div>
+          <div id="pal-grid" class="p-3.5 grid grid-cols-6 gap-2 overflow-y-auto max-h-[45%]"></div>
+          <div class="bg-slate-200/90 text-center py-2 font-bold text-xs text-slate-700">Analysis</div>
+          <div id="pal-stats" class="p-4 space-y-2.5 text-xs text-slate-600 flex-1 overflow-y-auto"></div>
+          <div id="pal-extra-info" class="hidden mx-3 mb-2 p-2.5 bg-slate-50 border rounded-xl text-[11px] text-slate-700 space-y-1"></div>
+          <div class="border-t px-4 py-3 flex justify-around text-[11px] font-extrabold text-orange-600">
+            <button onclick="togglePalInfo('inst')">INSTRUCTIONS</button>
+            <button onclick="togglePalInfo('sym')">SYMBOLS</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="rwaSubmitSummary" class="hidden fixed inset-0 bg-white z-[58] flex flex-col">
+        <div class="px-4 py-3.5 border-b bg-white shrink-0">
+          <h3 id="sub-sum-title" class="font-extrabold text-sm text-slate-900">Test Summary</h3>
+        </div>
+        <div id="sub-sum-body" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50"></div>
+        <div class="p-4 bg-white border-t shadow-lg text-center space-y-3 shrink-0">
+          <p class="font-bold text-xs text-slate-800">Are you sure you want to submit the test ?</p>
+          <div class="flex justify-center gap-3">
+            <button onclick="confirmFinalSubmit()" class="px-8 py-2.5 bg-[#3b5bdb] text-white rounded-lg text-xs font-extrabold shadow">Yes</button>
+            <button onclick="goBack()" class="px-8 py-2.5 bg-white border border-slate-300 text-slate-700 rounded-lg text-xs font-extrabold">No</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="rwaSubmittedSheet" class="hidden fixed inset-0 bg-black/55 z-[59] flex items-end justify-center">
+        <div class="bg-white w-full max-w-md rounded-t-3xl p-6 text-center space-y-3.5 shadow-2xl">
+          <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center text-slate-700"><i data-lucide="file-text" class="w-7 h-7"></i></div>
+          <h3 class="font-extrabold text-lg text-slate-900">Quiz Submitted</h3>
+          <p class="text-xs text-slate-500">Your Quiz has ended. Please click below to view your detailed result & analysis.</p>
+          <button onclick="openRwaResultView()" class="w-full bg-[#3b5bdb] text-white py-3.5 rounded-xl text-sm font-extrabold shadow-lg">View Result</button>
         </div>
       </div>
     `);
   }
 
-  let pendingTestObj = null;
-  window.startTestById = function(id) {
-    const t = liveTests.find(x => x.id === id); if (!t) return;
-    if (!hasBatchAccess(t.batchId)) { buyBatchRazorpay(t.batchId); return; }
-    pendingTestObj = t;
-    const qs = t.questions || [], pos = Number(t.posMarks ?? 2), neg = Number(t.negMarks ?? 0.25), maxM = Math.round(qs.length * pos * 100) / 100;
-    const isFree = !t.batchId || t.batchId === 'FREE' || Number((liveBatches.find(x=>x.id===t.batchId)||{}).price||0) === 0;
-    $('tt-badges').innerHTML = `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded ${isFree?'bg-emerald-600 text-white':'bg-orange-500 text-white'}">${isFree?'FREE':'PAID'}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded border border-rose-300 text-rose-600 bg-rose-50">• LIVE</span>`;
-    $('tt-title').innerText = t.title; $('tt-mins').innerText = t.mins || 60; $('tt-qs').innerText = qs.length; $('tt-marks').innerText = maxM;
-    $('tt-scheme').innerText = `+${pos.toFixed(2)} for correct, -${neg.toFixed(2)} negative`;
-    $('tt-attempt-btn').onclick = () => {
-      goBack();
-      $('ts-title').innerText = t.title; $('ts-qs').innerText = qs.length;
-      $('ts-mins').innerText = `${t.mins || 60} mins`; $('ts-marks').innerText = maxM;
-      $('ts-start-btn').onclick = () => { goBack(); launchRwaQuiz(t); };
-      openPushModal('testStartModal');
-    };
-    openPushModal('testTermsModal');
-  };
-
-  // PHOTO 1: FREE WEEKLY TEST EXAM FOLDERS
   window.openWeeklyExamFolders = function(skip = false) {
-    const html = EXAMS.map(ex => {
-      const cnt = liveTests.filter(t => t.tag === 'Free Weekly Test' && (t.exam === ex || t.exam === 'All' || !t.exam)).length;
-      return `<button onclick="openExamWeeklyTests('${ex}')" class="w-full bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between gap-3 text-left">${SERIES_ICON}<div class="flex-1 min-w-0"><p class="font-extrabold text-sm text-slate-900">${ex}</p><p class="text-[11px] text-emerald-700 font-semibold">${cnt} Free Weekly Tests</p></div><span class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 font-bold">›</span></button>`;
+    const customWeekly = liveBatches.filter(b => b.isTestSeries && b.seriesType === 'weekly');
+    let html = customWeekly.map(s => {
+      const cnt = liveTests.filter(t => t.batchId === s.id).length;
+      return `<button onclick="openTestSeriesFolder('${s.id}', true)" class="w-full bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3 text-left active:bg-slate-50">
+        ${folderLogoFrame(s.logo, false)}
+        <div class="flex-1 min-w-0">
+          <p class="font-bold text-sm text-slate-900 leading-snug">${esc(s.title)}</p>
+          <p class="text-[11px] text-emerald-700 font-semibold mt-0.5">🟢 FREE • ${cnt} Tests</p>
+        </div>
+        <span class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">›</span>
+      </button>`;
+    }).join('');
+    html += EXAMS.map(ex => {
+      const cnt = liveTests.filter(t => t.tag === 'Free Weekly Test' && (!t.batchId || t.batchId === 'FREE') && (t.exam === ex || t.exam === 'All' || !t.exam)).length;
+      return `<button onclick="openExamWeeklyTests('${escJs(ex)}')" class="w-full bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3 text-left active:bg-slate-50">
+        ${folderLogoFrame('', false)}
+        <div class="flex-1 min-w-0">
+          <p class="font-bold text-sm text-slate-900 leading-snug">${ex} 2026</p>
+          <p class="text-[11px] text-emerald-700 font-semibold mt-0.5">🟢 FREE • ${cnt} Weekly Tests</p>
+        </div>
+        <span class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">›</span>
+      </button>`;
     }).join('');
     if (skip) { $('list-modal-title').innerText = "Free Weekly Test"; $('list-modal-body').innerHTML = html; $('list-modal-scroll').scrollTop = 0; }
     else openFreshPage("Free Weekly Test", html);
   };
+
   window.openExamWeeklyTests = function(ex) {
-    const l = liveTests.filter(t => t.tag === 'Free Weekly Test' && (t.exam === ex || t.exam === 'All' || !t.exam));
-    openFreshPage(`${ex} — Weekly Tests`, l.length ? l.map(t => testCardHtml(t, true)).join('') : `<div class="bg-white p-6 rounded-xl border text-xs text-slate-400 text-center">${ex} ke liye abhi koi Free Weekly Test nahi hai.</div>`, () => openWeeklyExamFolders(true));
+    const l = liveTests.filter(t => t.tag === 'Free Weekly Test' && (!t.batchId || t.batchId === 'FREE') && (t.exam === ex || t.exam === 'All' || !t.exam));
+    openFreshPage(`${ex} 2026`, l.length ? l.map((t, i) => testCardHtml(t, true, i)).join('') : `<div class="bg-white p-6 rounded-xl border text-xs text-slate-400 text-center">${ex} ke liye abhi koi Free Weekly Test nahi hai.</div>`, () => openWeeklyExamFolders(true));
     lucide.createIcons();
   };
 
-  // PHOTO 1 & 2: PAID TEST SERIES & FREE TEST SERIES FOLDERS
   if ($('tests-container') && !$('tests-tabs-bar')) {
     $('tests-container').insertAdjacentHTML('beforebegin', `<div id="tests-tabs-bar" class="hidden flex gap-2"></div>`);
   }
-  window.openTestSeriesFolder = function(seriesId) {
+
+  window.openTestSeriesFolder = function(seriesId, fromWeekly = false) {
     const s = liveBatches.find(x => x.id === seriesId); if (!s) return;
     if (Number(s.price) > 0 && !hasBatchAccess(seriesId)) { buyBatchRazorpay(seriesId); return; }
     const tests = liveTests.filter(t => t.batchId === seriesId), isFree = Number(s.price) === 0;
-    const html = tests.length ? tests.map(t => testCardHtml(t, isFree)).join('') : `<div class="bg-white p-6 rounded-xl border text-xs text-slate-400 text-center">Admin ne is Test Series mein abhi koi test add nahi kiya hai.</div>`;
-    openFreshPage(s.title, html);
+    const html = tests.length ? tests.map((t, i) => testCardHtml(t, isFree, i)).join('') : `<div class="bg-white p-6 rounded-xl border text-xs text-slate-400 text-center">Admin ne is Test Series mein abhi koi test add nahi kiya hai.</div>`;
+    openFreshPage(s.title, html, fromWeekly ? () => openWeeklyExamFolders(true) : null);
     lucide.createIcons();
   };
+
   window.openTestsByTag = function(tag) {
     switchTab('tests');
     const bar = $('tests-tabs-bar');
@@ -213,137 +309,446 @@
       const seriesFolders = liveBatches.filter(b => b.isTestSeries && Number(b.price) > 0), seriesIds = seriesFolders.map(b => b.id);
       let html = seriesFolders.map(s => {
         const o = hasBatchAccess(s.id), cnt = liveTests.filter(t => t.batchId === s.id).length;
-        return `<div onclick="${o?`openTestSeriesFolder('${s.id}')`:`buyBatchRazorpay('${s.id}')`}" class="bg-white card-ui rounded-2xl border border-slate-200 shadow-sm p-3.5 flex items-center justify-between gap-3 cursor-pointer">
-          ${SERIES_ICON}
+        return `<div onclick="${o?`openTestSeriesFolder('${s.id}')`:`buyBatchRazorpay('${s.id}')`}" class="bg-white card-ui rounded-2xl border border-amber-200 shadow-sm p-3 flex items-center gap-3 cursor-pointer">
+          ${folderLogoFrame(s.logo, true)}
           <div class="flex-1 min-w-0">
-            <h4 class="font-extrabold text-sm text-slate-900 truncate">${s.title}</h4>
-            <p class="text-[11px] text-slate-500 mt-0.5">${cnt} Tests • ${s.exam||'All'} • <b class="${o?'text-emerald-600':'text-[#2740a8]'}">${o?'Unlocked ✅':'₹'+s.price}</b></p>
+            <div class="flex items-center gap-1.5 mb-0.5">
+              <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-gradient-to-r from-amber-500 to-orange-500 text-white">PAID</span>
+              <span class="text-[10px] font-bold text-slate-500">${s.exam||'All'}</span>
+            </div>
+            <h4 class="font-extrabold text-sm text-slate-900 leading-snug truncate">${esc(s.title)}</h4>
+            <p class="text-[11px] text-slate-500 mt-0.5">${cnt} Tests • <b class="${o?'text-emerald-600':'text-orange-600'}">${o?'Unlocked ✅':'₹'+s.price}</b></p>
             ${s.couponCode && !o?`<span class="inline-block mt-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded">Code: ${s.couponCode} → ₹${s.discountPrice}</span>`:''}
           </div>
-          <span class="px-3 py-1.5 rounded-xl text-[11px] font-bold shrink-0 ${o?'bg-emerald-600 text-white':'bg-[#0891b2] text-white'}">${o?'Open ›':`Buy ₹${s.price}`}</span>
+          <span class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold shrink-0 ${o?'bg-emerald-600 text-white':'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-sm'}">${o?'Open ›':`Buy ₹${s.price}`}</span>
         </div>`;
       }).join('');
       const loosePaid = liveTests.filter(t => !seriesIds.includes(t.batchId) && (t.tag === 'Paid Test Series' || (t.batchId && t.batchId !== 'FREE' && Number((liveBatches.find(x=>x.id===t.batchId)||{}).price||0) > 0)));
-      html += loosePaid.map(t => testCardHtml(t, false)).join('');
+      html += loosePaid.map((t, i) => testCardHtml(t, false, i)).join('');
       $('tests-container').innerHTML = html || `<p class="text-xs text-slate-400 text-center py-8">Abhi koi Paid Test Series nahi hai.</p>`;
     } else {
       $('tests-tab-title').innerText = 'Free Test Series';
-      const freeFolders = liveBatches.filter(b => b.isTestSeries && Number(b.price) === 0), freeIds = freeFolders.map(b => b.id);
+      const freeFolders = liveBatches.filter(b => b.isTestSeries && b.seriesType !== 'weekly' && Number(b.price) === 0), freeIds = freeFolders.map(b => b.id);
       let html = freeFolders.map(s => {
         const cnt = liveTests.filter(t => t.batchId === s.id).length;
-        return `<div onclick="openTestSeriesFolder('${s.id}')" class="bg-white card-ui rounded-2xl border border-slate-200 shadow-sm p-3.5 flex items-center justify-between gap-3 cursor-pointer">
-          ${SERIES_ICON}
+        return `<div onclick="openTestSeriesFolder('${s.id}')" class="bg-white card-ui rounded-2xl border border-slate-200 shadow-sm p-3 flex items-center gap-3 cursor-pointer">
+          ${folderLogoFrame(s.logo, false)}
           <div class="flex-1 min-w-0">
-            <h4 class="font-extrabold text-sm text-slate-900 truncate">${s.title}</h4>
-            <p class="text-[11px] text-emerald-700 font-semibold mt-0.5">${cnt} Free Tests • ${s.exam||'All'}</p>
+            <div class="flex items-center gap-1.5 mb-0.5">
+              <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-600 text-white">FREE</span>
+              <span class="text-[10px] font-bold text-slate-500">${s.exam||'All'}</span>
+            </div>
+            <h4 class="font-extrabold text-sm text-slate-900 leading-snug truncate">${esc(s.title)}</h4>
+            <p class="text-[11px] text-emerald-700 font-semibold mt-0.5">${cnt} Free Tests</p>
           </div>
-          <span class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-600 font-bold shrink-0">›</span>
+          <span class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">›</span>
         </div>`;
       }).join('');
       const looseFree = liveTests.filter(t => !freeIds.includes(t.batchId) && (!t.batchId || t.batchId === 'FREE') && t.tag !== 'Paid Test Series');
-      html += looseFree.map(t => testCardHtml(t, true)).join('');
+      html += looseFree.map((t, i) => testCardHtml(t, true, i)).join('');
       $('tests-container').innerHTML = html || `<p class="text-xs text-slate-400 text-center py-8">Abhi koi Free Test Series nahi hai.</p>`;
     }
     lucide.createIcons();
   };
 
-  // PHOTO 5: RWA-STYLE EXAM HALL QUIZ ENGINE (Sections, Mark for Review, +2.00 / -0.25, Report, Bilingual)
-  let reviewFlags = [], curPosMarks = 2, curNegMarks = 0.25, wrongQs = [];
+  let activeTestObj = null, reviewFlags = [], visitedFlags = [], curPosMarks = 2, curNegMarks = 0.25;
+  let quizStartTime = 0, quizElapsedSecs = 0, wrongQs = [], lastRankInfo = { rank: 1, total: 1, percentile: 100 };
+
+  window.startTestById = function(id) {
+    const t = liveTests.find(x => x.id === id); if (!t) return;
+    if (!hasBatchAccess(t.batchId)) { buyBatchRazorpay(t.batchId); return; }
+    const qs = t.questions || [];
+    if (!qs.length) return alert("Is test mein abhi questions nahi hain!");
+    const pos = Number(t.posMarks ?? 2), neg = Number(t.negMarks ?? 0.25), maxM = Math.round(qs.length * pos * 100) / 100;
+    const batchObj = liveBatches.find(x => x.id === t.batchId);
+    const isFree = !t.batchId || t.batchId === 'FREE' || Number((batchObj||{}).price || 0) === 0;
+    $('tt-badges').innerHTML = `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded ${isFree?'bg-emerald-600 text-white':'bg-gradient-to-r from-amber-500 to-orange-500 text-white'}">${isFree?'FREE':'PAID'}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded border border-rose-300 text-rose-600 bg-rose-50">• LIVE</span>`;
+    $('tt-date').innerText = formatTestDate(t.createdAt);
+    $('tt-title').innerText = t.title; $('tt-mins').innerText = t.mins || 60; $('tt-qs').innerText = qs.length; $('tt-marks').innerText = maxM;
+    $('tt-scheme').innerText = `+${pos.toFixed(2)} for correct, -${neg.toFixed(2)} negative`;
+    $('tt-attempt-btn').onclick = () => {
+      goBack();
+      $('ts-title').innerText = t.title; $('ts-qs').innerText = qs.length;
+      $('ts-mins').innerText = `${t.mins || 60} mins`; $('ts-marks').innerText = maxM;
+      $('ts-start-btn').onclick = () => { goBack(); launchRwaQuiz(t); };
+      openPushModal('testStartModal');
+    };
+    openPushModal('testTermsModal');
+  };
+
+  function getTestSections() {
+    const secs = [];
+    activeQuestions.forEach(q => {
+      const s = q.section || 'General';
+      if (!secs.includes(s)) secs.push(s);
+    });
+    return secs;
+  }
+
   function launchRwaQuiz(test) {
     const qs = test.questions || []; if (!qs.length) return alert("Questions empty!");
-    activeQuestions = qs; userAnswers = new Array(qs.length).fill(null); reviewFlags = new Array(qs.length).fill(false);
-    quizIdx = 0; quizSubmitted = false; curPosMarks = Number(test.posMarks ?? 2); curNegMarks = Number(test.negMarks ?? 0.25);
+    activeTestObj = test;
+    activeQuestions = qs;
+    userAnswers = new Array(qs.length).fill(null);
+    reviewFlags = new Array(qs.length).fill(false);
+    visitedFlags = new Array(qs.length).fill(false);
+    visitedFlags[0] = true;
+    quizIdx = 0; quizSubmitted = false;
+    curPosMarks = Number(test.posMarks ?? 2); curNegMarks = Number(test.negMarks ?? 0.25);
+    quizStartTime = Date.now(); quizElapsedSecs = 0;
+
+    const batchObj = liveBatches.find(x => x.id === test.batchId);
+    const isPaid = !!(batchObj && Number(batchObj.price) > 0);
+    const logoSrc = (batchObj && batchObj.logo) || appConfig.appLogo || '';
+
     const hdr = $('quizModal').firstElementChild;
-    hdr.className = "bg-white border-b px-3 py-2.5 flex items-center justify-between shrink-0";
-    hdr.innerHTML = `<div class="flex items-center gap-2 min-w-0"><button onclick="goBack()" class="p-1 bg-slate-100 rounded-full text-slate-700"><i data-lucide="arrow-left" class="w-4 h-4"></i></button><div class="w-8 h-8 rounded-full rwa-header text-white flex items-center justify-center font-extrabold text-[8px] shrink-0">SSC</div><h3 id="quiz-title" class="font-bold text-xs text-slate-900 truncate">${test.title}</h3></div><div class="text-right shrink-0"><p class="text-[9px] text-slate-400 font-bold">Time Left</p><span id="quiz-timer" class="bg-amber-200 text-slate-900 px-2 py-0.5 rounded text-xs font-mono font-extrabold">00:00</span></div>`;
+    hdr.className = "bg-white border-b px-3 py-2 flex items-center justify-between shrink-0";
+    hdr.innerHTML = `<div class="flex items-center gap-2 min-w-0">
+      <button onclick="confirmExitQuiz()" class="p-1 bg-slate-100 rounded-full text-slate-700 shrink-0"><i data-lucide="arrow-left" class="w-4 h-4"></i></button>
+      ${getLogoHtml(logoSrc, 'w-9 h-9', isPaid)}
+      <h3 id="quiz-title" class="font-bold text-xs text-slate-800 truncate">${esc(test.title)}</h3>
+    </div>
+    <div class="text-right shrink-0">
+      <p class="text-[9px] text-slate-500 font-bold leading-none mb-0.5">Time Left</p>
+      <span id="quiz-timer" class="bg-amber-200 text-slate-900 px-2.5 py-0.5 rounded text-xs font-mono font-extrabold">${formatHMS((test.mins||60)*60)}</span>
+    </div>`;
+
     $('quiz-footer').className = "hidden";
     openPushModal('quizModal');
     renderRwaQuestion();
+
     clearInterval(quizTimerInterval);
     let secs = (test.mins || 60) * 60;
     quizTimerInterval = setInterval(() => {
-      secs--;
-      const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
-      $('quiz-timer').innerText = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-      if (secs <= 0) { clearInterval(quizTimerInterval); submitQuiz(true); }
+      secs--; quizElapsedSecs++;
+      if ($('quiz-timer')) $('quiz-timer').innerText = formatHMS(secs);
+      if (secs <= 0) { clearInterval(quizTimerInterval); finalizeAndShowSubmitted(); }
     }, 1000);
     lucide.createIcons();
   }
+
+  window.confirmExitQuiz = function() {
+    if (quizSubmitted || confirm("Kya aap test beech mein band karna chahte hain?")) goBack();
+  };
+
   function renderRwaQuestion() {
+    visitedFlags[quizIdx] = true;
     const q = activeQuestions[quizIdx], ch = userAnswers[quizIdx];
-    const secs = [...new Set(activeQuestions.map(x => x.section || 'All Questions'))];
-    const curSec = q.section || 'All Questions';
-    $('quiz-palette').className = "bg-white border-b px-3 py-2 space-y-2 shrink-0";
+    const secs = getTestSections(), curSec = q.section || 'General';
+
+    $('quiz-palette').className = "bg-white border-b px-2.5 py-2 space-y-2 shrink-0";
     $('quiz-palette').innerHTML = `
-      <div class="flex gap-1.5 overflow-x-auto no-scrollbar">${secs.map(s => `<button onclick="jumpToSection('${s}')" class="px-3 py-1.5 rounded-lg text-[11px] font-bold shrink-0 ${s===curSec?'bg-emerald-600 text-white':'bg-[#3b5bdb] text-white opacity-85'}">${s}</button>`).join('')}</div>
-      <div class="grid grid-cols-4 gap-1.5">
-        <button onclick="markReviewNext()" class="bg-slate-800 text-white py-1.5 rounded-lg text-[10px] font-bold">Mark Review</button>
-        <button onclick="saveNextRwa()" class="bg-slate-800 text-white py-1.5 rounded-lg text-[10px] font-bold">Save & Next</button>
-        <button onclick="clearRwaAns()" class="bg-slate-800 text-white py-1.5 rounded-lg text-[10px] font-bold">Clear</button>
-        <button onclick="submitQuiz(false)" class="bg-emerald-700 text-white py-1.5 rounded-lg text-[10px] font-bold">Submit Test</button>
+      <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+        ${secs.map(s => `<button onclick="jumpToSection('${escJs(s)}')" class="px-3 py-1.5 rounded-md text-[11px] font-bold shrink-0 shadow-sm ${s===curSec?'bg-emerald-700 text-white':'bg-[#3b5bdb] text-white'}">${esc(s)}</button>`).join('')}
       </div>
-      <div class="flex justify-between items-center text-[10px] font-semibold">
-        <span><span class="text-emerald-700">Marks for correct: +${curPosMarks.toFixed(2)}</span> | <span class="text-red-600">Negative: -${curNegMarks.toFixed(2)}</span></span>
-        <div class="flex gap-1 overflow-x-auto no-scrollbar max-w-[42%]">${activeQuestions.map((_,i) => `<button onclick="jumpRwa(${i})" class="w-6 h-6 rounded text-[10px] shrink-0 ${reviewFlags[i]?'bg-purple-600 text-white':(userAnswers[i]!==null?'bg-emerald-600 text-white':'bg-slate-100 text-slate-700')} ${i===quizIdx?'ring-2 ring-[#3b5bdb] font-extrabold':''}">${i+1}</button>`).join('')}</div>
+      <div class="grid grid-cols-5 gap-1">
+        <button onclick="markReviewNext()" class="bg-slate-800 text-white py-1.5 px-1 rounded text-[9.5px] font-bold leading-tight">Mark for<br>Review</button>
+        <button onclick="saveNextRwa()" class="bg-slate-800 text-white py-1.5 px-1 rounded text-[9.5px] font-bold leading-tight">Save &<br>Next</button>
+        <button onclick="clearRwaAns()" class="bg-slate-800 text-white py-1.5 px-1 rounded text-[9.5px] font-bold leading-tight">Clear</button>
+        <button onclick="submitSectionRwa()" class="bg-slate-800 text-white py-1.5 px-1 rounded text-[9.5px] font-bold leading-tight">Submit<br>Section</button>
+        <button onclick="openSubmitSummary()" class="bg-slate-900 text-white py-1.5 px-1 rounded text-[9.5px] font-bold leading-tight">Submit<br>Test</button>
+      </div>
+      <div class="flex justify-between items-center pt-0.5">
+        <span class="text-[10.5px] font-semibold text-slate-600">Marks for correct answer: <b class="text-emerald-700">+${curPosMarks.toFixed(2)}</b> | Negative: <b class="text-rose-600">-${curNegMarks.toFixed(2)}</b></span>
+        <button onclick="reportRwaQuestion()" class="bg-rose-500 text-white px-2.5 py-1 rounded text-[10px] font-bold shrink-0 shadow-sm">Report</button>
       </div>`;
+
+    const optsEn = q.opts_en || [], optsHi = q.opts_hi || [];
+    $('quiz-body').className = "flex-1 p-3.5 pb-20 overflow-y-auto space-y-3 bg-white relative";
     $('quiz-body').innerHTML = `
-      <div class="flex items-center justify-between border-b pb-2">
-        <span class="text-xs font-extrabold text-slate-800">Question No. : ${quizIdx+1} / ${activeQuestions.length}</span>
-        <div class="flex items-center gap-2">
-          <button onclick="reportRwaQuestion()" class="bg-red-500 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold">Report</button>
-          <button onclick="saveCurrentQuestion()" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-[10px] font-bold">🔖 Save</button>
-        </div>
+      <div class="text-xs font-semibold text-slate-600">Question No. : <b class="text-slate-900">${quizIdx+1}</b> <span class="text-slate-400">/ ${activeQuestions.length}</span></div>
+      <div class="flex items-center justify-between border-y py-2">
+        <span class="font-bold text-xs text-slate-800">${esc(curSec)}</span>
+        <button onclick="saveCurrentQuestion()" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 shadow-sm"><i data-lucide="bookmark" class="w-3.5 h-3.5"></i> Save</button>
       </div>
-      <div class="bg-white border rounded-2xl p-4 space-y-2 shadow-sm">
-        <p class="font-semibold text-sm text-slate-900 leading-relaxed">${q.q_en}</p>
-        ${q.q_hi && q.q_hi !== q.q_en ? `<p class="text-sm text-slate-700 pt-1 border-t">${q.q_hi}</p>` : ''}
+      <div class="py-1 space-y-2">
+        <p class="font-medium text-[14px] text-slate-900 leading-relaxed">${esc(q.q_en)}</p>
+        ${q.q_hi && q.q_hi !== q.q_en ? `<p class="text-[14px] text-slate-800 leading-relaxed">${esc(q.q_hi)}</p>` : ''}
       </div>
-      <div class="space-y-2.5">
-        ${(q.opts_en||[]).map((o,i) => `<button onclick="selectRwaOpt(${i})" class="w-full text-left p-3.5 rounded-xl border flex items-center gap-3 text-xs font-semibold ${ch===i?'border-2 border-[#3b5bdb] bg-indigo-50 text-[#1a2e8a]':'bg-white border-slate-200'}"><span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${ch===i?'border-[#3b5bdb] bg-[#3b5bdb] text-white':'border-slate-300'}">${ch===i?'✓':''}</span><span>${o}</span></button>`).join('')}
+      <div class="divide-y border-y">
+        ${optsEn.map((o, i) => {
+          const hi = optsHi[i] && optsHi[i] !== o ? ` / ${optsHi[i]}` : '';
+          const sel = ch === i;
+          return `<button onclick="selectRwaOpt(${i})" class="w-full text-left py-3.5 px-2 flex items-center gap-3 text-[13px] ${sel?'bg-indigo-50/90 font-bold text-[#1a2e8a]':'text-slate-700'}">
+            <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${sel?'border-[#3b5bdb]':'border-slate-400'}">${sel?'<span class="w-2.5 h-2.5 rounded-full bg-[#3b5bdb]"></span>':''}</span>
+            <span class="leading-snug">${esc(o + hi)}</span>
+          </button>`;
+        }).join('')}
       </div>
       <div class="flex justify-between pt-2">
-        <button onclick="prevRwa()" ${quizIdx===0?'disabled':''} class="px-4 py-2 bg-slate-200 rounded-xl text-xs font-bold text-slate-800">← Previous</button>
-        <button onclick="saveNextRwa()" class="px-5 py-2 bg-[#3b5bdb] text-white rounded-xl text-xs font-bold">${quizIdx===activeQuestions.length-1?'Finish & Submit':'Save & Next →'}</button>
-      </div>`;
+        <button onclick="prevRwa()" ${quizIdx===0?'disabled':''} class="px-4 py-2 bg-slate-100 border rounded-xl text-xs font-bold text-slate-700 disabled:opacity-40">← Previous</button>
+        <button onclick="saveNextRwa()" class="px-5 py-2 bg-[#3b5bdb] text-white rounded-xl text-xs font-bold shadow">${quizIdx===activeQuestions.length-1?'Submit Test':'Save & Next →'}</button>
+      </div>
+      <button onclick="openRwaPalette()" class="fixed bottom-5 right-4 w-12 h-12 rounded-full bg-[#3b5bdb] text-white shadow-2xl flex items-center justify-center z-20 active:scale-95">
+        <i data-lucide="align-justify" class="w-5 h-5"></i>
+      </button>`;
+    lucide.createIcons();
   }
-  window.jumpToSection = s => { const idx = activeQuestions.findIndex(q => (q.section || 'All Questions') === s); if (idx >= 0) { quizIdx = idx; renderRwaQuestion(); } };
+
+  window.jumpToSection = s => { const idx = activeQuestions.findIndex(q => (q.section || 'General') === s); if (idx >= 0) { quizIdx = idx; renderRwaQuestion(); } };
   window.jumpRwa = i => { quizIdx = i; renderRwaQuestion(); };
   window.prevRwa = () => { if (quizIdx > 0) { quizIdx--; renderRwaQuestion(); } };
   window.selectRwaOpt = i => { userAnswers[quizIdx] = i; reviewFlags[quizIdx] = false; renderRwaQuestion(); };
   window.clearRwaAns = () => { userAnswers[quizIdx] = null; reviewFlags[quizIdx] = false; renderRwaQuestion(); };
   window.markReviewNext = () => { reviewFlags[quizIdx] = true; if (quizIdx < activeQuestions.length - 1) quizIdx++; renderRwaQuestion(); };
-  window.saveNextRwa = () => { if (quizIdx < activeQuestions.length - 1) { quizIdx++; renderRwaQuestion(); } else submitQuiz(false); };
+  window.saveNextRwa = () => { if (quizIdx < activeQuestions.length - 1) { quizIdx++; renderRwaQuestion(); } else openSubmitSummary(); };
+  window.submitSectionRwa = () => {
+    const secs = getTestSections(), curSec = activeQuestions[quizIdx].section || 'General';
+    const nextPos = secs.indexOf(curSec) + 1;
+    if (nextPos < secs.length) jumpToSection(secs[nextPos]);
+    else openSubmitSummary();
+  };
+
+  window.openRwaPalette = function() {
+    const curSec = (activeQuestions[quizIdx] || {}).section || 'General';
+    $('pal-sec-title').innerText = curSec;
+    const secIndices = [];
+    activeQuestions.forEach((q, i) => { if ((q.section || 'General') === curSec) secIndices.push(i); });
+    let ansC = 0, notAnsC = 0, revC = 0, notVisC = 0;
+    $('pal-grid').innerHTML = secIndices.map((gi, localIdx) => {
+      let cls = 'bg-[#4c6ef5] text-white';
+      if (reviewFlags[gi]) { cls = 'bg-purple-600 text-white'; revC++; }
+      else if (userAnswers[gi] !== null) { cls = 'bg-emerald-600 text-white'; ansC++; }
+      else if (visitedFlags[gi]) { cls = 'bg-amber-400 text-slate-900'; notAnsC++; }
+      else { notVisC++; }
+      return `<button onclick="goBack();jumpRwa(${gi})" class="h-8 rounded-md text-xs font-bold ${cls} ${gi===quizIdx?'ring-2 ring-slate-900':''}">${localIdx + 1}</button>`;
+    }).join('');
+    $('pal-stats').innerHTML = `
+      <div class="flex justify-between items-center"><span>Answered</span><span class="min-w-[28px] text-center py-0.5 px-1.5 rounded bg-emerald-100 text-emerald-800 font-extrabold">${String(ansC).padStart(2,'0')}</span></div>
+      <div class="flex justify-between items-center"><span>Not Answered</span><span class="min-w-[28px] text-center py-0.5 px-1.5 rounded bg-amber-200 text-amber-900 font-extrabold">${String(notAnsC + notVisC).padStart(2,'0')}</span></div>
+      <div class="flex justify-between items-center"><span>Marked for Review</span><span class="min-w-[28px] text-center py-0.5 px-1.5 rounded bg-purple-100 text-purple-800 font-extrabold">${String(revC).padStart(2,'0')}</span></div>
+      <div class="flex justify-between items-center"><span>Not Visited</span><span class="min-w-[28px] text-center py-0.5 px-1.5 rounded bg-indigo-100 text-indigo-800 font-extrabold">${String(notVisC).padStart(2,'0')}</span></div>`;
+    $('pal-extra-info').classList.add('hidden');
+    openPushModal('rwaPaletteDrawer');
+  };
+
+  window.togglePalInfo = function(mode) {
+    const box = $('pal-extra-info');
+    box.classList.remove('hidden');
+    if (mode === 'inst') {
+      box.innerHTML = `<b class="text-slate-900">Instructions:</b><p>• Correct: +${curPosMarks.toFixed(2)} | Negative: -${curNegMarks.toFixed(2)}</p><p>• Tap any question number to jump directly.</p><p>• Click Submit Test when finished.</p>`;
+    } else {
+      box.innerHTML = `<b class="text-slate-900">Color Symbols:</b>
+        <div class="grid grid-cols-2 gap-1 pt-1">
+          <span><b class="text-emerald-600">■</b> Answered</span>
+          <span><b class="text-amber-500">■</b> Not Answered</span>
+          <span><b class="text-purple-600">■</b> Mark Review</span>
+          <span><b class="text-[#4c6ef5]">■</b> Not Visited</span>
+        </div>`;
+    }
+  };
+
+  window.openSubmitSummary = function() {
+    if (quizSubmitted) return;
+    $('sub-sum-title').innerText = (activeTestObj && activeTestObj.title) || 'Test Summary';
+    const secs = getTestSections();
+    $('sub-sum-body').innerHTML = secs.map((s, si) => {
+      let tot = 0, ans = 0, rev = 0, notVis = 0;
+      activeQuestions.forEach((q, i) => {
+        if ((q.section || 'General') === s) {
+          tot++;
+          if (userAnswers[i] !== null) ans++;
+          if (reviewFlags[i]) rev++;
+          if (!visitedFlags[i]) notVis++;
+        }
+      });
+      return `<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2.5 shadow-sm">
+        <div><p class="text-[10px] font-bold text-slate-400">Section ${si+1}</p><h4 class="font-extrabold text-sm text-slate-900">${esc(s)}</h4></div>
+        <div class="space-y-2 text-xs text-slate-600 pt-1">
+          <div class="flex justify-between items-center"><span class="flex items-center gap-2"><i data-lucide="help-circle" class="w-4 h-4 text-slate-400"></i> Number of Questions</span><b class="text-slate-900">${tot}</b></div>
+          <div class="flex justify-between items-center"><span class="flex items-center gap-2"><i data-lucide="list-checks" class="w-4 h-4 text-emerald-500"></i> Answered Questions</span><b class="text-emerald-700">${ans}</b></div>
+          <div class="flex justify-between items-center"><span class="flex items-center gap-2"><i data-lucide="bookmark" class="w-4 h-4 text-purple-500"></i> Marked For Review</span><b class="text-purple-700">${rev}</b></div>
+          <div class="flex justify-between items-center"><span class="flex items-center gap-2"><i data-lucide="minus-circle" class="w-4 h-4 text-slate-400"></i> Not Visited</span><b class="text-slate-700">${notVis}</b></div>
+        </div>
+      </div>`;
+    }).join('');
+    openPushModal('rwaSubmitSummary');
+    lucide.createIcons();
+  };
+
+  window.confirmFinalSubmit = function() {
+    goBack();
+    finalizeAndShowSubmitted();
+  };
+
+  async function finalizeAndShowSubmitted() {
+    if (quizSubmitted) return;
+    quizSubmitted = true;
+    clearInterval(quizTimerInterval);
+    quizElapsedSecs = Math.max(1, Math.round((Date.now() - quizStartTime) / 1000));
+
+    let c = 0, w = 0, s = 0; wrongQs = [];
+    activeQuestions.forEach((q, i) => {
+      if (userAnswers[i] === null) { s++; wrongQs.push(q); }
+      else if (Number(userAnswers[i]) === Number(q.ans)) c++;
+      else { w++; wrongQs.push(q); }
+    });
+    const netMarks = Math.round(((c * curPosMarks) - (w * curNegMarks)) * 100) / 100;
+    const acc = (c + w) > 0 ? Math.round((c / (c + w)) * 100) : 0;
+
+    const hist = JSON.parse(localStorage.getItem('ssc_prog') || '[]');
+    hist.unshift({ t: (activeTestObj && activeTestObj.title) || 'Test', c, tot: activeQuestions.length, acc, dt: new Date().toLocaleDateString() });
+    localStorage.setItem('ssc_prog', JSON.stringify(hist.slice(0, 25)));
+
+    lastRankInfo = { rank: 1, total: 1, percentile: activeQuestions.length ? Math.min(99.9, Math.max(1, Math.round((c / activeQuestions.length) * 1000) / 10)) : 0 };
+    if (currentUser && activeTestObj && activeTestObj.id) {
+      try {
+        const docId = `${activeTestObj.id}_${currentUser.uid}`;
+        await db.collection('test_attempts').doc(docId).set({
+          testId: activeTestObj.id, userId: currentUser.uid, userName: userProfile.name || 'Student',
+          score: netMarks, correct: c, wrong: w, skipped: s, timeSecs: quizElapsedSecs, createdAt: Date.now()
+        });
+        const snap = await db.collection('test_attempts').where('testId', '==', activeTestObj.id).get();
+        const scores = snap.docs.map(d => Number(d.data().score || 0)).sort((a, b) => b - a);
+        const total = Math.max(1, scores.length);
+        const rank = scores.findIndex(sc => sc <= netMarks) + 1 || total;
+        const pct = total === 1 ? (c > 0 ? 100 : 0) : Math.round(((total - rank) / total) * 1000) / 10;
+        lastRankInfo = { rank, total, percentile: pct };
+      } catch (_) {}
+    }
+
+    $('rwaSubmittedSheet').classList.remove('hidden');
+    lucide.createIcons();
+  }
+
+  window.submitQuiz = function(auto = false) {
+    if (auto) finalizeAndShowSubmitted();
+    else openSubmitSummary();
+  };
+
+  window.openRwaResultView = function(secFilter = 'Overall') {
+    $('rwaSubmittedSheet').classList.add('hidden');
+    const secs = getTestSections();
+    const hdr = $('quizModal').firstElementChild;
+    hdr.className = "rwa-header text-white px-4 py-3.5 flex items-center gap-3 shrink-0 shadow";
+    hdr.innerHTML = `<button onclick="goBack()" class="p-1 bg-white/20 rounded-full"><i data-lucide="arrow-left" class="w-5 h-5"></i></button><h3 class="font-extrabold text-base">Results</h3>`;
+
+    const tabList = ['Overall', ...secs];
+    $('quiz-palette').className = "bg-white border-b px-3 py-2.5 flex gap-2 overflow-x-auto no-scrollbar shrink-0";
+    $('quiz-palette').innerHTML = tabList.map(t => `<button onclick="openRwaResultView('${escJs(t)}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold shrink-0 ${t===secFilter?'bg-slate-800 text-white shadow':'bg-slate-100 text-slate-600'}">${esc(t)}</button>`).join('');
+
+    let tot = 0, c = 0, w = 0, s = 0;
+    activeQuestions.forEach((q, i) => {
+      if (secFilter !== 'Overall' && (q.section || 'General') !== secFilter) return;
+      tot++;
+      if (userAnswers[i] === null) s++;
+      else if (Number(userAnswers[i]) === Number(q.ans)) c++;
+      else w++;
+    });
+    const att = c + w;
+    const netMarks = Math.round(((c * curPosMarks) - (w * curNegMarks)) * 100) / 100;
+    const maxMarks = Math.round((tot * curPosMarks) * 100) / 100;
+    const acc = att > 0 ? Math.round((c / att) * 100) : 0;
+
+    const R = 42, C = 2 * Math.PI * R;
+    const cLen = tot ? (c / tot) * C : 0;
+    const wLen = tot ? (w / tot) * C : 0;
+
+    $('quiz-body').className = "flex-1 p-4 pb-20 overflow-y-auto space-y-4 bg-[#f4f6fb]";
+    $('quiz-body').innerHTML = `
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 shadow-sm">
+        <h4 class="font-extrabold text-sm text-slate-900">${secFilter === 'Overall' ? 'Overall Performance Summary' : esc(secFilter) + ' Summary'}</h4>
+        <div class="grid grid-cols-2 gap-3.5">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="award" class="w-5 h-5"></i></div>
+            <div><p class="font-extrabold text-sm text-slate-900">${lastRankInfo.rank} <span class="text-[11px] font-semibold text-slate-400">/ ${lastRankInfo.total}</span></p><p class="text-[11px] text-slate-500">Rank</p></div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="star" class="w-5 h-5"></i></div>
+            <div><p class="font-extrabold text-sm text-slate-900">${netMarks} <span class="text-[11px] font-semibold text-slate-400">/ ${maxMarks}</span></p><p class="text-[11px] text-slate-500">Score</p></div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full bg-cyan-500 text-white flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="clipboard-check" class="w-5 h-5"></i></div>
+            <div><p class="font-extrabold text-sm text-slate-900">${att} <span class="text-[11px] font-semibold text-slate-400">/ ${tot}</span></p><p class="text-[11px] text-slate-500">Attempted</p></div>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="target" class="w-5 h-5"></i></div>
+            <div><p class="font-extrabold text-sm text-slate-900">${acc}%</p><p class="text-[11px] text-slate-500">Accuracy</p></div>
+          </div>
+          <div class="flex items-center gap-2.5 col-span-2">
+            <div class="w-10 h-10 rounded-full bg-indigo-500 text-white flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="gauge" class="w-5 h-5"></i></div>
+            <div><p class="font-extrabold text-sm text-slate-900">${lastRankInfo.percentile}%</p><p class="text-[11px] text-slate-500">Percentile</p></div>
+          </div>
+        </div>
+        <div class="border-t pt-3 flex items-center justify-between text-xs text-slate-600">
+          <span class="flex items-center gap-1.5 font-semibold"><i data-lucide="clock" class="w-4 h-4 text-slate-400"></i> Total Time Spent</span>
+          <b class="font-mono text-slate-900">${formatHMS(quizElapsedSecs)}</b>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
+        <h4 class="font-extrabold text-sm text-slate-900">Attempt Analysis (${esc(secFilter)})</h4>
+        <div class="flex flex-col items-center py-2">
+          <div class="relative w-36 h-36">
+            <svg viewBox="0 0 100 100" class="w-full h-full">
+              <circle cx="50" cy="50" r="${R}" fill="none" stroke="#e2e8f0" stroke-width="11"/>
+              ${cLen > 0 ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="#10b981" stroke-width="11" stroke-dasharray="${cLen} ${C}" transform="rotate(-90 50 50)"/>` : ''}
+              ${wLen > 0 ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="#ef4444" stroke-width="11" stroke-dasharray="${wLen} ${C}" stroke-dashoffset="${-cLen}" transform="rotate(-90 50 50)"/>` : ''}
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span class="font-extrabold text-2xl text-slate-800">${tot}</span>
+              <span class="text-[10px] font-semibold text-slate-500">Total Qs</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 w-full pt-3 text-center text-xs">
+            <div class="bg-emerald-50 border border-emerald-200 rounded-xl py-2"><b class="text-emerald-700 text-sm">${c}</b><p class="text-[10px] text-emerald-700 font-semibold">Correct</p></div>
+            <div class="bg-rose-50 border border-rose-200 rounded-xl py-2"><b class="text-rose-600 text-sm">${w}</b><p class="text-[10px] text-rose-600 font-semibold">Wrong</p></div>
+            <div class="bg-slate-100 border border-slate-200 rounded-xl py-2"><b class="text-slate-700 text-sm">${s}</b><p class="text-[10px] text-slate-600 font-semibold">Skipped</p></div>
+          </div>
+        </div>
+      </div>
+
+      ${wrongQs.length ? `<button id="ai-coach-btn" onclick="explainQuizMistakes()" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-3 rounded-xl text-xs font-bold shadow">🤖 AI Weak-Topic Coach (Explain Mistakes)</button><div id="ai-coach-out" class="hidden bg-white border border-purple-200 rounded-xl p-3 text-xs text-slate-700 whitespace-pre-line"></div>` : ''}
+    `;
+
+    $('quiz-footer').className = "p-3 bg-white border-t shrink-0";
+    $('quiz-footer').innerHTML = `<button onclick="openRwaSolutions('all')" class="w-full bg-[#3b5bdb] text-white py-3 rounded-xl text-sm font-extrabold shadow-md">View Solutions</button>`;
+    lucide.createIcons();
+  };
+
+  window.openRwaSolutions = function(filter = 'all') {
+    const hdr = $('quizModal').firstElementChild;
+    hdr.className = "rwa-header text-white px-4 py-3.5 flex items-center gap-3 shrink-0 shadow";
+    hdr.innerHTML = `<button onclick="openRwaResultView('Overall')" class="p-1 bg-white/20 rounded-full"><i data-lucide="arrow-left" class="w-5 h-5"></i></button><h3 class="font-extrabold text-base">Solutions & Answer Key</h3>`;
+
+    $('quiz-palette').className = "bg-white border-b px-3 py-2 flex gap-2 overflow-x-auto no-scrollbar shrink-0";
+    $('quiz-palette').innerHTML = [['all','All'],['correct','✅ Correct'],['wrong','❌ Wrong'],['skipped','⚪ Skipped']].map(([k,l]) => `<button onclick="openRwaSolutions('${k}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold shrink-0 ${filter===k?'bg-[#3b5bdb] text-white':'bg-slate-100 text-slate-700'}">${l}</button>`).join('');
+
+    const cards = activeQuestions.map((q, i) => {
+      const u = userAnswers[i], r = Number(q.ans), o = q.opts_en || [], ok = u !== null && Number(u) === r;
+      if (filter === 'correct' && !ok) return '';
+      if (filter === 'wrong' && (u === null || ok)) return '';
+      if (filter === 'skipped' && u !== null) return '';
+      return `<div class="bg-white p-3.5 rounded-2xl border text-xs space-y-1.5 shadow-sm ${u===null?'border-slate-200':(ok?'border-emerald-300 bg-emerald-50/40':'border-rose-300 bg-rose-50/40')}">
+        <div class="flex justify-between items-center">
+          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${esc(q.section||'General')}</span>
+          <span class="text-[10px] font-extrabold ${u===null?'text-slate-500':(ok?'text-emerald-700':'text-rose-600')}">${u===null?'Skipped (0)':(ok?`✅ +${curPosMarks}`:`❌ -${curNegMarks}`)}</span>
+        </div>
+        <p class="font-bold text-slate-900 leading-relaxed">Q${i+1}. ${esc(q.q_en)}</p>
+        ${q.q_hi && q.q_hi !== q.q_en ? `<p class="text-slate-700">${esc(q.q_hi)}</p>` : ''}
+        ${u!==null?`<p class="text-slate-700">Your Answer: <b class="${ok?'text-emerald-700':'text-rose-600'}">${String.fromCharCode(65+u)}) ${esc(o[u])}</b></p>`:''}
+        <p class="text-emerald-700 font-semibold">Right Answer: <b>${String.fromCharCode(65+r)}) ${esc(o[r])}</b></p>
+      </div>`;
+    }).filter(Boolean).join('');
+
+    $('quiz-body').className = "flex-1 p-3.5 overflow-y-auto space-y-2.5 bg-[#f4f6fb]";
+    $('quiz-body').innerHTML = cards || `<p class="text-xs text-slate-400 text-center py-10">Is filter mein koi question nahi hai.</p>`;
+    $('quiz-footer').className = "p-3 bg-white border-t grid grid-cols-2 gap-2 shrink-0";
+    $('quiz-footer').innerHTML = `<button onclick="openRwaResultView('Overall')" class="bg-slate-200 text-slate-800 py-2.5 rounded-xl text-xs font-bold">← Back to Result</button><button onclick="goBack()" class="bg-[#3b5bdb] text-white py-2.5 rounded-xl text-xs font-bold">Close Test</button>`;
+    lucide.createIcons();
+  };
+
   window.reportRwaQuestion = async () => {
     const q = activeQuestions[quizIdx]; if (!q || !currentUser) return alert("Login karein!");
     const note = prompt("Question mein kya galti hai? (Optional):"); if (note === null) return;
-    await db.collection('doubts').add({ userId: currentUser.uid, userName: userProfile.name, subject: 'Reported Question', question: `[REPORT: ${$('quiz-title').innerText} Q${quizIdx+1}] ${q.q_en} | Note: ${note}`, status: 'open', reply: '', createdAt: Date.now() });
+    await db.collection('doubts').add({ userId: currentUser.uid, userName: userProfile.name, subject: 'Reported Question', question: `[REPORT: ${activeTestObj?activeTestObj.title:'Test'} Q${quizIdx+1}] ${q.q_en} | Note: ${note}`, status: 'open', reply: '', createdAt: Date.now() });
     alert("✅ Question Admin ko report ho gaya!");
   };
 
-  window.submitQuiz = function(auto = false) {
-    if (quizSubmitted || (!auto && !confirm("Test submit karein?"))) return;
-    quizSubmitted = true; clearInterval(quizTimerInterval);
-    let c = 0, w = 0, s = 0; wrongQs = [];
-    activeQuestions.forEach((q,i) => { if (userAnswers[i] === null) { s++; wrongQs.push(q); } else if (Number(userAnswers[i]) === Number(q.ans)) c++; else { w++; wrongQs.push(q); } });
-    const netMarks = Math.round(((c * curPosMarks) - (w * curNegMarks)) * 100) / 100;
-    const maxMarks = Math.round((activeQuestions.length * curPosMarks) * 100) / 100;
-    const acc = Math.round((c / activeQuestions.length) * 100);
-    const hist = JSON.parse(localStorage.getItem('ssc_prog') || '[]');
-    hist.unshift({t:$('quiz-title').innerText,c,tot:activeQuestions.length,acc,dt:new Date().toLocaleDateString()});
-    localStorage.setItem('ssc_prog', JSON.stringify(hist.slice(0,20)));
-    $('quiz-palette').className = "hidden";
-    const rev = activeQuestions.map((q,i) => { const u = userAnswers[i], r = Number(q.ans), o = q.opts_en||[], ok = u !== null && Number(u) === r; return `<div class="p-3 rounded-xl border text-xs space-y-1 ${u===null?'bg-slate-50':(ok?'bg-emerald-50 border-emerald-200':'bg-red-50 border-red-200')}"><b>Q${i+1}. ${q.q_en}</b><p>${u===null?'Skipped':(ok?`✅ +${curPosMarks}`:`❌ -${curNegMarks}`)} ${u!==null?`• Your: <b>${String.fromCharCode(65+u)}) ${o[u]}</b>`:''}</p><p class="text-emerald-700">Right Answer: <b>${String.fromCharCode(65+r)}) ${o[r]}</b></p></div>`; }).join('');
-    const coach = wrongQs.length ? `<button id="ai-coach-btn" onclick="explainQuizMistakes()" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-2.5 rounded-xl text-xs font-bold shadow">🤖 AI Weak-Topic Coach</button><div id="ai-coach-out" class="hidden bg-white border border-purple-200 rounded-xl p-3 text-left text-xs text-slate-700 whitespace-pre-line"></div>` : '';
-    $('quiz-body').innerHTML = `<div class="bg-indigo-50 border rounded-2xl p-4 text-center space-y-3"><div class="w-24 h-24 mx-auto bg-[#3b5bdb] text-white rounded-full flex flex-col items-center justify-center"><span class="font-extrabold text-lg">${netMarks}/${maxMarks}</span><span class="text-[10px]">MARKS</span></div><h3 class="font-extrabold text-lg">Accuracy: ${acc}%</h3><div class="grid grid-cols-3 gap-2 text-xs"><div class="bg-white p-2 rounded-xl"><b class="text-emerald-600 text-base">${c}</b><br>Correct</div><div class="bg-white p-2 rounded-xl"><b class="text-red-600 text-base">${w}</b><br>Wrong</div><div class="bg-white p-2 rounded-xl"><b class="text-slate-600 text-base">${s}</b><br>Skipped</div></div>${coach}<button onclick="goBack()" class="w-full bg-[#3b5bdb] text-white py-2.5 rounded-xl text-xs font-bold">Back to App</button></div><div class="space-y-2 pt-2">${rev}</div>`;
-    $('quiz-body').scrollTop = 0;
-  };
   window.explainQuizMistakes = async function() {
     const b = $('ai-coach-btn'), out = $('ai-coach-out'); b.disabled = true; out.classList.remove('hidden'); out.innerText = "Checking mistakes... ⏳";
     try { out.innerText = await askGemini(`Explain these SSC questions briefly in Hinglish:\n` + wrongQs.slice(0,5).map((q,i)=>`${i+1}. ${q.q_en.slice(0,100)} (Ans: ${(q.opts_en||[])[Number(q.ans)]||''})`).join('\n')); } catch(e){out.innerText="❌ "+e.message;} finally{b.disabled=false;}
-  };
-
-  // ================= PDF LOCK & SINGLE PAID PDF (BATCH PDFs STAY IN BATCH) =================
-  function hasSinglePdfAccess(pdfId) {
+  };function hasSinglePdfAccess(pdfId) {
     if (userProfile.isPremium || (currentUser && (currentUser.email||'').toLowerCase() === ADMIN_EMAIL)) return true;
     return (userProfile.purchasedBatches || []).includes('PDF_' + pdfId);
   }
@@ -353,7 +758,7 @@
     const lh = items.length ? items.map(m => {
       const needBuy = !hasSinglePdfAccess(m.id), pr = Number(m.price || 20);
       return `<div class="bg-white p-3.5 border rounded-xl flex justify-between items-center gap-2.5 shadow-sm"><div class="flex items-center gap-2.5 min-w-0">${pdfThumbHtml(m)}<div class="min-w-0"><span class="text-[10px] font-bold ${needBuy?'bg-purple-100 text-purple-800':'bg-emerald-50 text-emerald-700'} px-2 py-0.5 rounded-full">${needBuy?`🔒 ₹${pr}`:'UNLOCKED ✅'} • ${m.subject}</span><p class="font-bold text-xs mt-1 truncate">${m.title}</p></div></div><button onclick="openPdfItem(${m.isPaidCol},'${m.id}')" class="${needBuy?'bg-orange-500':'bg-purple-700'} text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shrink-0">${needBuy?`Buy ₹${pr} 🔒`:'Open PDF'}</button></div>`;
-    }).join('') : '<div class="bg-white p-6 rounded-xl border text-xs text-slate-500 text-center">Abhi koi Single Premium PDF nahi hai. (Batch PDFs sirf Batch mein rahengi.)</div>';
+    }).join('') : '<div class="bg-white p-6 rounded-xl border text-xs text-slate-500 text-center">Abhi koi Single Premium PDF nahi hai.</div>';
     const fh = `<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">${pills}</div>${lh}`;
     if (upd) { $('list-modal-body').innerHTML = fh; $('list-modal-scroll').scrollTop = 0; lucide.createIcons(); } else openFreshPage("Premium PDF", fh);
   };
@@ -411,23 +816,83 @@
   const _origBuyBatch = window.buyBatchRazorpay;
   window.buyBatchRazorpay = function(id) { if ($('rzp-coupon-box')) $('rzp-coupon-box').classList.remove('hidden'); _origBuyBatch(id); };
 
-  // ================= ADMIN: TEST SERIES FOLDERS + MARKS SCHEME + SINGLE PDFs =================
+  if ($('adm-sec-payments') && !$('adm-logo-box')) {
+    $('adm-sec-payments').insertAdjacentHTML('afterbegin', `
+      <div id="adm-logo-box" class="bg-white p-3.5 rounded-2xl border-2 border-indigo-300 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h4 class="font-bold text-xs text-[#2740a8]">🖼 App & Test Series Logo (Apna Logo Lagayein)</h4>
+          <div id="adm-logo-preview"></div>
+        </div>
+        <input id="adm-app-logo-file" type="file" accept="image/*" class="w-full text-xs border rounded-xl p-1.5 bg-slate-50">
+        <div class="grid grid-cols-2 gap-2">
+          <button id="adm-save-logo-btn" onclick="admUploadAppLogo()" class="bg-[#2740a8] text-white py-2 rounded-xl text-xs font-bold shadow">Upload / Save Logo</button>
+          <button onclick="admRemoveAppLogo()" class="bg-slate-200 text-slate-700 py-2 rounded-xl text-xs font-bold">Remove Logo</button>
+        </div>
+      </div>`);
+  }
+
+  function refreshLogoPreview() {
+    if ($('adm-logo-preview')) $('adm-logo-preview').innerHTML = getLogoHtml(appConfig.appLogo, 'w-11 h-11', false);
+  }
+  db.collection('app_config').doc('main').onSnapshot(() => refreshLogoPreview(), () => {});
+  refreshLogoPreview();
+
+  window.admUploadAppLogo = async function() {
+    const f = $('adm-app-logo-file').files[0];
+    if (!f) return alert("Pehle apna Logo photo select karein!");
+    const b = $('adm-save-logo-btn'); b.disabled = true; b.innerText = "Uploading...";
+    try {
+      const dataUrl = await compressLogoImg(f, 240);
+      await db.collection('app_config').doc('main').set({ appLogo: dataUrl }, { merge: true });
+      $('adm-app-logo-file').value = '';
+      alert("✅ Aapka Logo Live Save Ho Gaya! Ab har Test Series aur Exam Screen par dikhega.");
+    } catch (e) { alert("❌ " + e.message); }
+    finally { b.disabled = false; b.innerText = "Upload / Save Logo"; }
+  };
+
+  window.admRemoveAppLogo = async function() {
+    if (!confirm("Uploaded logo hatakar default SSC MAP logo lagayein?")) return;
+    await db.collection('app_config').doc('main').set({ appLogo: "" }, { merge: true });
+    alert("✅ Default Logo Restored!");
+  };
+
+  if (!$('adm-series-logo-edit')) {
+    document.body.insertAdjacentHTML('beforeend', `<input id="adm-series-logo-edit" type="file" accept="image/*" class="hidden" onchange="handleSeriesLogoEdit(this)">`);
+  }
+  let pendingSeriesLogoId = null;
+  window.admEditSeriesLogo = function(id) { pendingSeriesLogoId = id; $('adm-series-logo-edit').click(); };
+  window.handleSeriesLogoEdit = async function(inp) {
+    const f = inp.files[0]; if (!f || !pendingSeriesLogoId) return;
+    try {
+      const logo = await compressLogoImg(f, 240);
+      await db.collection('batches').doc(pendingSeriesLogoId).update({ logo });
+      alert("✅ Folder Logo Updated!");
+    } catch (e) { alert("❌ " + e.message); }
+    finally { inp.value = ''; pendingSeriesLogoId = null; }
+  };
+
   if ($('adm-sec-tests') && !$('adm-ts-title')) {
     $('adm-sec-tests').insertAdjacentHTML('afterbegin', `
       <div class="bg-white p-3.5 rounded-2xl border-2 border-cyan-300 space-y-2">
-        <h4 class="font-bold text-xs text-cyan-800">🏆 Create Test Series Folder (Paid ya Free — e.g. Ranks / Winner)</h4>
+        <h4 class="font-bold text-xs text-cyan-800">🏆 Create Test Series Folder (Paid / Free / Weekly)</h4>
         <div class="grid grid-cols-2 gap-1.5">
-          <select id="adm-ts-kind" onchange="$('adm-ts-price').value=(this.value==='free'?'0':'99');$('adm-ts-paid-opts').classList.toggle('hidden',this.value==='free')" class="border rounded-xl p-2 text-xs font-bold text-cyan-900">
-            <option value="paid">🏆 Paid Test Series</option><option value="free">🟢 Free Test Series</option>
+          <select id="adm-ts-kind" onchange="const isP=this.value==='paid';$('adm-ts-price').value=(isP?'99':'0');$('adm-ts-paid-opts').classList.toggle('hidden',!isP)" class="border rounded-xl p-2 text-xs font-bold text-cyan-900">
+            <option value="paid">🏆 Paid Test Series</option>
+            <option value="free">🟢 Free Test Series</option>
+            <option value="weekly">📅 Free Weekly Test Folder</option>
           </select>
           <select id="adm-ts-exam" class="border rounded-xl p-2 text-xs">${EXAMS.map(x=>`<option>${x}</option>`).join('')}<option value="All">All</option></select>
         </div>
-        <input id="adm-ts-title" type="text" placeholder="Series Name (e.g. Ranks Test Series / Safalta Free)" class="w-full border rounded-xl p-2 text-xs">
+        <input id="adm-ts-title" type="text" placeholder="Folder Name (e.g. SSC GD 2026 / Ranks Paid Series)" class="w-full border rounded-xl p-2 text-xs">
         <div class="grid grid-cols-2 gap-1.5">
           <input id="adm-ts-price" type="number" value="99" placeholder="Price ₹ (0 for Free)" class="border rounded-xl p-2 text-xs">
           <input id="adm-ts-valid" type="text" placeholder="Validity (6 Months)" class="border rounded-xl p-2 text-xs">
         </div>
-        <input id="adm-ts-desc" type="text" placeholder="Short Info (e.g. 20 Full Hard Mock Tests)" class="w-full border rounded-xl p-2 text-xs">
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2">
+          <label class="block text-[11px] font-bold text-indigo-900">🖼 Folder Logo (Optional — khali chhodein toh App Logo dikhega)</label>
+          <input id="adm-ts-logo" type="file" accept="image/*" class="w-full text-xs mt-1">
+        </div>
+        <input id="adm-ts-desc" type="text" placeholder="Short Info (e.g. 20 Full Mock Tests)" class="w-full border rounded-xl p-2 text-xs">
         <div id="adm-ts-paid-opts" class="space-y-2">
           <input id="adm-ts-rzp" type="url" placeholder="Razorpay Link for this Series (Optional)" class="w-full border rounded-xl p-2 text-xs">
           <div class="grid grid-cols-2 gap-1.5 bg-emerald-50 border border-emerald-200 rounded-xl p-2">
@@ -438,10 +903,50 @@
         <button id="adm-ts-btn" onclick="admAddTestSeries()" class="w-full bg-[#0891b2] text-white py-2 rounded-xl text-xs font-bold shadow">Create Test Series Folder</button>
         <div id="adm-list-series" class="space-y-1.5 text-xs pt-1"></div>
       </div>`);
-  }
-  if ($('adm-t-batch') && !$('adm-t-pos')) {
+  }if ($('adm-t-batch') && !$('adm-t-pos')) {
     $('adm-t-batch').insertAdjacentHTML('afterend', `<div class="grid grid-cols-2 gap-1.5"><input id="adm-t-pos" type="number" step="0.5" value="2" placeholder="+Marks (2)" class="border rounded-xl p-2 text-xs"><input id="adm-t-neg" type="number" step="0.05" value="0.25" placeholder="-Negative (0.25)" class="border rounded-xl p-2 text-xs"></div>`);
   }
+  if ($('adm-q-en') && !$('adm-q-section')) {
+    $('adm-q-en').insertAdjacentHTML('beforebegin', `
+      <select id="adm-q-section" class="w-full border rounded-lg p-1.5 text-xs font-bold text-[#2740a8] bg-indigo-50">
+        <option>General Awareness</option>
+        <option>English Language</option>
+        <option>Quantitative Aptitude</option>
+        <option>Reasoning</option>
+        <option>Hindi</option>
+        <option>Mathematics</option>
+        <option>Computer</option>
+        <option>Static GK</option>
+        <option>Current Affairs</option>
+        <option>General Science</option>
+      </select>
+      <input id="adm-q-hi" type="text" placeholder="Hindi Question (Optional)" class="w-full border rounded-lg p-1.5 text-xs">`);
+  }
+
+  window.admAddOneQ = function() {
+    const q = V('adm-q-en'), qh = $('adm-q-hi') ? V('adm-q-hi') : '', o = [0,1,2,3].map(i => V('adm-q-o'+i));
+    if (!q || o.some(x => !x)) return alert("Question aur 4 options bharein!");
+    const sec = $('adm-q-section') ? $('adm-q-section').value : 'General Awareness';
+    admTempQs.push({ q_en: q, q_hi: qh, opts_en: o, ans: parseInt($('adm-q-ans').value), section: sec });
+    ['adm-q-en','adm-q-o0','adm-q-o1','adm-q-o2','adm-q-o3'].forEach(i => $(i).value = '');
+    if ($('adm-q-hi')) $('adm-q-hi').value = '';
+    renderAdmQPreview();
+  };
+  const _origParseBlock = window.admParseBlock;
+  window.admParseBlock = function() {
+    const before = admTempQs.length;
+    _origParseBlock();
+    const sec = $('adm-q-section') ? $('adm-q-section').value : 'General Awareness';
+    for (let i = before; i < admTempQs.length; i++) {
+      if (!admTempQs[i].section) admTempQs[i].section = sec;
+    }
+    renderAdmQPreview();
+  };
+  window.renderAdmQPreview = function() {
+    $('adm-q-count').innerText = admTempQs.length;
+    $('adm-q-preview').innerHTML = admTempQs.map((q, idx) => `<div class="bg-slate-50 border rounded-xl p-2 text-[11px] space-y-1"><div class="flex justify-between gap-1"><div><span class="inline-block text-[9px] bg-indigo-100 text-indigo-800 font-bold px-1.5 py-0.5 rounded mr-1">${esc(q.section||'General')}</span><b>Q${idx+1}. ${esc(q.q_en)}</b></div><button onclick="admTempQs.splice(${idx},1);renderAdmQPreview()" class="text-red-600 font-bold shrink-0">X</button></div><div class="grid grid-cols-2 gap-1">${(q.opts_en||[]).map((o,oi)=>`<button onclick="admTempQs[${idx}].ans=${oi};renderAdmQPreview()" class="text-left px-2 py-1 rounded border ${Number(q.ans)===oi?'bg-emerald-600 text-white font-bold':'bg-white'}">${String.fromCharCode(65+oi)}) ${esc(o)}</button>`).join('')}</div></div>`).join('');
+  };
+
   window.admPublishTest = async function() {
     const t = V('adm-t-title'); if (!t || !admTempQs.length) return alert("Title aur questions daalein!");
     try {
@@ -450,23 +955,40 @@
       else { data.createdAt = Date.now(); await db.collection('tests').add(data); await autoNotify("NEW TEST", `${t} (${data.exam}) added!`); cancelEdit('test'); alert("✅ Quiz Published!"); }
     } catch (e) { alert("❌ " + e.message); }
   };
+
   window.renderAdmSeries = function() {
     const box = $('adm-list-series'); if (!box) return;
     const sers = liveBatches.filter(b => b.isTestSeries);
-    box.innerHTML = sers.length ? `<p class="font-bold text-[11px] text-cyan-800 pt-1">Test Series Folders (${sers.length}):</p>` + sers.map(s => `<div class="${Number(s.price)>0?'bg-cyan-50 border-cyan-200':'bg-emerald-50 border-emerald-200'} p-2 rounded-xl border flex justify-between items-center gap-1"><span class="truncate">${Number(s.price)>0?'🏆 ₹'+s.price:'🟢 FREE'} • <b>${s.title}</b> (${liveTests.filter(t=>t.batchId===s.id).length} Tests)</span><div class="flex gap-1.5 shrink-0"><button onclick="admEditSeriesPrice('${s.id}')" class="bg-white border px-2 py-0.5 rounded font-bold text-cyan-800">₹ Edit</button><button onclick="admDel('batches','${s.id}')" class="text-red-600 font-bold">Del</button></div></div>`).join('') : '';
+    box.innerHTML = sers.length ? `<p class="font-bold text-[11px] text-cyan-800 pt-1">Test Series Folders (${sers.length}):</p>` + sers.map(s => {
+      const badge = s.seriesType === 'weekly' ? '📅 WEEKLY' : (Number(s.price) > 0 ? `🏆 ₹${s.price}` : '🟢 FREE');
+      const bg = Number(s.price) > 0 ? 'bg-amber-50 border-amber-200' : 'bg-emerald-50 border-emerald-200';
+      return `<div class="${bg} p-2 rounded-xl border flex justify-between items-center gap-1"><span class="truncate">${badge} • <b>${esc(s.title)}</b> (${liveTests.filter(t=>t.batchId===s.id).length} Tests)</span><div class="flex gap-1 shrink-0"><button onclick="admEditSeriesLogo('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-indigo-700" title="Change Logo">🖼</button><button onclick="admEditSeriesPrice('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-cyan-800">₹ Edit</button><button onclick="admDel('batches','${s.id}')" class="text-red-600 font-bold">Del</button></div></div>`;
+    }).join('') : '';
   };
   db.collection('batches').onSnapshot(() => { if (window.renderAdmSeries) window.renderAdmSeries(); }, () => {});
+
   window.admAddTestSeries = async function() {
-    const t = V('adm-ts-title'), kind = $('adm-ts-kind').value, price = kind === 'free' ? 0 : (parseInt($('adm-ts-price').value) || 0);
+    const t = V('adm-ts-title'), kind = $('adm-ts-kind').value, price = kind === 'paid' ? (parseInt($('adm-ts-price').value) || 0) : 0;
     if (!t) return alert("Test Series ka naam likhein!");
     const b = $('adm-ts-btn'); b.disabled = true; b.innerText = "Creating...";
     try {
-      await db.collection('batches').add({ title:t, exam:$('adm-ts-exam').value, price, validity:V('adm-ts-valid')||'6 Months', desc:V('adm-ts-desc'), rzpLink1:kind==='free'?'':V('adm-ts-rzp'), couponCode:kind==='free'?'':V('adm-ts-coupon').toUpperCase(), discountPrice:(kind==='paid'&&$('adm-ts-dprice').value!=='')?(parseInt($('adm-ts-dprice').value)||0):null, isTestSeries:true, createdAt:Date.now() });
-      ['adm-ts-title','adm-ts-valid','adm-ts-desc','adm-ts-rzp','adm-ts-coupon','adm-ts-dprice'].forEach(i => $(i).value = ''); $('adm-ts-price').value = kind === 'free' ? '0' : '99';
+      const lf = $('adm-ts-logo').files[0];
+      const logo = lf ? await compressLogoImg(lf, 240) : '';
+      await db.collection('batches').add({
+        title:t, exam:$('adm-ts-exam').value, price, seriesType:kind, logo,
+        validity:V('adm-ts-valid')||'6 Months', desc:V('adm-ts-desc'),
+        rzpLink1:kind==='paid'?V('adm-ts-rzp'):'',
+        couponCode:kind==='paid'?V('adm-ts-coupon').toUpperCase():'',
+        discountPrice:(kind==='paid'&&$('adm-ts-dprice').value!=='')?(parseInt($('adm-ts-dprice').value)||0):null,
+        isTestSeries:true, createdAt:Date.now()
+      });
+      ['adm-ts-title','adm-ts-valid','adm-ts-desc','adm-ts-rzp','adm-ts-coupon','adm-ts-dprice','adm-ts-logo'].forEach(i => $(i).value = '');
+      $('adm-ts-price').value = kind === 'paid' ? '99' : '0';
       await autoNotify("NEW TEST SERIES", `${t} (${price > 0 ? '₹' + price : 'FREE'}) launched!`);
-      alert(`✅ "${t}" Ban Gaya!`);
+      alert(`✅ "${t}" Folder Ban Gaya!`);
     } catch (e) { alert("❌ " + e.message); } finally { b.disabled = false; b.innerText = "Create Test Series Folder"; }
   };
+
   window.admEditSeriesPrice = async function(id) { const s = liveBatches.find(x => x.id === id); if (!s) return; const np = prompt(`"${s.title}" ka naya Price ₹:`, s.price || 0); if (np !== null) { await db.collection('batches').doc(id).update({ price: Math.max(0, parseInt(np) || 0) }); alert("✅ Updated!"); } };
   window.admGrantTestSeries = async function(uid) {
     const sers = liveBatches.filter(b => b.isTestSeries && Number(b.price) > 0);
@@ -528,6 +1050,7 @@
   const _origAdmStart = window.startAdminListeners;
   window.startAdminListeners = function() {
     _origAdmStart();
+    refreshLogoPreview();
     if (window.renderAdmSinglePdfs) window.renderAdmSinglePdfs();
     if (window.renderAdmSeries) window.renderAdmSeries();
     adminUnsubs.push(db.collection('batches').onSnapshot(s => {
@@ -558,7 +1081,6 @@
   if ($('adm-cfg-apk') && !$('adm-off-upd-btn')) $('adm-cfg-apk').insertAdjacentHTML('afterend', `<button id="adm-off-upd-btn" onclick="admDisableUpdatePopup()" class="w-full bg-slate-200 text-slate-800 py-2 rounded-xl text-xs font-bold mt-1">❌ Turn OFF Update Popup</button>`);
   window.admDisableUpdatePopup = async function() { try { await db.collection('app_config').doc('main').set({ latestApkVer: 0, forceUpdate: false }, { merge: true }); if ($('updateModal')) $('updateModal').classList.add('hidden'); alert("✅ Update Popup Band!"); } catch (e) { alert("❌ " + e.message); } };
 
-  // AI SUPERPOWERS
   async function askGemini(prompt) { const r = await callApi({ action: "ai", prompt: prompt.slice(0, 3800) }); if (!r || !r.ok) throw new Error((r && r.msg) || "AI error"); return (r.text || "").trim(); }
   if ($('adm-scroll') && !$('adm-ai-cmd')) {
     $('adm-scroll').insertAdjacentHTML('afterbegin', `<div class="bg-gradient-to-r from-[#1a2e8a] to-[#3b5bdb] text-white p-3.5 rounded-2xl shadow-md space-y-2"><div class="flex items-center justify-between"><p class="font-extrabold text-xs">🤖 AI Folder Command Center</p><span class="text-[9px] bg-white/20 px-2 py-0.5 rounded-full">Live Control</span></div><textarea id="adm-ai-cmd" rows="2" placeholder="Command dein (e.g. 'Delhi Police batch ka price 99 karo', 'Polity ke 25 hard MCQ Ranks Test Series mein dalo')" class="w-full text-slate-900 rounded-xl p-2 text-xs"></textarea><button id="adm-ai-cmd-btn" onclick="admRunAiCmd()" class="w-full bg-orange-500 text-white py-2 rounded-xl text-xs font-bold shadow">⚡ Run AI Command</button></div>`);
@@ -573,12 +1095,13 @@
 
   async function genDeepMcqs(topic, total, diff, lang, focus, onProg) {
     let out = []; const rule = diff === 'Extreme' ? "Extreme Hard UPSC/SSC Tier-2: multi-statement, assertion-reason, chronology, exact clauses." : (diff === 'Hard' ? "Hard SSC CGL Tier-2 conceptual analytical MCQs." : "SSC PYQ level MCQs.");
+    const defaultSec = $('adm-q-section') ? $('adm-q-section').value : 'General Awareness';
     while (out.length < total) {
       const need = Math.min(20, total - out.length); if (onProg) onProg(out.length, total);
       const avoid = out.slice(-5).map(x => x.q_en.slice(0, 40)).join(" | ");
-      const txt = await askGemini(`Generate exactly ${need} unique ${rule} MCQs on "${topic}" in ${lang}.${focus?' Focus: '+focus:''}${avoid?' Avoid: '+avoid:''} Return ONLY JSON array: [{"q_en":"...","q_hi":"...","opts_en":["A","B","C","D"],"ans":0,"section":"General Awareness"}]`);
+      const txt = await askGemini(`Generate exactly ${need} unique ${rule} MCQs on "${topic}" in ${lang}.${focus?' Focus: '+focus:''}${avoid?' Avoid: '+avoid:''} Return ONLY JSON array: [{"q_en":"...","q_hi":"...","opts_en":["A","B","C","D"],"ans":0,"section":"${defaultSec}"}]`);
       const m = txt.match(/\[[\s\S]*\]/); if (!m) break;
-      const valid = JSON.parse(m[0]).map(it => ({q_en:String(it.q_en||it.q||'').trim(), q_hi:String(it.q_hi||'').trim(), opts_en:(it.opts_en||it.options||[it.a,it.b,it.c,it.d]).slice(0,4).map(String), ans:Math.min(3,Math.max(0,parseInt(it.ans??0)||0)), section:String(it.section||topic).slice(0,25)})).filter(x => x.q_en && x.opts_en.length === 4);
+      const valid = JSON.parse(m[0]).map(it => ({q_en:String(it.q_en||it.q||'').trim(), q_hi:String(it.q_hi||'').trim(), opts_en:(it.opts_en||it.options||[it.a,it.b,it.c,it.d]).slice(0,4).map(String), ans:Math.min(3,Math.max(0,parseInt(it.ans??0)||0)), section:String(it.section||defaultSec).slice(0,25)})).filter(x => x.q_en && x.opts_en.length === 4);
       if (!valid.length) break; out = out.concat(valid);
     }
     return out.slice(0, total);
