@@ -198,6 +198,11 @@
       <div class="bg-white w-full rounded-2xl p-5 space-y-3.5 max-h-[88%] overflow-y-auto">
         <div class="flex justify-between items-center"><h3 class="font-bold text-base">Buy Batch</h3><button onclick="goBack()" class="p-1 bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button></div>
         <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-3"><p class="font-bold text-xs text-indigo-950" id="rzp-batch-title">Batch</p><p class="font-extrabold text-xl text-orange-600 mt-0.5" id="rzp-batch-price">₹499</p></div>
+        <div id="rzp-coupon-box" class="flex gap-2">
+          <input id="rzp-coupon-in" type="text" placeholder="Discount Code (e.g. DP2027)" class="flex-1 border rounded-xl px-3 py-2 text-xs uppercase">
+          <button onclick="applyBatchCoupon()" class="bg-slate-900 text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0">Apply</button>
+        </div>
+        <p id="rzp-coupon-msg" class="hidden text-xs font-bold"></p>
         <div id="rzp-options-body" class="space-y-3"></div>
       </div>
     </div>
@@ -265,6 +270,11 @@
             <div class="grid grid-cols-3 gap-1.5"><select id="adm-b-exam" class="border rounded-xl p-2 text-xs exam-select"></select><input id="adm-b-price" type="number" placeholder="Price ₹" class="border rounded-xl p-2 text-xs"><input id="adm-b-valid" type="text" placeholder="12 Months" class="border rounded-xl p-2 text-xs"></div>
             <textarea id="adm-b-desc" rows="2" placeholder="Course Description..." class="w-full border rounded-xl p-2 text-xs"></textarea>
             <input id="adm-b-rzp1" type="url" placeholder="Option 1: Razorpay Link" class="w-full border rounded-xl p-2 text-xs">
+            <div class="grid grid-cols-2 gap-1.5 bg-emerald-50 border border-emerald-200 rounded-xl p-2">
+              <input id="adm-b-coupon" type="text" placeholder="Discount Code (e.g. DP2027)" class="border rounded-lg p-2 text-xs bg-white uppercase">
+              <input id="adm-b-dprice" type="number" placeholder="Offer Price ₹ (e.g. 99)" class="border rounded-lg p-2 text-xs bg-white">
+              <input id="adm-b-rzp2" type="url" placeholder="Offer Razorpay Link (Optional)" class="col-span-2 border rounded-lg p-2 text-xs bg-white">
+            </div>
             <div class="bg-amber-50 border border-amber-200 rounded-xl p-2"><label class="block text-[11px] font-bold text-amber-900">Option 2: Payment QR Code Photo</label><input id="adm-b-qr-file" type="file" accept="image/*" class="w-full text-xs mt-1"></div>
             <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2"><label class="block text-[11px] font-bold text-indigo-900">Batch Thumbnail Photo (16:9)</label><input id="adm-b-thumb-file" type="file" accept="image/*" class="w-full text-xs mt-1"></div>
             <input id="adm-b-thumb-url" type="url" placeholder="Ya Thumbnail Image URL" class="w-full border rounded-xl p-2 text-xs">
