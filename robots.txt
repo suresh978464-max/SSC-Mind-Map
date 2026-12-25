@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://suresh978464-max.github.io/SSC-Mind-Map/sitemap.xml
