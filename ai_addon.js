@@ -1,5 +1,5 @@
 (function() {
-  // 1. BOLD DASHBOARD + COLORFUL FOLDER PICS
+  // 1. BOLD DASHBOARD + COLORFUL FOLDER PICS (Create Test -> Premium PDF)
   const NEW_CARDS = [
     {t:"Paid Classes",c:"bg-indigo-100",fn:"openCoursesList(false,'all')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="4" y="7" width="28" height="18" rx="3" fill="#4f46e5"/><rect x="7" y="10" width="22" height="12" rx="1.5" fill="#e0e7ff"/><polygon points="16,13 16,19 22,16" fill="#f59e0b"/><rect x="2" y="26" width="32" height="3" rx="1.5" fill="#312e81"/></svg>`},
     {t:"Free Courses",c:"bg-rose-100",fn:"openCoursesList(true,'all')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="6" y="15" width="24" height="16" rx="2.5" fill="#f43f5e"/><rect x="4" y="11" width="28" height="5" rx="1.5" fill="#fb7185"/><rect x="16" y="11" width="4" height="20" fill="#fde047"/><path d="M18 11c-4 0-7-3-5-5s5 3 5 5zm0 0c4 0 7-3 5-5s-5 3-5 5z" fill="#facc15"/></svg>`},
@@ -8,7 +8,7 @@
     {t:"Free PDF",c:"bg-red-100",fn:"openFreePdfs()",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><path d="M8 5h14l8 8v18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" fill="#ef4444"/><path d="M22 5v8h8" fill="#fca5a5"/><rect x="9" y="19" width="18" height="8" rx="2" fill="#fff"/><text x="18" y="25" font-size="6.5" font-weight="900" text-anchor="middle" fill="#dc2626">PDF</text></svg>`},
     {t:"Paid Test Series",c:"bg-cyan-100",fn:"openTestsByTag('Paid Test Series')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="7" y="6" width="22" height="26" rx="3" fill="#0891b2"/><rect x="13" y="4" width="10" height="4" rx="1.5" fill="#f59e0b"/><rect x="11" y="13" width="14" height="2.5" rx="1" fill="#cffafe"/><rect x="11" y="19" width="14" height="2.5" rx="1" fill="#cffafe"/><rect x="11" y="25" width="9" height="2.5" rx="1" fill="#fde047"/></svg>`},
     {t:"Syllabus Previous",c:"bg-lime-100",fn:"openMaterialCategory('syllabus_pyq','Syllabus & Previous Year')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="6" y="5" width="20" height="26" rx="3" fill="#65a30d"/><rect x="10" y="11" width="12" height="2.5" rx="1" fill="#ecfccb"/><rect x="10" y="17" width="12" height="2.5" rx="1" fill="#ecfccb"/><rect x="10" y="23" width="8" height="2.5" rx="1" fill="#ecfccb"/><path d="M28 14l4 4-9 9-4-4z" fill="#f59e0b"/></svg>`},
-    {t:"Create Test",c:"bg-green-100",fn:"openPushModal('createTestModal')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><circle cx="18" cy="18" r="13" fill="#16a34a"/><path d="M18 11v14M11 18h14" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>`},
+    {t:"Premium PDF",c:"bg-purple-100",fn:"openPremiumPdfs()",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><path d="M8 5h14l8 8v18a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" fill="#7c3aed"/><path d="M22 5v8h8" fill="#c4b5fd"/><rect x="12" y="18" width="12" height="9" rx="2" fill="#f59e0b"/><path d="M15 18v-2.5a3 3 0 0 1 6 0V18" stroke="#fef3c7" stroke-width="2" fill="none"/></svg>`},
     {t:"Daily Quiz",c:"bg-orange-100",fn:"openTestsByTag('Daily Quiz')",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><circle cx="18" cy="19" r="12" fill="#f97316"/><rect x="14" y="4" width="8" height="3" rx="1.5" fill="#c2410c"/><path d="M18 12v7l5 3" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round"/></svg>`},
     {t:"Saved Question",c:"bg-purple-100",fn:"openSavedQuestions()",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><path d="M9 5h18a2 2 0 0 1 2 2v24l-11-6-11 6V7a2 2 0 0 1 2-2z" fill="#9333ea"/><polygon points="18,10 20,14 24,14.5 21,17.5 22,21.5 18,19.5 14,21.5 15,17.5 12,14.5 16,14" fill="#fde047"/></svg>`},
     {t:"New Vacancy",c:"bg-yellow-100",fn:"openVacancies()",svg:`<svg viewBox="0 0 36 36" class="w-8 h-8"><rect x="4" y="11" width="28" height="19" rx="3" fill="#d97706"/><path d="M13 11V8a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v3" stroke="#78350f" stroke-width="2.5" fill="none"/><rect x="15" y="18" width="6" height="4" rx="1" fill="#fef3c7"/><circle cx="29" cy="10" r="4.5" fill="#ef4444"/></svg>`},
@@ -17,24 +17,25 @@
   if ($('rwa-grid')) {
     $('rwa-grid').innerHTML = NEW_CARDS.map(x => `<button onclick="${x.fn}" class="bg-white card-ui rounded-2xl p-3 shadow-sm border border-slate-100 flex flex-col items-center gap-2"><div class="w-12 h-12 rounded-2xl ${x.c} flex items-center justify-center shadow-inner">${x.svg}</div><span class="text-xs font-extrabold text-center leading-tight">${x.t}</span></button>`).join('');
   }
+  if ($('home-greeting-name')) $('home-greeting-name').className = "font-extrabold text-base px-0.5";
+  if ($('home-notif-box')) $('home-notif-box').remove();
 
-  // 2. HOME SCREEN LIVE NOTIFICATION BOX
-  if ($('home-greeting-name')) {
-    $('home-greeting-name').className = "font-extrabold text-base px-0.5";
-    if (!$('home-notif-box')) {
-      $('home-greeting-name').insertAdjacentHTML('afterend', `<div id="home-notif-box" class="hidden bg-gradient-to-r from-indigo-50 to-amber-50 border border-indigo-200 rounded-2xl p-3 shadow-sm space-y-1.5"></div>`);
+  // HOOK PUSH NOTIFICATION TO REAL PHONE STATUS BAR (when Code.gs + FCM is ready)
+  const _origAutoNotify = window.autoNotify;
+  window.autoNotify = async function(tag, msg) {
+    if (_origAutoNotify) await _origAutoNotify(tag, msg);
+    try { callApi({ action: "push", title: `SSC MIND MAP • ${tag}`, body: msg }).catch(() => {}); } catch(_) {}
+  };
+  const _origAdmAddAlert = window.admAddAlert;
+  window.admAddAlert = async function() {
+    const tag = V('adm-a-title') || "UPDATE", msg = V('adm-a-msg'), isEdit = !!editIds.alert;
+    await _origAdmAddAlert();
+    if (!isEdit && msg) {
+      try { callApi({ action: "push", title: `SSC MIND MAP • ${tag}`, body: msg }).catch(() => {}); } catch(_) {}
     }
-  }
-  db.collection('announcements').onSnapshot(s => {
-    const l = s.docs.map(d => ({id:d.id,...d.data()})).sort((a,b) => (b.createdAt||0)-(a.createdAt||0));
-    const hnb = $('home-notif-box'); if (!hnb) return;
-    if (l.length) {
-      hnb.classList.remove('hidden');
-      hnb.innerHTML = `<div class="flex items-center justify-between"><span class="text-[10px] font-extrabold text-[#1a2e8a]">📢 LATEST NOTIFICATION</span><button onclick="openNotifications()" class="text-[10px] font-bold text-[#3b5bdb]">View All (${l.length}) →</button></div>${l.slice(0,2).map(a => `<div onclick="openNotifications()" class="bg-white/90 px-2.5 py-2 rounded-xl border border-indigo-100 text-xs text-slate-800 cursor-pointer"><b class="text-orange-600">${a.tag}:</b> ${a.msg}</div>`).join('')}`;
-    } else hnb.classList.add('hidden');
-  }, () => {});
+  };
 
-  // 3. MY COURSES FILTER (Bought Paid + Free Batches)
+  // MY COURSES FILTER
   window.openCoursesList = function(isFree, subTab = 'all') {
     switchTab('batches');
     $('batches-tab-title').innerText = isFree ? "Free Courses" : (subTab === 'my' ? "My Courses" : "Paid Classes");
@@ -52,7 +53,7 @@
     lucide.createIcons();
   };
 
-  // 4. TESTS SEPARATE FREE & PAID TABS
+  // TESTS SEPARATE FREE & PAID TABS
   let curTestTab = 'free';
   if ($('tests-container') && !$('tests-tabs-bar')) {
     $('tests-container').insertAdjacentHTML('beforebegin', `<div id="tests-tabs-bar" class="flex gap-2"></div>`);
@@ -60,22 +61,12 @@
   window.openTestsByTag = function(tag) {
     switchTab('tests');
     if (tag === 'Paid Test Series' || tag === 'paid') curTestTab = 'paid';
-    else if (tag === 'Free' || tag === 'free' || tag === 'Daily Quiz' || tag === 'All') curTestTab = (tag === 'All' && curTestTab === 'paid') ? 'free' : (tag === 'Daily Quiz' ? 'free' : (tag === 'All' ? 'free' : 'free'));
-    if (tag === 'paid') curTestTab = 'paid';
-    if (tag === 'free') curTestTab = 'free';
-
+    else if (tag === 'free' || tag === 'Free' || tag === 'Daily Quiz' || tag === 'All') curTestTab = 'free';
     $('tests-tab-title').innerText = tag === 'Daily Quiz' ? 'Daily Quiz' : (curTestTab === 'paid' ? 'Paid Test Series' : 'Free Tests');
     if ($('tests-tabs-bar')) {
       $('tests-tabs-bar').innerHTML = [['free','🟢 Free Tests'],['paid','🔒 Paid Test Series']].map(([k,l]) => `<button onclick="openTestsByTag('${k}')" class="flex-1 py-2 rounded-xl text-xs font-bold ${curTestTab===k?'bg-[#3b5bdb] text-white shadow':'bg-white card-ui border text-slate-600'}">${l}</button>`).join('');
     }
-    const isPaidTest = t => {
-      if (t.tag === 'Paid Test Series') return true;
-      if (t.batchId && t.batchId !== 'FREE') {
-        const b = liveBatches.find(x => x.id === t.batchId);
-        return !b || Number(b.price) > 0;
-      }
-      return false;
-    };
+    const isPaidTest = t => t.tag === 'Paid Test Series' || (t.batchId && t.batchId !== 'FREE' && Number((liveBatches.find(x=>x.id===t.batchId)||{}).price||0) > 0);
     let l = liveTests.filter(t => curTestTab === 'paid' ? isPaidTest(t) : !isPaidTest(t));
     if (tag === 'Daily Quiz') l = liveTests.filter(t => t.tag === 'Daily Quiz');
     $('tests-container').innerHTML = l.length ? l.map(t => {
@@ -84,11 +75,27 @@
     }).join('') : `<p class="text-xs text-slate-400 text-center py-8">Is section mein abhi koi test nahi hai.</p>`;
   };
 
-  // 5. PDF LOCK & SINGLE PAID PDF SELLING (₹20 / ₹50)
+  // PDF LOCK, SINGLE PAID PDF & PREMIUM PDF PAGE
   function hasSinglePdfAccess(pdfId) {
     if (userProfile.isPremium || (currentUser && (currentUser.email||'').toLowerCase() === ADMIN_EMAIL)) return true;
     return (userProfile.purchasedBatches || []).includes('PDF_' + pdfId);
   }
+  window.openPremiumPdfs = function(sub = 'All', upd = false) {
+    const pills = ['All',...SUBJECTS].map(s => `<button onclick="openPremiumPdfs('${s}',true)" class="px-3 py-1 rounded-full text-[11px] font-bold shrink-0 ${s===sub?'bg-purple-700 text-white':'bg-white border text-slate-700'}">${s}</button>`).join('');
+    const items = [
+      ...livePaidPdfs.map(m => ({...m, isPaidCol: true})),
+      ...liveFreePdfs.filter(m => m.locked).map(m => ({...m, isPaidCol: false}))
+    ].filter(m => sub === 'All' || m.subject === sub);
+    const lh = items.length ? items.map(m => {
+      const isSingle = m.isSinglePaid || !m.isPaidCol;
+      const needBuy = isSingle ? !hasSinglePdfAccess(m.id) : !hasBatchAccess(m.batchId);
+      const pr = Number(m.price || 20);
+      const badge = needBuy ? (isSingle ? `🔒 ₹${pr} • ${m.subject}` : `🔒 BATCH • ${m.subject}`) : `UNLOCKED ✅ • ${m.subject}`;
+      return `<div class="bg-white p-3.5 border rounded-xl flex justify-between items-center gap-2.5 shadow-sm"><div class="flex items-center gap-2.5 min-w-0">${pdfThumbHtml(m)}<div class="min-w-0"><span class="text-[10px] font-bold ${needBuy?'bg-purple-100 text-purple-800':'bg-emerald-50 text-emerald-700'} px-2 py-0.5 rounded-full">${badge}</span><p class="font-bold text-xs mt-1 truncate">${m.title}</p></div></div><button onclick="openPdfItem(${m.isPaidCol},'${m.id}')" class="${needBuy?'bg-orange-500':'bg-purple-700'} text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shrink-0">${!needBuy?'Open PDF':(isSingle?`Buy ₹${pr} 🔒`:'Unlock 🔒')}</button></div>`;
+    }).join('') : '<div class="bg-white p-6 rounded-xl border text-xs text-slate-500 text-center">Abhi koi Premium / Locked PDF nahi hai.</div>';
+    const fh = `<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">${pills}</div>${lh}`;
+    if (upd) { $('list-modal-body').innerHTML = fh; $('list-modal-scroll').scrollTop = 0; lucide.createIcons(); } else openFreshPage("Premium PDF", fh);
+  };
   function getAllCatPdfs(cat) {
     const f = liveFreePdfs.filter(m => cat === 'free_pdf' ? (m.category === 'free_pdf' || !m.category) : m.category === cat).map(m => ({...m, isPaidCol: false}));
     const p = livePaidPdfs.filter(m => (m.isSinglePaid || cat !== 'free_pdf') && (cat === 'free_pdf' ? (m.category === 'free_pdf' || m.category === 'paid_pdf') && m.isSinglePaid : m.category === cat)).map(m => ({...m, isPaidCol: true}));
@@ -96,15 +103,10 @@
   }
   window.openFreePdfs = function(sub = 'All', upd = false) {
     const pills = ['All',...SUBJECTS].map(s => `<button onclick="openFreePdfs('${s}',true)" class="px-3 py-1 rounded-full text-[11px] font-bold shrink-0 ${s===sub?'bg-emerald-600 text-white':'bg-white border text-slate-700'}">${s}</button>`).join('');
-    const items = getAllCatPdfs('free_pdf').filter(m => sub === 'All' || m.subject === sub);
-    const lh = items.length ? items.map(m => {
-      const needBuy = m.isPaidCol ? (m.isSinglePaid ? !hasSinglePdfAccess(m.id) : !hasBatchAccess(m.batchId)) : (!!m.locked && !hasSinglePdfAccess(m.id));
-      const pr = Number(m.price || 20);
-      const badge = needBuy ? `🔒 ₹${pr} • ${m.subject}` : (m.isPaidCol || m.locked ? `UNLOCKED ✅ • ${m.subject}` : `FREE • ${m.subject}`);
-      return `<div class="bg-white p-3.5 border rounded-xl flex justify-between items-center gap-2.5 shadow-sm"><div class="flex items-center gap-2.5 min-w-0">${pdfThumbHtml(m)}<div class="min-w-0"><span class="text-[10px] font-bold ${needBuy?'bg-orange-100 text-orange-700':'bg-emerald-50 text-emerald-700'} px-2 py-0.5 rounded-full">${badge}</span><p class="font-bold text-xs mt-1 truncate">${m.title}</p></div></div><button onclick="openPdfItem(${m.isPaidCol},'${m.id}')" class="${needBuy?'bg-orange-500':'bg-emerald-600'} text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shrink-0">${needBuy?`Buy ₹${pr} 🔒`:'Open PDF'}</button></div>`;
-    }).join('') : '<div class="bg-white p-6 rounded-xl border text-xs text-slate-500 text-center">Abhi koi PDF nahi hai.</div>';
+    const items = getAllCatPdfs('free_pdf').filter(m => !m.locked && !m.isSinglePaid && (sub === 'All' || m.subject === sub));
+    const lh = items.length ? items.map(m => `<div class="bg-white p-3.5 border rounded-xl flex justify-between items-center gap-2.5 shadow-sm"><div class="flex items-center gap-2.5 min-w-0">${pdfThumbHtml(m)}<div class="min-w-0"><span class="text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">FREE • ${m.subject}</span><p class="font-bold text-xs mt-1 truncate">${m.title}</p></div></div><button onclick="openPdfItem(false,'${m.id}')" class="bg-emerald-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg shrink-0">Open PDF</button></div>`).join('') : '<div class="bg-white p-6 rounded-xl border text-xs text-slate-500 text-center">Abhi koi Free PDF nahi hai.</div>';
     const fh = `<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">${pills}</div>${lh}`;
-    if (upd) { $('list-modal-body').innerHTML = fh; $('list-modal-scroll').scrollTop = 0; lucide.createIcons(); } else openFreshPage("PDF Notes", fh);
+    if (upd) { $('list-modal-body').innerHTML = fh; $('list-modal-scroll').scrollTop = 0; lucide.createIcons(); } else openFreshPage("Free PDF", fh);
   };
   window.openBooksPage = function(tab = 'All', upd = false) {
     const tabs = ['All','Free','Paid'].map(t => `<button onclick="openBooksPage('${t}',true)" class="px-4 py-1.5 rounded-xl text-xs font-bold ${t===tab?'bg-[#3b5bdb] text-white':'bg-white border text-slate-700'}">${t==='All'?'All Books':(t==='Free'?'Free E-Books':'Buy Books')}</button>`).join('');
@@ -170,8 +172,7 @@
         <input id="adm-sp-url" type="url" placeholder="Ya Google Drive PDF Link" class="w-full border rounded-xl p-2 text-xs">
         <button id="adm-sp-btn" onclick="admAddSinglePdf()" class="w-full bg-orange-500 text-white py-2.5 rounded-xl text-xs font-bold shadow">🔒 Publish Locked PDF</button>
         <div id="adm-list-singlepdfs" class="space-y-1.5 text-xs pt-1"></div>
-      </div>
-    `);
+      </div>`);
   }
   window.renderAdmSinglePdfs = function() {
     const box = $('adm-list-singlepdfs'); if (!box) return;
@@ -198,27 +199,16 @@
       alert(`✅ Locked PDF (₹${price}) Live Ho Gaya!`);
     } catch (e) { alert("❌ " + e.message); } finally { b.disabled = false; b.innerText = "🔒 Publish Locked PDF"; }
   };
-  window.admEditSinglePdfPrice = async function(id) {
-    const d = livePaidPdfs.find(x => x.id === id); if (!d) return;
-    const np = prompt("Naya Price ₹ daalein (e.g. 20 ya 50):", d.price || 20);
-    if (np !== null) { await db.collection('paid_pdfs').doc(id).update({ price: Math.max(0, parseInt(np) || 0) }); alert("✅ Updated!"); }
-  };
-  window.admToggleLockFreePdf = async function(id) {
-    const d = liveFreePdfs.find(x => x.id === id); if (!d) return;
-    const np = prompt(`"${d.title}" ko Lock karne ke liye Price ₹ daalein (e.g. 20 ya 50).\nUnlock (Free) karne ke liye 0 likhein:`, d.price || 20);
-    if (np === null) return;
-    const val = Math.max(0, parseInt(np) || 0);
-    await db.collection('free_pdfs').doc(id).update({ locked: val > 0, price: val });
-    alert(val > 0 ? `🔒 PDF ₹${val} mein Lock ho gaya!` : "🟢 PDF Free/Unlock ho gaya!");
-  };
+  window.admEditSinglePdfPrice = async function(id) { const d = livePaidPdfs.find(x => x.id === id); if (!d) return; const np = prompt("Naya Price ₹ daalein:", d.price || 20); if (np !== null) { await db.collection('paid_pdfs').doc(id).update({ price: Math.max(0, parseInt(np) || 0) }); alert("✅ Updated!"); } };
+  window.admToggleLockFreePdf = async function(id) { const d = liveFreePdfs.find(x => x.id === id); if (!d) return; const np = prompt(`"${d.title}" ko Lock karne ke liye Price ₹ daalein (0 = Free):`, d.price || 20); if (np === null) return; const val = Math.max(0, parseInt(np) || 0); await db.collection('free_pdfs').doc(id).update({ locked: val > 0, price: val }); alert(val > 0 ? `🔒 ₹${val} mein Lock!` : "🟢 Unlocked!"); };
   window.admGrantSinglePdf = async function(uid) {
     const allLocked = [...livePaidPdfs.filter(x => x.isSinglePaid).map(x => ({id:x.id,title:x.title,price:x.price||20})), ...liveFreePdfs.filter(x => x.locked).map(x => ({id:x.id,title:x.title,price:x.price||20}))];
     if (!allLocked.length) return alert("Abhi koi Locked Single PDF nahi hai!");
-    const n = parseInt(prompt("Unlock karne ke liye PDF number daalein:\n" + allLocked.map((p,i) => `${i+1}. ${p.title} (₹${p.price})`).join('\n')));
-    if (n && allLocked[n-1]) { await db.collection('users').doc(uid).update({ purchasedBatches: firebase.firestore.FieldValue.arrayUnion('PDF_' + allLocked[n-1].id) }); alert("✅ Student ke liye ye PDF Unlock ho gaya!"); }
+    const n = parseInt(prompt("PDF number daalein:\n" + allLocked.map((p,i) => `${i+1}. ${p.title} (₹${p.price})`).join('\n')));
+    if (n && allLocked[n-1]) { await db.collection('users').doc(uid).update({ purchasedBatches: firebase.firestore.FieldValue.arrayUnion('PDF_' + allLocked[n-1].id) }); alert("✅ PDF Unlocked for Student!"); }
   };
 
-  // 6. OVERRIDE ADMIN LISTENERS FOR LOCK BUTTON, +PDF BUTTON, AI DRAFT
+  // ADMIN LISTENERS OVERRIDE + TURN OFF POPUP
   const _origAdmStart = window.startAdminListeners;
   window.startAdminListeners = function() {
     _origAdmStart();
@@ -242,43 +232,17 @@
       }).join('');
     }));
   };
+  if ($('adm-cfg-apk') && !$('adm-off-upd-btn')) $('adm-cfg-apk').insertAdjacentHTML('afterend', `<button id="adm-off-upd-btn" onclick="admDisableUpdatePopup()" class="w-full bg-slate-200 text-slate-800 py-2 rounded-xl text-xs font-bold mt-1">❌ Turn OFF Update Popup</button>`);
+  window.admDisableUpdatePopup = async function() { try { await db.collection('app_config').doc('main').set({ latestApkVer: 0, forceUpdate: false }, { merge: true }); if ($('updateModal')) $('updateModal').classList.add('hidden'); alert("✅ Update Popup Band Ho Gaya!"); } catch (e) { alert("❌ " + e.message); } };
 
-  // 7. TURN OFF UPDATE POPUP BUTTON
-  if ($('adm-cfg-apk') && !$('adm-off-upd-btn')) {
-    $('adm-cfg-apk').insertAdjacentHTML('afterend', `<button id="adm-off-upd-btn" onclick="admDisableUpdatePopup()" class="w-full bg-slate-200 text-slate-800 py-2 rounded-xl text-xs font-bold mt-1">❌ Turn OFF Update Popup</button>`);
-  }
-  window.admDisableUpdatePopup = async function() {
-    try { await db.collection('app_config').doc('main').set({ latestApkVer: 0, forceUpdate: false }, { merge: true }); if ($('updateModal')) $('updateModal').classList.add('hidden'); alert("✅ Update Popup Band Ho Gaya!"); } catch (e) { alert("❌ " + e.message); }
-  };
-
-  // 8. AI SUPERPOWERS (100 HARD MCQs + COMMAND CENTER + DOUBT TUTOR + COACH)
-  async function askGemini(prompt) {
-    const r = await callApi({ action: "ai", prompt: prompt.slice(0, 3800) });
-    if (!r || !r.ok) throw new Error((r && r.msg) || "AI response error");
-    return (r.text || "").trim();
-  }
+  // AI SUPERPOWERS (100 HARD MCQs + COMMAND CENTER + DOUBT TUTOR + COACH)
+  async function askGemini(prompt) { const r = await callApi({ action: "ai", prompt: prompt.slice(0, 3800) }); if (!r || !r.ok) throw new Error((r && r.msg) || "AI error"); return (r.text || "").trim(); }
   if ($('adm-scroll') && !$('adm-ai-cmd')) {
-    $('adm-scroll').insertAdjacentHTML('afterbegin', `
-      <div class="bg-gradient-to-r from-[#1a2e8a] to-[#3b5bdb] text-white p-3.5 rounded-2xl shadow-md space-y-2">
-        <div class="flex items-center justify-between"><p class="font-extrabold text-xs">🤖 AI Folder Command Center</p><span class="text-[9px] bg-white/20 px-2 py-0.5 rounded-full">Live Control</span></div>
-        <textarea id="adm-ai-cmd" rows="2" placeholder="Command dein (e.g. 'Delhi Police batch ka price 99 karo', 'Polity ke 25 hard MCQ Free Weekly Test dalo', 'History PDF ko 20 rs lock karo')" class="w-full text-slate-900 rounded-xl p-2 text-xs"></textarea>
-        <button id="adm-ai-cmd-btn" onclick="admRunAiCmd()" class="w-full bg-orange-500 text-white py-2 rounded-xl text-xs font-bold shadow">⚡ Run AI Command</button>
-      </div>`);
+    $('adm-scroll').insertAdjacentHTML('afterbegin', `<div class="bg-gradient-to-r from-[#1a2e8a] to-[#3b5bdb] text-white p-3.5 rounded-2xl shadow-md space-y-2"><div class="flex items-center justify-between"><p class="font-extrabold text-xs">🤖 AI Folder Command Center</p><span class="text-[9px] bg-white/20 px-2 py-0.5 rounded-full">Live Control</span></div><textarea id="adm-ai-cmd" rows="2" placeholder="Command dein (e.g. 'Delhi Police batch ka price 99 karo', 'Polity ke 25 hard MCQ Free Weekly Test dalo', 'History PDF ko 20 rs lock karo')" class="w-full text-slate-900 rounded-xl p-2 text-xs"></textarea><button id="adm-ai-cmd-btn" onclick="admRunAiCmd()" class="w-full bg-orange-500 text-white py-2 rounded-xl text-xs font-bold shadow">⚡ Run AI Command</button></div>`);
   }
-  const testCard = $('adm-sec-tests') ? $('adm-sec-tests').firstElementChild : null;
-  if (testCard && !$('adm-ai-topic')) {
-    testCard.insertAdjacentHTML('afterbegin', `
-      <div class="bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200 p-3 rounded-xl space-y-2 mb-2">
-        <p class="font-extrabold text-xs text-indigo-900">✨ Deep AI Quiz Generator (Up to 100 Hard MCQs)</p>
-        <input id="adm-ai-topic" type="text" placeholder="Topic (e.g. Indian Polity Articles, Modern History)" class="w-full bg-white border rounded-lg p-2 text-xs">
-        <div class="grid grid-cols-3 gap-1.5">
-          <select id="adm-ai-qcnt" class="bg-white border rounded-lg p-2 text-xs font-semibold"><option value="10">10 Qs</option><option value="25" selected>25 Qs</option><option value="50">50 Qs</option><option value="100">100 Qs</option></select>
-          <select id="adm-ai-diff" class="bg-white border rounded-lg p-2 text-xs font-semibold"><option value="Hard">Hard (Tier-2)</option><option value="Extreme">Extreme Hard</option><option value="Moderate">Moderate PYQ</option></select>
-          <select id="adm-ai-lang" class="bg-white border rounded-lg p-2 text-xs font-semibold"><option value="English">English</option><option value="Hindi">Hindi</option><option value="Bilingual">Bilingual</option></select>
-        </div>
-        <input id="adm-ai-focus" type="text" placeholder="Deep Focus (Optional: Statement-based, Chronology, PYQ)" class="w-full bg-white border rounded-lg p-2 text-xs">
-        <button id="adm-ai-qbtn" onclick="admAiGenQuiz()" class="w-full bg-gradient-to-r from-[#3b5bdb] to-purple-600 text-white py-2.5 rounded-lg text-xs font-bold shadow">✨ Generate Deep MCQs with AI</button>
-      </div>`);
+  const tc = $('adm-sec-tests') ? $('adm-sec-tests').firstElementChild : null;
+  if (tc && !$('adm-ai-topic')) {
+    tc.insertAdjacentHTML('afterbegin', `<div class="bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200 p-3 rounded-xl space-y-2 mb-2"><p class="font-extrabold text-xs text-indigo-900">✨ Deep AI Quiz Generator (Up to 100 Hard MCQs)</p><input id="adm-ai-topic" type="text" placeholder="Topic (e.g. Indian Polity Articles, Modern History)" class="w-full bg-white border rounded-lg p-2 text-xs"><div class="grid grid-cols-3 gap-1.5"><select id="adm-ai-qcnt" class="bg-white border rounded-lg p-2 text-xs font-semibold"><option value="10">10 Qs</option><option value="25" selected>25 Qs</option><option value="50">50 Qs</option><option value="100">100 Qs</option></select><select id="adm-ai-diff" class="bg-white border rounded-lg p-2 text-xs font-semibold"><option value="Hard">Hard (Tier-2)</option><option value="Extreme">Extreme Hard</option><option value="Moderate">Moderate PYQ</option></select><select id="adm-ai-lang" class="bg-white border rounded-lg p-2 text-xs font-semibold"><option value="English">English</option><option value="Hindi">Hindi</option><option value="Bilingual">Bilingual</option></select></div><input id="adm-ai-focus" type="text" placeholder="Deep Focus (Optional: Statement-based, Chronology, PYQ)" class="w-full bg-white border rounded-lg p-2 text-xs"><button id="adm-ai-qbtn" onclick="admAiGenQuiz()" class="w-full bg-gradient-to-r from-[#3b5bdb] to-purple-600 text-white py-2.5 rounded-lg text-xs font-bold shadow">✨ Generate Deep MCQs with AI</button></div>`);
   }
   if ($('adm-b-desc') && !$('adm-b-ai-btn')) $('adm-b-desc').insertAdjacentHTML('beforebegin', `<button id="adm-b-ai-btn" onclick="admAiBatchDesc()" class="w-full bg-indigo-50 border border-indigo-200 text-indigo-800 py-1.5 rounded-xl text-[11px] font-bold">✨ AI se Course Description Likhwao</button>`);
   if ($('adm-a-msg') && !$('adm-a-ai-btn')) $('adm-a-msg').insertAdjacentHTML('beforebegin', `<button id="adm-a-ai-btn" onclick="admAiAlertMsg()" class="w-full bg-indigo-50 border border-indigo-200 text-indigo-800 py-1.5 rounded-xl text-[11px] font-bold">✨ AI se Alert Message Likhwao</button>`);
