@@ -20,10 +20,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Generate Live Auto-Update Android Project
+      - name: Generate Live Auto-Update Android Project with FCM Push
         run: |
           mkdir -p app/src/main/assets app/src/main/java/com/sscmindmap/app app/src/main/res/drawable app/src/main/res/layout app/src/main/res/values
-          cp -f index.html app/src/main/assets/ && ([ -f app.js ] && cp -f app.js app/src/main/assets/ || true)
+          cp -f index.html app/src/main/assets/ && ([ -f app.js ] && cp -f app.js app/src/main/assets/ || true) && ([ -f ai_addon.js ] && cp -f ai_addon.js app/src/main/assets/ || true)
+          cp -f google-services.json app/google-services.json
           keytool -genkeypair -v -keystore app/release.keystore -alias sscmindmap -keyalg RSA -keysize 2048 -validity 10000 -storepass sscmindmap123 -keypass sscmindmap123 -dname "CN=SSC MIND MAP, O=SSC Mind Map, C=IN"
 
           cat << 'EOF' > settings.gradle.kts
@@ -40,6 +41,7 @@ jobs:
           plugins {
               id("com.android.application") version "8.5.2" apply false
               id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+              id("com.google.gms.google-services") version "4.4.4" apply false
           }
           EOF
 
@@ -58,6 +60,7 @@ jobs:
           plugins {
               id("com.android.application")
               id("org.jetbrains.kotlin.android")
+              id("com.google.gms.google-services")
           }
           android {
               namespace = "com.sscmindmap.app"
@@ -66,8 +69,8 @@ jobs:
                   applicationId = "com.sscmindmap.app"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 5
-                  versionName = "5.0.0"
+                  versionCode = 7
+                  versionName = "7.0.0"
               }
               signingConfigs {
                   create("release") {
@@ -91,6 +94,8 @@ jobs:
               implementation("androidx.core:core-ktx:1.13.1")
               implementation("androidx.appcompat:appcompat:1.7.0")
               implementation("com.google.android.material:material:1.12.0")
+              implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+              implementation("com.google.firebase:firebase-messaging")
           }
           EOF
 
@@ -99,7 +104,13 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <application android:allowBackup="true" android:icon="@drawable/ic_app_logo" android:roundIcon="@drawable/ic_app_logo" android:label="@string/app_name" android:supportsRtl="true" android:theme="@style/Theme.SSCMindMap">
+                  <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="ssc_alerts" />
+                  <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notif" />
+                  <service android:name=".MyFirebaseMessagingService" android:exported="false">
+                      <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
+                  </service>
                   <activity android:name=".MainActivity" android:configChanges="orientation|screenSize|keyboardHidden" android:exported="true">
                       <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
                   </activity>
@@ -127,6 +138,12 @@ jobs:
           </vector>
           EOF
 
+          cat << 'EOF' > app/src/main/res/drawable/ic_notif.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFF" android:pathData="M12,22c1.1,0 2,-0.9 2,-2h-4c0,1.1 0.9,2 2,2zM18,16v-5c0,-3.07 -1.64,-5.64 -4.5,-6.32V4c0,-0.83 -0.67,-1.5 -1.5,-1.5s-1.5,0.67 -1.5,1.5v0.68C7.63,5.36 6,7.92 6,11v5l-2,2v1h16v-1l-2,-2z"/>
+          </vector>
+          EOF
+
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
           <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F4F6FB">
@@ -134,23 +151,65 @@ jobs:
           </FrameLayout>
           EOF
 
+          cat << 'EOF' > app/src/main/java/com/sscmindmap/app/MyFirebaseMessagingService.kt
+          package com.sscmindmap.app
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.PendingIntent
+          import android.content.Intent
+          import android.os.Build
+          import androidx.core.app.NotificationCompat
+          import com.google.firebase.messaging.FirebaseMessagingService
+          import com.google.firebase.messaging.RemoteMessage
+
+          class MyFirebaseMessagingService : FirebaseMessagingService() {
+              override fun onMessageReceived(remoteMessage: RemoteMessage) {
+                  val title = remoteMessage.notification?.title ?: remoteMessage.data["title"] ?: "SSC MIND MAP"
+                  val body = remoteMessage.notification?.body ?: remoteMessage.data["body"] ?: "New update available!"
+                  val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      nm.createNotificationChannel(NotificationChannel("ssc_alerts", "SSC MIND MAP Alerts", NotificationManager.IMPORTANCE_HIGH))
+                  }
+                  val intent = Intent(this, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP }
+                  val pi = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+                  val nb = NotificationCompat.Builder(this, "ssc_alerts")
+                      .setSmallIcon(R.drawable.ic_notif)
+                      .setContentTitle(title)
+                      .setContentText(body)
+                      .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+                      .setAutoCancel(true)
+                      .setPriority(NotificationCompat.PRIORITY_HIGH)
+                      .setContentIntent(pi)
+                  try { nm.notify(System.currentTimeMillis().toInt(), nb.build()) } catch (_: SecurityException) {}
+              }
+          }
+          EOF
+
           cat << 'EOF' > app/src/main/java/com/sscmindmap/app/MainActivity.kt
           package com.sscmindmap.app
+          import android.Manifest
           import android.annotation.SuppressLint
           import android.app.AlertDialog
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
           import android.content.Intent
+          import android.content.pm.PackageManager
           import android.graphics.Color
           import android.net.Uri
+          import android.os.Build
           import android.os.Bundle
           import android.view.View
           import android.webkit.*
           import androidx.activity.OnBackPressedCallback
           import androidx.activity.result.contract.ActivityResultContracts
           import androidx.appcompat.app.AppCompatActivity
+          import androidx.core.content.ContextCompat
+          import com.google.firebase.messaging.FirebaseMessaging
 
           class MainActivity : AppCompatActivity() {
               private lateinit var webView: WebView
               private var filePathCallback: ValueCallback<Array<Uri>>? = null
+              private val notifPermLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
               private val fileChooserLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
                   val res: Array<Uri>? = if (result.resultCode == RESULT_OK && result.data?.data != null) arrayOf(result.data!!.data!!) else null
                   filePathCallback?.onReceiveValue(res); filePathCallback = null
@@ -160,12 +219,23 @@ jobs:
                   super.onCreate(savedInstanceState)
                   setContentView(R.layout.activity_main)
                   window.statusBarColor = Color.parseColor("#1A2E8A")
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(
+                          NotificationChannel("ssc_alerts", "SSC MIND MAP Alerts", NotificationManager.IMPORTANCE_HIGH)
+                      )
+                  }
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                          notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                      }
+                  }
+                  FirebaseMessaging.getInstance().subscribeToTopic("all")
                   webView = findViewById(R.id.webView)
                   webView.overScrollMode = View.OVER_SCROLL_NEVER
                   val s = webView.settings
                   s.javaScriptEnabled = true; s.domStorageEnabled = true; s.databaseEnabled = true
                   s.allowFileAccess = true; s.allowContentAccess = true
-                  s.userAgentString = s.userAgentString + " SSCMindMapVer/5"
+                  s.userAgentString = s.userAgentString + " SSCMindMapVer/7"
                   s.cacheMode = WebSettings.LOAD_DEFAULT; s.setSupportZoom(false); s.builtInZoomControls = false; s.displayZoomControls = false
                   webView.webViewClient = object : WebViewClient() {
                       override fun shouldOverrideUrlLoading(v: WebView?, req: WebResourceRequest?): Boolean {
