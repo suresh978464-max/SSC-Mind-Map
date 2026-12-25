@@ -511,3 +511,67 @@ function switchTab(t) { switchTabRaw(t); }
 function openModal(id) { $(id).classList.remove('hidden'); lucide.createIcons(); }
 function closeModal(id) { if (id === 'quizModal') clearInterval(quizTimerInterval); $(id).classList.add('hidden'); }
 switchTabRaw('home'); lucide.createIcons();
+
+// ==================== IN-APP UPDATE POPUP & ADMIN VERSION CONTROL ====================
+(function initAppUpdater() {
+  const DEFAULT_APK_URL = "https://github.com/suresh978464-max/SSC-Mind-Map/releases/download/latest-apk/SSC-MIND-MAP.apk";
+  const verMatch = navigator.userAgent.match(/SSCMindMapVer\/(\d+)/);
+  const CURRENT_APK_VER = verMatch ? Number(verMatch[1]) : 0;
+
+  document.body.insertAdjacentHTML('beforeend', `
+    <div id="updateModal" class="hidden fixed inset-0 bg-black/60 z-[60] flex items-center justify-center p-5">
+      <div class="bg-white w-full max-w-sm rounded-3xl p-6 text-center space-y-4 shadow-2xl">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-50 text-[#2740a8] flex items-center justify-center text-3xl shadow-sm">🚀</div>
+        <h3 class="font-extrabold text-lg text-slate-900">New App Update Available!</h3>
+        <p id="upd-msg" class="text-xs text-slate-600 leading-relaxed">SSC MIND MAP ka naya version aa gaya hai. Naye features aur fast speed ke liye update karein.</p>
+        <button id="upd-btn-now" class="w-full bg-[#3b5bdb] text-white py-3 rounded-xl text-sm font-bold shadow-md">Update Now</button>
+        <button id="upd-btn-later" onclick="$('updateModal').classList.add('hidden')" class="w-full text-xs font-bold text-slate-400 py-1">Later</button>
+      </div>
+    </div>
+  `);
+
+  const paySec = $('adm-sec-payments');
+  if (paySec) {
+    paySec.insertAdjacentHTML('afterbegin', `
+      <div class="bg-white p-3.5 rounded-2xl border-2 border-indigo-200 space-y-2">
+        <h4 class="font-bold text-xs text-[#2740a8]">🚀 App Update Control (Send Update Popup to Students)</h4>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="adm-cfg-ver" type="number" placeholder="Latest Version (e.g. 5)" class="border rounded-xl p-2 text-xs">
+          <select id="adm-cfg-force" class="border rounded-xl p-2 text-xs">
+            <option value="false">Force Update: No</option>
+            <option value="true">Force Update: Yes</option>
+          </select>
+        </div>
+        <input id="adm-cfg-apk" type="url" placeholder="Direct APK Download Link" class="w-full border rounded-xl p-2 text-xs">
+        <button onclick="admSaveUpdateCfg()" class="w-full bg-[#2740a8] text-white py-2 rounded-xl text-xs font-bold">Save & Push Update Alert</button>
+      </div>
+    `);
+  }
+
+  window.admSaveUpdateCfg = async function() {
+    try {
+      await db.collection('app_config').doc('main').set({
+        latestApkVer: parseInt($('adm-cfg-ver').value) || 5,
+        forceUpdate: $('adm-cfg-force').value === 'true',
+        apkUrl: V('adm-cfg-apk') || DEFAULT_APK_URL
+      }, { merge: true });
+      alert("✅ Update Settings Saved! Purane APK users ko Update Popup dikhega.");
+    } catch (e) { alert("❌ " + e.message); }
+  };
+
+  db.collection('app_config').doc('main').onSnapshot(d => {
+    const cfg = d.exists ? d.data() : {};
+    const latest = Number(cfg.latestApkVer || 5);
+    const apkUrl = cfg.apkUrl || DEFAULT_APK_URL;
+    if ($('adm-cfg-ver')) $('adm-cfg-ver').value = latest;
+    if ($('adm-cfg-apk')) $('adm-cfg-apk').value = apkUrl;
+    if ($('adm-cfg-force')) $('adm-cfg-force').value = String(!!cfg.forceUpdate);
+
+    if (CURRENT_APK_VER > 0 && latest > CURRENT_APK_VER) {
+      $('upd-msg').innerText = `SSC MIND MAP Version ${latest}.0 aa gaya hai! Naye features ke liye abhi Update karein.`;
+      $('upd-btn-now').onclick = () => openExternalUrl(apkUrl);
+      $('upd-btn-later').classList.toggle('hidden', !!cfg.forceUpdate);
+      $('updateModal').classList.remove('hidden');
+    }
+  }, () => {});
+})();
