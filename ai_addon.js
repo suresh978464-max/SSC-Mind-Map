@@ -1,3 +1,11 @@
+window.cleanExternalUrl = function(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  const m = s.match(/https?:\/\/[^\s"'<>]+/i);
+  if (m) s = m[0];
+  else if (/^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(s)) s = 'https://' + s;
+  return s.replace(/[.,;)\]]+$/, '');
+};
 (function() {
   document.querySelectorAll('[onclick*="aiNotesModal"]').forEach(el => el.remove());
   if ($('aiNotesModal')) $('aiNotesModal').remove();
