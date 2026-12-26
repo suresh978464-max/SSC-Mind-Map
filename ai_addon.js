@@ -672,4 +672,173 @@
   window.admAiAlertMsg = async function() { const b = $('adm-a-ai-btn'); b.disabled = true; try { $('adm-a-msg').value = (await askGemini(`Write 1 exciting 1-line Hinglish notification for SSC app tag "${V('adm-a-title')||'UPDATE'}".`)).replace(/^["']|["']$/g,''); } catch(e){alert(e.message);} finally{b.disabled=false;} };
   window.admAiDraftDoubt = async function(id, q) { try { const r = await askGemini(`SSC teacher solution in Hinglish: "${q}"`), e = prompt("AI Reply:", r); if (e) await db.collection('doubts').doc(id).update({reply:e,status:'resolved'}); } catch(err){alert(err.message);} };
   window.askAiDoubt = async function() { const q = V('doubt-input'); if (!q) return alert("Sawaal likhein!"); const b = $('ai-doubt-btn'), out = $('ai-doubt-ans'); b.disabled = true; out.classList.remove('hidden'); out.innerText = "Soch raha hoon... ⏳"; try { out.innerText = await askGemini(`SSC ${$('doubt-subject').value} tutor solution in Hinglish with trick:\n${q}`); } catch(e){out.innerText="❌ "+e.message;} finally{b.disabled=false;} };
-})();
+})();// === FIX: NO QR IN PAID SERIES + NO BOOKS TAB IN COURSE + MULTI-SECTION AUTO-SPLIT + EXACT ANSWER PARSER ===
+  const _origBuyNoQr = window.buyBatchRazorpay;
+  window.buyBatchRazorpay = function(id) {
+    const b = liveBatches.find(x => x.id === id);
+    if (b && b.isTestSeries) {
+      activeBuyBatchId = id;
+      if ($('rzp-coupon-box')) $('rzp-coupon-box').classList.add('hidden');
+      if ($('rzp-coupon-msg')) $('rzp-coupon-msg').classList.add('hidden');
+      const price = Number(b.price || 0);
+      $('rzp-batch-title').innerText = `🏆 ${b.title}`;
+      $('rzp-batch-price').innerHTML = `₹${price}`;
+      const rzp = cleanExternalUrl(b.rzpLink1 || appConfig.rzpLink1 || '');
+      $('rzp-options-body').innerHTML = rzp
+        ? `<button onclick="openExternalUrl('${escJs(rzp)}')" class="w-full bg-[#3b5bdb] text-white py-3.5 rounded-xl text-sm font-extrabold shadow-lg">💳 Pay ₹${price} via Razorpay</button><p class="text-[11px] text-slate-500 text-center pt-1">Payment complete hone ke baad screenshot Support par bhej dein — Test Series turant unlock ho jayegi.</p>`
+        : `<div class="p-3 bg-slate-50 border rounded-xl text-xs text-slate-500">Admin ne abhi Razorpay Payment Link add nahi kiya hai.</div>`;
+      openPushModal('rzpModal');
+      return;
+    }
+    _origBuyNoQr(id);
+  };
+
+  const _origCourseModalNoBooks = window.openCourseModal;
+  window.openCourseModal = function(id, tab = 'details', upd = false) {
+    _origCourseModalNoBooks(id, tab === 'books' ? 'details' : tab, upd);
+    document.querySelectorAll('#cm-tabs button').forEach(btn => { if (btn.textContent.trim().toLowerCase() === 'books') btn.remove(); });
+  };
+
+  if ($('adm-q-preview') && !$('adm-split-bar')) {
+    $('adm-q-preview').insertAdjacentHTML('beforebegin', `<div id="adm-split-bar" class="bg-amber-50 border border-amber-200 rounded-xl p-2 space-y-1.5"><p class="text-[10px] font-extrabold text-amber-900">✂️ 100 Qs ko Subject Sections Mein Baantein (1-Click):</p><div class="flex flex-wrap gap-1"><button type="button" onclick="autoSplitMock('dp')" class="px-2 py-1 rounded-lg bg-white border border-amber-300 text-[10px] font-bold text-amber-900">Delhi Police (50-25-15-10)</button><button type="button" onclick="autoSplitMock('ssc')" class="px-2 py-1 rounded-lg bg-white border border-amber-300 text-[10px] font-bold text-amber-900">SSC CGL/CHSL (25×4)</button><button type="button" onclick="autoSplitMock('gd')" class="px-2 py-1 rounded-lg bg-white border border-amber-300 text-[10px] font-bold text-amber-900">SSC GD (20×4)</button><button type="button" onclick="autoSplitMock('custom')" class="px-2 py-1 rounded-lg bg-[#2740a8] text-white text-[10px] font-bold">⚙ Custom Split</button></div></div>`);
+  }
+
+  window.autoSplitMock = function(type) {
+    if (!admTempQs.length) return alert("Pehle questions load karein!");
+    let plan = [];
+    if (type === 'dp') plan = [["GS (General Studies)", 50], ["Reasoning", 25], ["Mathematics (Maths)", 15], ["Computer", 10]];
+    else if (type === 'ssc') plan = [["Reasoning", 25], ["GS (General Studies)", 25], ["Mathematics (Maths)", 25], ["English", 25]];
+    else if (type === 'gd') plan = [["Reasoning", 20], ["GS (General Studies)", 20], ["Mathematics (Maths)", 20], ["Hindi", 20]];
+    else {
+      const inp = prompt("Har section ka naam aur Q count likhein (e.g. GK:50, Reasoning:25, Maths:15, Computer:10):", "GS (General Studies):50, Reasoning:25, Mathematics (Maths):15, Computer:10");
+      if (!inp) return;
+      inp.split(',').forEach(part => { const p = part.split(':'); if (p.length >= 2) { const nm = p[0].trim(), cn = parseInt(p[1]); if (nm && cn > 0) plan.push([nm, cn]); } });
+    }
+    if (!plan.length) return;
+    let idx = 0;
+    plan.forEach(([secName, count]) => {
+      for (let k = 0; k < count && idx < admTempQs.length; k++, idx++) admTempQs[idx].section = secName;
+    });
+    if (idx < admTempQs.length) { const lastSec = plan[plan.length - 1][0]; while (idx < admTempQs.length) admTempQs[idx++].section = lastSec; }
+    selectedMultiSubs = [...new Set(admTempQs.map(q => q.section))];
+    renderAdmQPreview();
+    alert("✅ Sections Auto-Split Ho Gaye!\n" + plan.map(([n,c]) => `• ${n}: ${admTempQs.filter(q=>q.section===n).length} Qs`).join('\n'));
+  };
+
+  function detectHeadingSec(cl) {
+    if (!cl || cl.length > 65 || /\?$/.test(cl)) return null;
+    if (/^(?:Q\.?\s*\d+|प्रश्न\s*\d+|\d+[\.\)\:]|\(?[A-Da-d]\)?[\.\)\:]|Ans|Answer|Correct|उत्तर|सही)/i.test(cl)) return null;
+    const low = cl.toLowerCase().replace(/[#=\-*_:\[\]()]/g, ' ').trim();
+    const isExplicit = /^(?:section|part|subject|विषय|खण्ड|भाग)\b/i.test(low) || /^[#=\-]{2,}/.test(cl);
+    const map = [
+      [/\b(?:gk|g\.k\.|gs|g\.s\.|general\s*knowledge|general\s*awareness|general\s*studies)\b|सामान्य\s*ज्ञान|सामान्य\s*अध्ययन/, "GS (General Studies)"],
+      [/\b(?:math|maths|mathematics|numerical|quant|quantitative|arithmetic)\b|गणित|संख्यात्मक/, "Mathematics (Maths)"],
+      [/\b(?:reason|reasoning|intelligence|mental\s*ability)\b|तर्कशक्ति|रीजनिंग/, "Reasoning"],
+      [/\b(?:computer|ms\s*excel|ms\s*word)\b|कंप्यूटर/, "Computer"],
+      [/\b(?:english|comprehension)\b|अंग्रेजी/, "English"],
+      [/\b(?:hindi)\b|हिंदी|हिन्दी/, "Hindi"],
+      [/\b(?:general\s*science|science)\b|विज्ञान/, "General Science"],
+      [/\b(?:current\s*affairs)\b|करंट\s*अफेयर्स/, "Current Affairs"]
+    ];
+    for (const [rx, label] of map) { if (rx.test(low) && (isExplicit || low.length <= 42)) return label; }
+    return null;
+  }
+
+  function ultraResolveAns(ra, opts) {
+    if (ra === null || ra === undefined || ra === '') return null;
+    const lm = { a:0, b:1, c:2, d:3, 'अ':0, 'ब':1, 'स':2, 'द':3, 'क':0, 'ख':1, 'ग':2, 'घ':3 };
+    let c = String(ra).replace(/[*_`~✅✔☑✓👉⭐•]/g, ' ').trim();
+    c = c.replace(/^(?:ans(?:wer)?|correct(?:\s*answer|\s*option)?|right(?:\s*answer)?|key|sol(?:ution)?|sahi\s*uttar|sahi\s*jawab|सही\s*उत्तर|सही\s*जवाब|उत्तर|जवाब|विकल्प|option|opt|is|है|हैं)\s*[:\-–—=>→\.\s]*/gi, '').trim();
+    c = c.replace(/^[\(\[\{\s]+/, '').replace(/[\)\]\}\.\s]+$/, '').trim();
+    const lw = c.toLowerCase();
+    if (lm.hasOwnProperty(lw)) return lm[lw];
+    const mLet = c.match(/^([a-dA-Dअकबखसगदघ])(?:[\)\.\:\-–—\s]|$)/);
+    if (mLet && lm.hasOwnProperty(mLet[1].toLowerCase())) return lm[mLet[1].toLowerCase()];
+    const cleanOpts = (opts || []).map(o => String(o || '').replace(/[*_`~✅✔☑✓]/g, '').trim().toLowerCase());
+    const exactIdx = cleanOpts.findIndex(o => o && o === lw); if (exactIdx >= 0) return exactIdx;
+    const mNum = c.match(/^([0-4])$/); if (mNum) { const n = parseInt(mNum[1]); return n === 0 ? 0 : n - 1; }
+    const partIdx = cleanOpts.findIndex(o => o && lw.length >= 2 && (o.includes(lw) || lw.includes(o)));
+    return partIdx >= 0 ? partIdx : null;
+  }
+
+  window.admParseBlock = function() {
+    let raw = ($('adm-q-block') ? $('adm-q-block').value : '').replace(/\r\n?/g, '\n').trim();
+    if (!raw) return alert("Questions paste karein!");
+    const isSingle = $('adm-t-mode')?.value === 'subject';
+    let curSec = isSingle ? ($('adm-t-subject')?.value || activeBuildSec) : activeBuildSec;
+    let parsed = [];
+    const lm = { a:0, b:1, c:2, d:3, '1':0, '2':1, '3':2, '4':3, 'अ':0, 'ब':1, 'स':2, 'द':3, 'क':0, 'ख':1, 'ग':2, 'घ':3 };
+
+    try {
+      const jsonMatch = raw.match(/\[[\s\S]*\]/);
+      if (jsonMatch && /^\s*(?:```(?:json)?\s*)?\[/.test(raw)) {
+        const arr = JSON.parse(jsonMatch[0]);
+        const nums = arr.map(it => it.ans ?? it.answer ?? it.correct ?? it.correct_answer ?? it.correctAnswer ?? it.right ?? it.rightAnswer ?? it.correctOption).filter(v => typeof v === 'number');
+        const isOneBased = nums.length > 0 && !nums.includes(0) && nums.includes(4);
+        arr.forEach(it => {
+          const opts = (it.opts_en || it.options || it.opts || it.choices || [it.a??it.A??it.optA??it.option1, it.b??it.B??it.optB??it.option2, it.c??it.C??it.optC??it.option3, it.d??it.D??it.optD??it.option4]).slice(0,4).map(v => String(v || '').trim());
+          const qText = String(it.q_en || it.q || it.question || it.ques || '').trim(), qHi = String(it.q_hi || it.question_hi || it.hindi || '').trim();
+          const ra = it.ans ?? it.answer ?? it.correct ?? it.correct_answer ?? it.correctAnswer ?? it.right ?? it.rightAnswer ?? it.correctOption ?? it.key;
+          let ansIdx = 0;
+          if (typeof ra === 'number') ansIdx = Math.min(3, Math.max(0, isOneBased ? ra - 1 : ra));
+          else { const r = ultraResolveAns(ra, opts); if (r !== null) ansIdx = r; }
+          const sec = isSingle ? curSec : (it.section || it.subject || curSec);
+          if (qText && opts.filter(Boolean).length === 4) parsed.push({ q_en: qText, q_hi: qHi, opts_en: opts, ans: ansIdx, section: sec });
+        });
+      } else {
+        const nonEmpty = raw.split('\n').map(l => l.trim()).filter(Boolean), pipeLines = nonEmpty.filter(l => (l.match(/\|/g) || []).length >= 5);
+        if (pipeLines.length >= Math.max(2, nonEmpty.length * 0.5)) {
+          pipeLines.forEach(l => { const x = l.split('|').map(v => v.trim()), opts = [x[1], x[2], x[3], x[4]], r = ultraResolveAns(x[5], opts); if (x[0] && opts.every(Boolean)) parsed.push({ q_en: x[0], q_hi: '', opts_en: opts, ans: r !== null ? r : 0, section: x[6] && !isSingle ? x[6] : curSec }); });
+        } else {
+          raw = raw.replace(/[ \t]+(?=(?:\([A-Da-d]\)|[A-Da-d][\.\)]\s|[\(\[]?(?:Ans(?:wer)?|Correct(?:\s*Answer)?|Right\s*Answer|Sahi\s*Uttar|सही\s*उत्तर|सही\s*जवाब|उत्तर|जवाब)\s*[:\-–—=>→\.]))/gi, '\n');
+          let cur = null;
+          const flush = () => { if (cur && cur.q_en && cur.opts_en.filter(Boolean).length === 4) parsed.push({ q_en: cur.q_en, q_hi: cur.q_hi || '', opts_en: cur.opts_en, ans: cur.ans !== null ? cur.ans : 0, section: cur.section || curSec }); cur = null; };
+          const tickRx = /(\s*(?:✅|✔|☑|✓|\((?:correct|right|ans|सही|उत्तर)\)|\[(?:correct|right|ans)\]))\s*$/i;
+
+          raw.split('\n').map(l => l.trim()).filter(Boolean).forEach(ln => {
+            const hasBoldAns = /^\*\*[^*]+\*\*$/.test(ln) || /\*\*[^*]{2,}\*\*/.test(ln.replace(/^\*?\*?\(?[A-Da-d1-4अकबखसगदघ]\)?[\.\)\:\-–—]?\*?\*?\s*/, ''));
+            const cl = ln.replace(/^[\s✅✔☑✓👉⭐•\-\–—]+/, '').replace(/\*\*/g, '').replace(/__/g, '').trim();
+            if (!cl || /^answer\s*key\s*:?$/i.test(cl)) return;
+
+            if (!isSingle) {
+              const detSec = detectHeadingSec(cl);
+              if (detSec) { flush(); curSec = detSec; if (!selectedMultiSubs.includes(detSec)) selectedMultiSubs.push(detSec); return; }
+            }
+
+            const keyMatches = [...cl.matchAll(/(?:Q\.?\s*)?(\d+)\s*[\.\-\–—\):=→]+\s*(?:Option\s*)?\(?([A-Da-dअकबखसगदघ])\)?(?=[\s,;.)]|$)/gi)];
+            if (keyMatches.length >= 1 && cl.replace(/(?:Q\.?\s*)?(\d+)\s*[\.\-\–—\):=→]+\s*(?:Option\s*)?\(?([A-Da-dअकबखसगदघ])\)?[\s,;.)]*/gi, '').trim() === '') {
+              flush(); keyMatches.forEach(m => { const idx = parseInt(m[1]) - 1, av = lm[m[2].toLowerCase()]; if (parsed[idx] && av !== undefined) parsed[idx].ans = av; }); return;
+            }
+
+            const am = cl.match(/^[\[\(]?(?:Ans(?:wer)?|Correct(?:\s*Answer|\s*Option)?|Right\s*Answer|Key|Sol(?:ution)?|Sahi\s*Uttar|Sahi\s*Jawab|सही\s*उत्तर|सही\s*जवाब|उत्तर|जवाब|विकल्प)\s*(?:is|है|हैं)?\s*[:\-–—=>→\.\s]+(.+?)[\]\)]?$/i);
+            const soloAns = (cur && cur.opts_en.filter(Boolean).length === 4 && cur.ans === null) ? cl.match(/^(?:Option\s*)?\(?([A-Da-dअकबखसगदघ])\)?\.?$/i) : null;
+            const om = cl.match(/^\(?([A-Da-dअकबखसगदघ])\)?[\.\)\:\-–—]\s*(.+)/);
+            const omNum = (!om && cur && cur.opts_en.filter(Boolean).length < 4) ? cl.match(/^\(?([1-4])\)?[\.\)]\s*(.+)/) : null;
+            const qm = cl.match(/^(?:Q(?:ues(?:tion)?)?\.?\s*\d+|प्रश्न\s*\d+|\d+)\s*[\.\)\:\-–—]\s*(.+)/i);
+
+            if ((am || soloAns) && cur) {
+              const r = ultraResolveAns(am ? am[1] : soloAns[1], cur.opts_en);
+              if (r !== null) cur.ans = r;
+              if (cur.opts_en.filter(Boolean).length === 4) flush();
+            } else if ((om || omNum) && cur) {
+              const m = om || omNum, oi = lm[m[1].toLowerCase()];
+              let ot = m[2].trim();
+              if (tickRx.test(ln) || tickRx.test(ot) || hasBoldAns) { cur.ans = oi; ot = ot.replace(tickRx, '').trim(); }
+              cur.opts_en[oi] = ot;
+            } else if (qm && !(cur && cur.opts_en.length > 0 && cur.opts_en.length < 4 && parseInt(cl) <= 4)) {
+              flush(); cur = { q_en: qm[1].trim(), q_hi: '', opts_en: [], ans: null, section: curSec };
+            } else if (cur && cur.opts_en.length === 0) {
+              if (/[\u0900-\u097F]/.test(cl) && !/[\u0900-\u097F]/.test(cur.q_en)) cur.q_hi = (cur.q_hi ? cur.q_hi + ' ' : '') + cl;
+              else cur.q_en += ' ' + cl;
+            }
+          });
+          flush();
+        }
+      }
+    } catch (e) { return alert("❌ Parse Error: " + e.message); }
+    if (!parsed.length) return alert("❌ Questions parse nahi hue!");
+    admTempQs = admTempQs.concat(parsed); $('adm-q-block').value = ''; showAllPreviewQs = false; renderAdmQPreview();
+    const dist = [0, 0, 0, 0], secCnt = {};
+    parsed.forEach(q => { dist[Number(q.ans) || 0]++; secCnt[q.section] = (secCnt[q.section] || 0) + 1; });
+    alert(`✅ ${parsed.length} Questions Loaded!\n\nAnswers: A:${dist[0]} | B:${dist[1]} | C:${dist[2]} | D:${dist[3]}\n\nSections:\n` + Object.keys(secCnt).map(k => `• ${k}: ${secCnt[k]} Qs`).join('\n'));
+  };
