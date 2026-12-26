@@ -841,4 +841,144 @@
     const dist = [0, 0, 0, 0], secCnt = {};
     parsed.forEach(q => { dist[Number(q.ans) || 0]++; secCnt[q.section] = (secCnt[q.section] || 0) + 1; });
     alert(`✅ ${parsed.length} Questions Loaded!\n\nAnswers: A:${dist[0]} | B:${dist[1]} | C:${dist[2]} | D:${dist[3]}\n\nSections:\n` + Object.keys(secCnt).map(k => `• ${k}: ${secCnt[k]} Qs`).join('\n'));
+  };// === FIX: PAID SERIES PAYMENT OPENING ON ALL PHONES + NO QR ANYWHERE + PREMIUM PDF FULL EDIT ===
+  if ($('rzpModal')) $('rzpModal').style.zIndex = '70';
+  if ($('adm-b-qr-file')) { const b = $('adm-b-qr-file').closest('div.rounded-xl'); if (b) b.classList.add('hidden'); }
+  if ($('adm-cfg-qr-file')) { const b = $('adm-cfg-qr-file').closest('div.rounded-xl'); if (b) b.classList.add('hidden'); }
+
+  window.openExternalUrl = function(u) {
+    const clean = cleanExternalUrl(u);
+    if (!/^https?:\/\//i.test(clean)) return alert("❌ Payment link sahi nahi hai! Admin se valid Razorpay link (https://rzp.io/...) lagwayein.");
+    if (window.AndroidBridge && window.AndroidBridge.openExternal) { window.AndroidBridge.openExternal(clean); return; }
+    const isWebView = /wv\)|;\s*wv|Android.*Version\/|SSCMindMapVer/i.test(navigator.userAgent);
+    if (isWebView) { window.location.href = clean; return; }
+    const w = window.open(clean, '_blank', 'noopener');
+    if (!w) window.location.href = clean;
+  };
+
+  window.copyPayLink = function(u) {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(() => alert("✅ Payment Link Copy Ho Gaya! Chrome mein paste karke pay karein.")).catch(() => prompt("Copy Payment Link:", u));
+    else prompt("Copy Payment Link:", u);
+  };
+
+  function payLinkOnlyHtml(rzpRaw, price, itemLabel) {
+    const rzp = cleanExternalUrl(rzpRaw || '');
+    if (!rzp) return `<div class="p-3 bg-slate-50 border rounded-xl text-xs text-slate-500">Admin ne abhi Razorpay Payment Link add nahi kiya hai.</div>`;
+    return `<a href="${esc(rzp)}" onclick="event.preventDefault();openExternalUrl('${escJs(rzp)}')" class="block w-full text-center bg-[#3b5bdb] text-white py-3.5 rounded-xl text-sm font-extrabold shadow-lg">💳 Pay ₹${price} via Razorpay</a>
+      <button type="button" onclick="copyPayLink('${escJs(rzp)}')" class="w-full bg-slate-100 border border-slate-200 text-slate-700 py-2 rounded-xl text-xs font-bold">📋 Copy Payment Link</button>
+      <p class="text-[11px] text-slate-500 text-center">Payment ke baad screenshot Support par bhejein — Admin turant ${esc(itemLabel)} unlock kar denge.</p>`;
+  }
+
+  window.buyBatchRazorpay = function(id) {
+    const b = liveBatches.find(x => x.id === id); if (!b) return;
+    activeBuyBatchId = id;
+    const isSeries = !!b.isTestSeries;
+    if ($('rzp-coupon-box')) $('rzp-coupon-box').classList.toggle('hidden', isSeries || !b.couponCode);
+    if ($('rzp-coupon-msg')) $('rzp-coupon-msg').classList.add('hidden');
+    if ($('rzp-coupon-in')) $('rzp-coupon-in').value = '';
+    const price = Number(b.price || 0);
+    $('rzp-batch-title').innerText = isSeries ? `🏆 ${b.title}` : b.title;
+    $('rzp-batch-price').innerHTML = `₹${price}`;
+    $('rzp-options-body').innerHTML = payLinkOnlyHtml(b.rzpLink1 || appConfig.rzpLink1 || '', price, isSeries ? 'Test Series' : 'Batch');
+    openPushModal('rzpModal');
+  };
+
+  window.renderRzpModalBody = function(b, discounted) {
+    const finalPrice = discounted ? Number(b.discountPrice) : Number(b.price);
+    $('rzp-batch-title').innerText = b.title;
+    $('rzp-batch-price').innerHTML = discounted ? `<span class="line-through text-slate-400 text-sm mr-1.5">₹${b.price}</span><span class="text-emerald-600">₹${finalPrice}</span>` : `₹${finalPrice}`;
+    const rzp = (discounted && b.rzpDiscountLink) ? b.rzpDiscountLink : (b.rzpLink1 || appConfig.rzpLink1 || '');
+    $('rzp-options-body').innerHTML = finalPrice === 0
+      ? `<div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-semibold">🎉 100% Discount Applied (₹0)! Support par screenshot bhejein.</div>`
+      : payLinkOnlyHtml(rzp, finalPrice, 'Batch');
+  };
+
+  window.buySinglePdfModal = function(isPaidCol, id) {
+    const m = (isPaidCol ? livePaidPdfs : liveFreePdfs).find(x => x.id === id); if (!m) return;
+    const price = Number(m.price || 20);
+    if ($('rzp-coupon-box')) $('rzp-coupon-box').classList.add('hidden');
+    if ($('rzp-coupon-msg')) $('rzp-coupon-msg').classList.add('hidden');
+    $('rzp-batch-title').innerText = `📄 PDF: ${m.title}`;
+    $('rzp-batch-price').innerHTML = `₹${price}`;
+    $('rzp-options-body').innerHTML = payLinkOnlyHtml(m.rzpLink || appConfig.rzpLink1 || '', price, 'Premium PDF');
+    openPushModal('rzpModal');
+  };
+
+  // PREMIUM PDF FULL EDIT SUPPORT
+  let editSinglePdfId = null;
+  if ($('adm-sp-title') && !$('adm-sp-cancel')) {
+    const h4 = $('adm-sp-title').previousElementSibling;
+    if (h4) {
+      h4.id = 'adm-sp-head';
+      h4.outerHTML = `<div class="flex justify-between items-center"><h4 id="adm-sp-head" class="font-bold text-xs text-purple-800">🔒 Upload Premium PDF (Exam Folder Wise)</h4><button id="adm-sp-cancel" type="button" onclick="cancelEditSinglePdf()" class="hidden text-[11px] font-bold text-red-600">Cancel Edit</button></div>`;
+    }
+  }
+
+  window.cancelEditSinglePdf = function() {
+    editSinglePdfId = null;
+    ['adm-sp-title','adm-sp-price','adm-sp-rzp','adm-sp-url','adm-sp-file','adm-sp-thumb'].forEach(i => { if ($(i)) $(i).value = ''; });
+    if ($('adm-sp-head')) $('adm-sp-head').innerText = '🔒 Upload Premium PDF (Exam Folder Wise)';
+    if ($('adm-sp-btn')) $('adm-sp-btn').innerText = '🔒 Publish Premium PDF';
+    if ($('adm-sp-cancel')) $('adm-sp-cancel').classList.add('hidden');
+  };
+
+  window.admEditSinglePdf = async function(id) {
+    const d = livePaidPdfs.find(x => x.id === id); if (!d) return;
+    editSinglePdfId = id;
+    $('adm-sp-title').value = d.title || '';
+    if ($('adm-sp-exam')) $('adm-sp-exam').value = d.exam || 'All';
+    if ($('adm-sp-subject')) $('adm-sp-subject').value = d.subject || 'History';
+    if ($('adm-sp-cat')) $('adm-sp-cat').value = d.category || 'free_pdf';
+    if ($('adm-sp-price')) $('adm-sp-price').value = d.price || 20;
+    if ($('adm-sp-rzp')) $('adm-sp-rzp').value = d.rzpLink || '';
+    if ($('adm-sp-url')) {
+      $('adm-sp-url').value = '';
+      try { const ld = await db.collection('paid_pdf_links').doc(id).get(); if (ld.exists) $('adm-sp-url').value = ld.data().url || ''; } catch(_) {}
+    }
+    if ($('adm-sp-head')) $('adm-sp-head').innerText = '✏️ Edit Premium PDF';
+    if ($('adm-sp-btn')) $('adm-sp-btn').innerText = 'Update Premium PDF';
+    if ($('adm-sp-cancel')) $('adm-sp-cancel').classList.remove('hidden');
+    if ($('adm-scroll')) $('adm-scroll').scrollTop = 0;
+  };
+
+  window.renderAdmSinglePdfs = function() {
+    const box = $('adm-list-singlepdfs'); if (!box) return;
+    const singles = livePaidPdfs.filter(x => x.isSinglePaid);
+    box.innerHTML = singles.length ? `<p class="font-bold text-[11px] text-purple-800 pt-1">Premium PDFs (${singles.length}):</p>` + singles.map(d => `<div class="bg-purple-50 p-2 rounded-xl border border-purple-200 flex justify-between items-center gap-1"><span class="truncate">🔒 <b>₹${d.price||20}</b> • [${esc(d.exam||'All')}] ${esc(d.title)}</span><div class="flex gap-1.5 shrink-0"><button onclick="admEditSinglePdf('${d.id}')" class="text-[#2740a8] font-bold">Edit</button><button onclick="admTriggerEditThumb('paid_pdfs','${d.id}')" class="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">🖼</button>${d.thumb?`<button onclick="admRemoveThumb('paid_pdfs','${d.id}')" class="bg-slate-200 px-1.5 py-0.5 rounded font-bold">✕</button>`:''}<button onclick="admDelPaidPdf('${d.id}','${d.batchId}')" class="text-red-600 font-bold">Del</button></div></div>`).join('') : '';
+  };
+  if (window.renderAdmSinglePdfs) renderAdmSinglePdfs();
+
+  window.admAddSinglePdf = async function() {
+    const t = V('adm-sp-title'), price = parseInt($('adm-sp-price').value) || 20, fIn = $('adm-sp-file'), u = V('adm-sp-url'), f = fIn.files[0], tf = $('adm-sp-thumb').files[0];
+    if (!t || (!f && !u && !editSinglePdfId)) return alert("Title aur PDF File ya Link daalein!");
+    if (f && f.size > 20*1024*1024) return alert("Max 20 MB.");
+    const b = $('adm-sp-btn'), pr = $('adm-sp-prog'); b.disabled = true; b.innerText = "Saving...";
+    try {
+      const data = { title:t, exam:$('adm-sp-exam')?$('adm-sp-exam').value:'All', category:$('adm-sp-cat').value, subject:$('adm-sp-subject').value, price, isSinglePaid:true, rzpLink:cleanExternalUrl(V('adm-sp-rzp')) };
+      if (tf) data.thumb = await compressImg(tf, 600);
+      if (editSinglePdfId) {
+        const docId = editSinglePdfId, vbid = 'PDF_' + docId;
+        if (f) {
+          data.hasEmbeddedPdf = true;
+          const old = await db.collection('batches').doc(vbid).collection('paid_pdf_chunks').where('materialId','==',docId).get();
+          for (const x of old.docs) await x.ref.delete();
+          const ch = await readPdfChunks(f, pr);
+          for (let i = 0; i < ch.length; i += 4) { pr.innerText = `Uploading ${Math.min(i+4,ch.length)}/${ch.length}...`; await Promise.all(ch.slice(i,i+4).map((dt,k) => db.collection('batches').doc(vbid).collection('paid_pdf_chunks').add({materialId:docId,index:i+k,data:dt}))); }
+        } else if (u) {
+          data.hasEmbeddedPdf = false;
+          await db.collection('paid_pdf_links').doc(docId).set({ batchId: vbid, url: u });
+        }
+        await db.collection('paid_pdfs').doc(docId).update(data);
+        pr.classList.add('hidden'); cancelEditSinglePdf(); alert("✅ Premium PDF Updated!");
+      } else {
+        data.hasEmbeddedPdf = !!f; data.createdAt = Date.now();
+        const ref = await db.collection('paid_pdfs').add(data), vbid = 'PDF_' + ref.id;
+        await db.collection('paid_pdfs').doc(ref.id).update({ batchId: vbid });
+        if (f) { const ch = await readPdfChunks(f, pr); for (let i = 0; i < ch.length; i += 4) { pr.innerText = `Uploading ${Math.min(i+4,ch.length)}/${ch.length}...`; await Promise.all(ch.slice(i,i+4).map((dt,k) => db.collection('batches').doc(vbid).collection('paid_pdf_chunks').add({materialId:ref.id,index:i+k,data:dt}))); } }
+        else await db.collection('paid_pdf_links').doc(ref.id).set({ batchId: vbid, url: u });
+        pr.classList.add('hidden'); cancelEditSinglePdf();
+        await autoNotify("NEW PREMIUM PDF", `${t} (${data.exam}) ₹${price} launched!`);
+        alert("✅ Premium PDF Live!");
+      }
+    } catch (e) { alert("❌ " + e.message); } finally { b.disabled = false; b.innerText = editSinglePdfId ? "Update Premium PDF" : "🔒 Publish Premium PDF"; }
   };
