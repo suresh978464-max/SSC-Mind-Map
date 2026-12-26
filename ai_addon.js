@@ -556,4 +556,86 @@
   window.admAiAlertMsg = async function() { const b = $('adm-a-ai-btn'); b.disabled = true; try { $('adm-a-msg').value = (await askGemini(`Write 1 exciting 1-line Hinglish notification for SSC app tag "${V('adm-a-title')||'UPDATE'}".`)).replace(/^["']|["']$/g,''); } catch(e){alert(e.message);} finally{b.disabled=false;} };
   window.admAiDraftDoubt = async function(id, q) { try { const r = await askGemini(`SSC teacher solution in Hinglish: "${q}"`), e = prompt("AI Reply:", r); if (e) await db.collection('doubts').doc(id).update({reply:e,status:'resolved'}); } catch(err){alert(err.message);} };
   window.askAiDoubt = async function() { const q = V('doubt-input'); if (!q) return alert("Sawaal likhein!"); const b = $('ai-doubt-btn'), out = $('ai-doubt-ans'); b.disabled = true; out.classList.remove('hidden'); out.innerText = "Soch raha hoon... ⏳"; try { out.innerText = await askGemini(`SSC ${$('doubt-subject').value} tutor solution in Hinglish with trick:\n${q}`); } catch(e){out.innerText="❌ "+e.message;} finally{b.disabled=false;} };
-})();
+})();function cleanExternalUrl(raw) {
+    let s = String(raw || '').trim();
+    if (!s) return '';
+    const m = s.match(/https?:\/\/[^\s"'<>]+/i);
+    if (m) s = m[0];
+    else if (/^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(s)) s = 'https://' + s;
+    return s.replace(/[.,;)\]]+$/, '');
+  }
+
+  window.openExternalUrl = function(u) {
+    const clean = cleanExternalUrl(u);
+    if (!/^https?:\/\//i.test(clean)) return alert("❌ Payment link sahi nahi hai! Admin se valid Razorpay link (https://rzp.io/...) lagwayein.");
+    if (window.AndroidBridge && window.AndroidBridge.openExternal) window.AndroidBridge.openExternal(clean);
+    else if (/SSCMindMapVer/i.test(navigator.userAgent)) window.location.href = clean;
+    else window.open(clean, '_blank', 'noopener');
+  };
+
+  if ($('adm-ts-paid-opts')) {
+    $('adm-ts-paid-opts').innerHTML = `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2 space-y-1"><label class="block text-[11px] font-bold text-amber-900">💳 Razorpay Payment Link (Direct Pay)</label><input id="adm-ts-rzp" type="url" placeholder="https://rzp.io/l/... ya https://pages.razorpay.com/..." class="w-full bg-white border rounded-lg p-2 text-xs"></div>`;
+  }
+
+  window.admAddTestSeries = async function() {
+    const t = V('adm-ts-title'), kind = $('adm-ts-kind').value, price = kind === 'paid' ? (parseInt($('adm-ts-price').value) || 0) : 0;
+    if (!t) return alert("Naam likhein!");
+    const rawRzp = kind === 'paid' && $('adm-ts-rzp') ? V('adm-ts-rzp') : '';
+    const cleanRzp = rawRzp ? cleanExternalUrl(rawRzp) : '';
+    const b = $('adm-ts-btn'); b.disabled = true; b.innerText = "Creating...";
+    try {
+      const lf = $('adm-ts-logo').files[0], logo = lf ? await compressLogoImg(lf, 240) : '';
+      await db.collection('batches').add({ title:t, exam:$('adm-ts-exam').value, price, seriesType:kind, logo, validity:V('adm-ts-valid')||'6 Months', desc:V('adm-ts-desc'), rzpLink1:cleanRzp, couponCode:'', discountPrice:null, isTestSeries:true, createdAt:Date.now() });
+      ['adm-ts-title','adm-ts-valid','adm-ts-desc','adm-ts-logo'].forEach(i => { if ($(i)) $(i).value = ''; });
+      if ($('adm-ts-rzp')) $('adm-ts-rzp').value = '';
+      $('adm-ts-price').value = kind === 'paid' ? '99' : '0';
+      await autoNotify("NEW TEST SERIES", `${t} (${price > 0 ? '₹' + price : 'FREE'}) launched!`);
+      alert(`✅ "${t}" Folder Ban Gaya!`);
+    } catch (e) { alert("❌ " + e.message); } finally { b.disabled = false; b.innerText = "Create Test Series Folder"; }
+  };
+
+  window.admEditSeriesLink = async function(id) {
+    const s = liveBatches.find(x => x.id === id); if (!s) return;
+    const nl = prompt(`"${s.title}" ka Razorpay Payment Link daalein (https://rzp.io/...):`, s.rzpLink1 || '');
+    if (nl === null) return;
+    const cleaned = nl.trim() ? cleanExternalUrl(nl) : '';
+    await db.collection('batches').doc(id).update({ rzpLink1: cleaned, couponCode: '', discountPrice: null });
+    alert(cleaned ? `✅ Payment Link Saved:\n${cleaned}` : "✅ Link Cleared!");
+  };
+
+  window.renderAdmSeries = function() {
+    const box = $('adm-list-series'); if (!box) return;
+    const sers = liveBatches.filter(b => b.isTestSeries);
+    box.innerHTML = sers.length ? `<p class="font-bold text-[11px] text-cyan-800 pt-1">Test Series Folders (${sers.length}):</p>` + sers.map(s => {
+      const b = isWeeklyFolder(s) ? '📅 WEEKLY' : (Number(s.price) > 0 ? `🏆 ₹${s.price}` : '🟢 FREE');
+      return `<div class="${Number(s.price)>0?'bg-amber-50 border-amber-200':'bg-emerald-50 border-emerald-200'} p-2 rounded-xl border flex justify-between items-center gap-1"><span class="truncate">${b} • <b>${esc(s.title)}</b> (${liveTests.filter(t=>t.batchId===s.id).length})</span><div class="flex gap-1 shrink-0"><button onclick="admToggleSeriesType('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-slate-700">⇄</button><button onclick="admEditSeriesLogo('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-indigo-700">🖼</button>${Number(s.price)>0?`<button onclick="admEditSeriesLink('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-emerald-700">🔗</button>`:''}<button onclick="admEditSeriesPrice('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-cyan-800">₹</button><button onclick="admDel('batches','${s.id}')" class="text-red-600 font-bold">Del</button></div></div>`;
+    }).join('') : '';
+  };
+
+  const _origBuyForSeries = window.buyBatchRazorpay;
+  window.buyBatchRazorpay = function(id) {
+    const b = liveBatches.find(x => x.id === id);
+    if (b && b.isTestSeries) {
+      activeBuyBatchId = id;
+      if ($('rzp-coupon-box')) $('rzp-coupon-box').classList.add('hidden');
+      if ($('rzp-coupon-msg')) $('rzp-coupon-msg').classList.add('hidden');
+      const price = Number(b.price || 0);
+      $('rzp-batch-title').innerText = `🏆 ${b.title}`;
+      $('rzp-batch-price').innerHTML = `₹${price}`;
+      const rzp = cleanExternalUrl(b.rzpLink1 || appConfig.rzpLink1 || ''), qr = b.qrImg || appConfig.qrImg || '';
+      let h = '';
+      if (rzp) h += `<button onclick="openExternalUrl('${escJs(rzp)}')" class="w-full bg-[#3b5bdb] text-white py-3.5 rounded-xl text-sm font-extrabold shadow-lg">💳 Pay ₹${price} via Razorpay</button>`;
+      if (qr) h += `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center space-y-2"><p class="text-xs font-bold text-amber-900">📷 Ya QR Scan Karke ₹${price} Pay Karein</p><img src="${qr}" class="w-48 h-48 mx-auto rounded-xl border bg-white p-1 object-contain"><p class="text-[10px] text-slate-600">Payment ke baad screenshot Support par bhejein—Admin turant Test Series unlock kar denge.</p></div>`;
+      if (!h) h = `<div class="p-3 bg-slate-50 border rounded-xl text-xs text-slate-500">Admin ne abhi Razorpay Payment Link add nahi kiya hai.</div>`;
+      $('rzp-options-body').innerHTML = h;
+      openPushModal('rzpModal');
+      return;
+    }
+    _origBuyForSeries(id);
+  };
+
+  const _origOpenTestsTag = window.openTestsByTag;
+  window.openTestsByTag = function(tag, subMode, subFilter) {
+    _origOpenTestsTag(tag, subMode, subFilter);
+    document.querySelectorAll('#tests-container span').forEach(sp => { if (sp.textContent.trim().startsWith('Code:')) sp.remove(); });
+  };
