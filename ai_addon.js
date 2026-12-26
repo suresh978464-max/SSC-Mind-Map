@@ -981,4 +981,136 @@
         alert("✅ Premium PDF Live!");
       }
     } catch (e) { alert("❌ " + e.message); } finally { b.disabled = false; b.innerText = editSinglePdfId ? "Update Premium PDF" : "🔒 Publish Premium PDF"; }
+  };// === FIX: SERIES FOLDER PICKER + "+Test" BUTTON + PAID SERIES LOCK & PAYMENT SYSTEM ===
+  if ($('adm-t-dest') && $('adm-t-batch') && !$('adm-t-batch-label')) {
+    const lbl = document.createElement('label');
+    lbl.id = 'adm-t-batch-label';
+    lbl.className = 'block text-[11px] font-extrabold text-orange-800 pt-1';
+    lbl.innerText = '📂 Kaunsi Series / Folder Ke Andar Dalna Hai?';
+    $('adm-t-dest').insertAdjacentElement('afterend', lbl);
+    lbl.insertAdjacentElement('afterend', $('adm-t-batch'));
+    $('adm-t-batch').className = 'w-full bg-white border-2 border-orange-400 rounded-xl p-2 text-xs font-extrabold text-slate-900';
+  }
+
+  window.admSelectSeriesForTest = function(seriesId) {
+    const s = liveBatches.find(x => x.id === seriesId); if (!s) return;
+    const dest = isWeeklyFolder(s) ? 'weekly' : (Number(s.price) > 0 ? 'paid_series' : 'free_series');
+    if ($('adm-t-dest')) $('adm-t-dest').value = dest;
+    syncDestFolders();
+    if ($('adm-t-batch')) $('adm-t-batch').value = seriesId;
+    if ($('adm-t-exam') && s.exam && [...$('adm-t-exam').options].some(o => o.value === s.exam)) $('adm-t-exam').value = s.exam;
+    if ($('adm-t-title')) { $('adm-t-title').focus(); $('adm-t-title').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    showQuizToast(`✅ Selected: ${s.title}`, 'bg-emerald-700');
+  };
+
+  window.renderAdmSeries = function() {
+    const box = $('adm-list-series'); if (!box) return;
+    const sers = liveBatches.filter(b => b.isTestSeries);
+    box.innerHTML = sers.length ? `<p class="font-bold text-[11px] text-cyan-800 pt-1">Test Series Folders (${sers.length}):</p>` + sers.map(s => {
+      const b = isWeeklyFolder(s) ? '📅 WEEKLY' : (Number(s.price) > 0 ? `🏆 ₹${s.price}` : '🟢 FREE');
+      const cnt = liveTests.filter(t => t.batchId === s.id).length;
+      return `<div class="${Number(s.price)>0?'bg-amber-50 border-amber-200':'bg-emerald-50 border-emerald-200'} p-2 rounded-xl border space-y-1.5">
+        <div class="flex justify-between items-center gap-1"><span class="truncate text-xs">${b} • <b>${esc(s.title)}</b> (${cnt} Tests)</span><button onclick="admDel('batches','${s.id}')" class="text-red-600 font-bold text-[11px] shrink-0">Del</button></div>
+        <div class="flex flex-wrap gap-1">
+          <button onclick="admSelectSeriesForTest('${s.id}')" class="bg-[#2740a8] text-white px-2 py-1 rounded-lg font-bold text-[10px]">+ Test Dalein</button>
+          <button onclick="admToggleSeriesType('${s.id}')" class="bg-white border px-2 py-1 rounded-lg font-bold text-[10px] text-slate-700">⇄ Type</button>
+          <button onclick="admEditSeriesLogo('${s.id}')" class="bg-white border px-2 py-1 rounded-lg font-bold text-[10px] text-indigo-700">🖼 Logo</button>
+          ${Number(s.price)>0?`<button onclick="admEditSeriesLink('${s.id}')" class="bg-white border px-2 py-1 rounded-lg font-bold text-[10px] text-emerald-700">🔗 Link</button><button onclick="admEditSeriesPrice('${s.id}')" class="bg-white border px-2 py-1 rounded-lg font-bold text-[10px] text-cyan-800">₹ Price</button>`:''}
+        </div>
+      </div>`;
+    }).join('') : '';
+  };
+  if (window.renderAdmSeries) renderAdmSeries();
+
+  function hasTestAccess(t) {
+    if (!t) return false;
+    if (userProfile.isPremium || (currentUser && (currentUser.email||'').toLowerCase() === ADMIN_EMAIL)) return true;
+    if (getTestDest(t) === 'paid_series') {
+      if (!t.batchId || t.batchId === 'FREE') return false;
+      const b = liveBatches.find(x => x.id === t.batchId);
+      if (b && Number(b.price) === 0) return true;
+      return (userProfile.purchasedBatches || []).includes(t.batchId);
+    }
+    return hasBatchAccess(t.batchId);
+  }
+
+  function setRzpHeader(txt) {
+    const h = $('rzpModal') ? $('rzpModal').querySelector('h3') : null;
+    if (h) h.innerText = txt;
+  }
+
+  window.openPaidTestPayPopup = function(testOrSeries, isSeries = false) {
+    const b = isSeries ? testOrSeries : liveBatches.find(x => x.id === (testOrSeries && testOrSeries.batchId));
+    const title = b ? b.title : ((testOrSeries && testOrSeries.title) || 'Paid Test Series');
+    const price = b ? Number(b.price || 99) : 99;
+    const rzp = cleanExternalUrl((b && b.rzpLink1) || appConfig.rzpLink1 || '');
+    if ($('rzp-coupon-box')) $('rzp-coupon-box').classList.add('hidden');
+    if ($('rzp-coupon-msg')) $('rzp-coupon-msg').classList.add('hidden');
+    setRzpHeader('🔒 Unlock Paid Test Series');
+    $('rzp-batch-title').innerText = `🏆 ${title}`;
+    $('rzp-batch-price').innerHTML = `₹${price}`;
+    $('rzp-options-body').innerHTML = `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs text-amber-900 font-semibold">🔒 Ye Paid Test Series abhi <b>Locked</b> hai. Niche Razorpay se payment karke unlock karein.</div>` + payLinkOnlyHtml(rzp, price, 'Paid Test Series');
+    openPushModal('rzpModal');
+  };
+
+  const _origBuyBatchV2 = window.buyBatchRazorpay;
+  window.buyBatchRazorpay = function(id) {
+    const b = liveBatches.find(x => x.id === id);
+    if (b && b.isTestSeries) { openPaidTestPayPopup(b, true); return; }
+    setRzpHeader('Buy Batch');
+    _origBuyBatchV2(id);
+  };
+
+  const _origBuyPdfV2 = window.buySinglePdfModal;
+  window.buySinglePdfModal = function(isPaidCol, id) { setRzpHeader('🔒 Unlock Premium PDF'); _origBuyPdfV2(isPaidCol, id); };
+
+  const _origStartTestV2 = window.startTestById;
+  window.startTestById = function(id) {
+    const t = liveTests.find(x => x.id === id); if (!t) return;
+    if (!hasTestAccess(t)) { openPaidTestPayPopup(t, false); return; }
+    _origStartTestV2(id);
+  };
+
+  window.openTestSeriesFolder = function(seriesId, fromWeekly = false, modeTab = 'full', subFilter = 'All', isUpdate = false) {
+    const s = liveBatches.find(x => x.id === seriesId); if (!s) return;
+    const isFree = Number(s.price) === 0, unlocked = isFree || hasBatchAccess(seriesId);
+    const expectedDest = fromWeekly ? 'weekly' : (isFree ? 'free_series' : 'paid_series');
+    const tests = liveTests.filter(t => t.batchId === seriesId && getTestDest(t) === expectedDest);
+    const fullTests = tests.filter(t => t.testMode !== 'subject'), subTests = tests.filter(t => t.testMode === 'subject');
+    let bodyHtml = '';
+    if (!isFree) {
+      bodyHtml += unlocked
+        ? `<div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs font-extrabold text-emerald-800 flex items-center justify-between"><span>✅ Series Unlocked — Sabhi Tests Active Hain</span><span>₹${s.price}</span></div>`
+        : `<div class="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-amber-300 rounded-2xl p-3.5 space-y-2 shadow-sm"><div class="flex items-center justify-between"><span class="font-extrabold text-xs text-amber-900">🔒 Ye Paid Test Series Locked Hai</span><span class="font-extrabold text-sm text-orange-600">₹${s.price}</span></div><p class="text-[11px] text-slate-600">Sabhi ${tests.length} Tests unlock karne ke liye niche Pay button par click karein.</p><button onclick="openPaidTestPayPopup(liveBatches.find(x=>x.id==='${s.id}'), true)" class="w-full bg-[#3b5bdb] text-white py-2.5 rounded-xl text-xs font-extrabold shadow">💳 Pay ₹${s.price} & Unlock Series</button></div>`;
+    }
+    if (!fromWeekly) {
+      bodyHtml += `<div class="grid grid-cols-2 gap-2"><button onclick="openTestSeriesFolder('${seriesId}',false,'full','All',true)" class="py-2.5 rounded-xl text-xs font-extrabold ${modeTab==='full'?(isFree?'bg-emerald-600 text-white shadow':'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow'):'bg-white border text-slate-700'}">📝 Full Mock (${fullTests.length})</button><button onclick="openTestSeriesFolder('${seriesId}',false,'subject','All',true)" class="py-2.5 rounded-xl text-xs font-extrabold ${modeTab==='subject'?(isFree?'bg-emerald-600 text-white shadow':'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow'):'bg-white border text-slate-700'}">📚 Subject-Wise (${subTests.length})</button></div>`;
+    }
+    if (modeTab === 'subject' && !fromWeekly) {
+      const usedSubs = [...new Set([...ALL_MOCK_SUBJECTS, ...subTests.map(t => t.subject).filter(Boolean)])];
+      const pills = ['All', ...usedSubs].map(sb => { const cnt = sb === 'All' ? subTests.length : subTests.filter(t => t.subject === sb).length; if (sb !== 'All' && cnt === 0 && !["GS (General Studies)","Mathematics (Maths)","Reasoning","English","Computer","Hindi"].includes(sb)) return ''; return `<button onclick="openTestSeriesFolder('${seriesId}',false,'subject','${escJs(sb)}',true)" class="px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 ${sb===subFilter?(isFree?'bg-emerald-600 text-white':'bg-orange-500 text-white'):'bg-white border text-slate-700'}">${esc(sb)} (${cnt})</button>`; }).join('');
+      const filtered = subFilter === 'All' ? subTests : subTests.filter(t => t.subject === subFilter);
+      bodyHtml += `<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">${pills}</div>` + (filtered.length ? filtered.map((t, i) => testCardHtml(t, isFree, i)).join('') : `<div class="bg-white p-6 rounded-xl border text-xs text-slate-400 text-center">Is subject mein abhi koi test nahi hai.</div>`);
+    } else {
+      const list = fromWeekly ? tests : fullTests;
+      bodyHtml += list.length ? list.map((t, i) => testCardHtml(t, isFree, i)).join('') : `<div class="bg-white p-6 rounded-xl border text-xs text-slate-400 text-center">Abhi is folder mein koi mock test nahi hai.</div>`;
+    }
+    if (isUpdate) { $('list-modal-body').innerHTML = bodyHtml; $('list-modal-scroll').scrollTop = 0; }
+    else openFreshPage(s.title, bodyHtml, fromWeekly ? () => openWeeklyExamFolders(true) : null);
+    lucide.createIcons();
+  };
+
+  const _origOpenTagV2 = window.openTestsByTag;
+  window.openTestsByTag = function(tag, subMode = 'folders', subFilter = 'All') {
+    _origOpenTagV2(tag, subMode, subFilter);
+    if (tag === 'Paid Test Series' || tag === 'tab_paid') {
+      liveBatches.filter(b => b.isTestSeries && Number(b.price) > 0).forEach(s => {
+        const el = document.querySelector(`#tests-container [onclick*="buyBatchRazorpay('${s.id}')"]`);
+        if (el) {
+          el.setAttribute('onclick', `openTestSeriesFolder('${s.id}')`);
+          const buySp = el.querySelector('span:last-child');
+          if (buySp && !hasBatchAccess(s.id)) buySp.setAttribute('onclick', `event.stopPropagation();buyBatchRazorpay('${s.id}')`);
+        }
+      });
+    }
   };
