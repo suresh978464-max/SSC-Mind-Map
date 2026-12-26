@@ -2,9 +2,29 @@
   document.querySelectorAll('[onclick*="aiNotesModal"]').forEach(el => el.remove());
   if ($('aiNotesModal')) $('aiNotesModal').remove();
   if ($('home-notif-box')) $('home-notif-box').remove();
+  document.querySelectorAll('#adm-ai-cmd').forEach(el => { const c = el.closest('div.rounded-2xl'); if (c) c.remove(); });
+  document.querySelectorAll('#adm-ai-topic').forEach(el => { const c = el.closest('div.rounded-xl'); if (c) c.remove(); });
+  if ($('adm-q-en')) { const c = $('adm-q-en').closest('div.rounded-xl'); if (c) c.remove(); }
 
   const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const escJs = s => String(s || '').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+
+  function cleanExternalUrl(raw) {
+    let s = String(raw || '').trim();
+    if (!s) return '';
+    const m = s.match(/https?:\/\/[^\s"'<>]+/i);
+    if (m) s = m[0];
+    else if (/^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(s)) s = 'https://' + s;
+    return s.replace(/[.,;)\]]+$/, '');
+  }
+
+  window.openExternalUrl = function(u) {
+    const clean = cleanExternalUrl(u);
+    if (!/^https?:\/\//i.test(clean)) return alert("❌ Payment link sahi nahi hai! Admin se valid Razorpay link (https://rzp.io/...) lagwayein.");
+    if (window.AndroidBridge && window.AndroidBridge.openExternal) window.AndroidBridge.openExternal(clean);
+    else if (/SSCMindMapVer/i.test(navigator.userAgent)) window.location.href = clean;
+    else window.open(clean, '_blank', 'noopener');
+  };
 
   const ALL_MOCK_SUBJECTS = [
     "GS (General Studies)", "Mathematics (Maths)", "Reasoning", "English",
@@ -106,11 +126,11 @@
       if ($('adm-t-tag')) $('adm-t-tag').value = 'Free Weekly Test';
     } else if (dest === 'free_series') {
       const fr = liveBatches.filter(b => b.isTestSeries && !isWeeklyFolder(b) && Number(b.price) === 0);
-      sel.innerHTML = `<option value="FREE">🟢 Direct Free Test Series (No Sub-Folder)</option>` + fr.map(b => `<option value="${b.id}">🟢 ${esc(b.title)} (FREE)</option>`).join('');
+      sel.innerHTML = `<option value="FREE">🟢 Direct Free Test Series</option>` + fr.map(b => `<option value="${b.id}">🟢 ${esc(b.title)} (FREE)</option>`).join('');
       if ($('adm-t-tag')) $('adm-t-tag').value = 'Free Test Series';
     } else if (dest === 'paid_series') {
       const pd = liveBatches.filter(b => b.isTestSeries && Number(b.price) > 0);
-      sel.innerHTML = pd.length ? pd.map(b => `<option value="${b.id}">🏆 ${esc(b.title)} (₹${b.price})</option>`).join('') : `<option value="FREE">⚠️ Pehle Upar Paid Test Series Folder Banayein!</option>`;
+      sel.innerHTML = pd.length ? pd.map(b => `<option value="${b.id}">🏆 ${esc(b.title)} (₹${b.price})</option>`).join('') : `<option value="FREE">⚠️ Pehle Paid Test Series Folder Banayein!</option>`;
       if ($('adm-t-tag')) $('adm-t-tag').value = 'Paid Test Series';
     } else {
       const vb = liveBatches.filter(b => !b.isTestSeries);
@@ -228,7 +248,7 @@
     } else {
       html += folders.map(s => {
         const o = hasBatchAccess(s.id), cnt = destTests.filter(t => t.batchId === s.id).length;
-        return `<div onclick="${(isPaid&&!o)?`buyBatchRazorpay('${s.id}')`:`openTestSeriesFolder('${s.id}')`}" class="bg-white card-ui rounded-2xl border ${isPaid?'border-amber-200':'border-slate-200'} shadow-sm p-3.5 flex items-center gap-3.5 cursor-pointer">${folderLogoFrame(s.logo, isPaid ? 'paid' : 'free')}<div class="flex-1 min-w-0"><div class="flex items-center gap-1.5 mb-0.5"><span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded ${isPaid?'bg-gradient-to-r from-amber-500 to-orange-500':'bg-emerald-600'} text-white">${isPaid?'PAID':'FREE'}</span><span class="text-[10px] font-bold text-slate-500">${s.exam||'All'}</span></div><h4 class="font-extrabold text-base text-slate-900 leading-snug truncate">${esc(s.title)}</h4><p class="text-xs ${isPaid?'text-slate-500':'text-emerald-700 font-semibold'} mt-0.5">${cnt} Tests${isPaid?` • <b class="${o?'text-emerald-600':'text-orange-600'}">${o?'Unlocked ✅':'₹'+s.price}</b>`:''}</p>${isPaid && s.couponCode && !o?`<span class="inline-block mt-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded">Code: ${s.couponCode} → ₹${s.discountPrice}</span>`:''}</div>${isPaid ? `<span class="px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 ${o?'bg-emerald-600 text-white':'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-sm'}">${o?'Open ›':`Buy ₹${s.price}`}</span>` : `<span class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">›</span>`}</div>`;
+        return `<div onclick="${(isPaid&&!o)?`buyBatchRazorpay('${s.id}')`:`openTestSeriesFolder('${s.id}')`}" class="bg-white card-ui rounded-2xl border ${isPaid?'border-amber-200':'border-slate-200'} shadow-sm p-3.5 flex items-center gap-3.5 cursor-pointer">${folderLogoFrame(s.logo, isPaid ? 'paid' : 'free')}<div class="flex-1 min-w-0"><div class="flex items-center gap-1.5 mb-0.5"><span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded ${isPaid?'bg-gradient-to-r from-amber-500 to-orange-500':'bg-emerald-600'} text-white">${isPaid?'PAID':'FREE'}</span><span class="text-[10px] font-bold text-slate-500">${s.exam||'All'}</span></div><h4 class="font-extrabold text-base text-slate-900 leading-snug truncate">${esc(s.title)}</h4><p class="text-xs ${isPaid?'text-slate-500':'text-emerald-700 font-semibold'} mt-0.5">${cnt} Tests${isPaid?` • <b class="${o?'text-emerald-600':'text-orange-600'}">${o?'Unlocked ✅':'₹'+s.price}</b>`:''}</p></div>${isPaid ? `<span class="px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 ${o?'bg-emerald-600 text-white':'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-sm'}">${o?'Open ›':`Buy ₹${s.price}`}</span>` : `<span class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">›</span>`}</div>`;
       }).join('') + looseFull.map((t, i) => testCardHtml(t, !isPaid, i)).join('');
       if (!folders.length && !looseFull.length) html += `<p class="text-xs text-slate-400 text-center py-8">Abhi koi ${isPaid?'Paid':'Free'} Test Series nahi hai.</p>`;
     }
@@ -469,15 +489,32 @@
     const price = Number(m.price || 20);
     if ($('rzp-coupon-box')) $('rzp-coupon-box').classList.add('hidden'); if ($('rzp-coupon-msg')) $('rzp-coupon-msg').classList.add('hidden');
     $('rzp-batch-title').innerText = `📄 PDF: ${m.title}`; $('rzp-batch-price').innerHTML = `₹${price}`;
-    const rzp = m.rzpLink || appConfig.rzpLink1 || '', qr = m.qrImg || appConfig.qrImg || '';
+    const rzp = cleanExternalUrl(m.rzpLink || appConfig.rzpLink1 || ''), qr = m.qrImg || appConfig.qrImg || '';
     let h = '';
-    if (rzp) h += `<button onclick="openExternalUrl('${rzp}')" class="w-full bg-[#3b5bdb] text-white py-3 rounded-xl text-xs font-bold shadow">1. 💳 Pay ₹${price} via Razorpay Link</button>`;
-    if (qr) h += `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center space-y-2"><p class="text-xs font-bold text-amber-900">2. 📷 Scan QR Code & Pay ₹${price}</p><img src="${qr}" class="w-48 h-48 mx-auto rounded-xl border bg-white p-1 object-contain"><p class="text-[10px] text-slate-600">Payment ke baad screenshot Support par bhejein—Admin turant ye PDF unlock kar denge.</p></div>`;
+    if (rzp) h += `<button onclick="openExternalUrl('${escJs(rzp)}')" class="w-full bg-[#3b5bdb] text-white py-3.5 rounded-xl text-sm font-extrabold shadow-lg">💳 Pay ₹${price} via Razorpay</button>`;
+    if (qr) h += `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center space-y-2"><p class="text-xs font-bold text-amber-900">📷 Scan QR Code & Pay ₹${price}</p><img src="${qr}" class="w-48 h-48 mx-auto rounded-xl border bg-white p-1 object-contain"><p class="text-[10px] text-slate-600">Payment ke baad screenshot Support par bhejein—Admin turant ye PDF unlock kar denge.</p></div>`;
     if (!h) h = `<div class="p-3 bg-slate-50 border rounded-xl text-xs text-slate-500">Admin ne abhi Razorpay Link ya QR Code add nahi kiya hai.</div>`;
     $('rzp-options-body').innerHTML = h; openPushModal('rzpModal');
   };
   const _origBuyBatch = window.buyBatchRazorpay;
-  window.buyBatchRazorpay = function(id) { if ($('rzp-coupon-box')) $('rzp-coupon-box').classList.remove('hidden'); _origBuyBatch(id); };if ($('adm-sec-payments') && !$('adm-logo-box')) $('adm-sec-payments').insertAdjacentHTML('afterbegin', `<div id="adm-logo-box" class="bg-white p-3.5 rounded-2xl border-2 border-indigo-300 space-y-2.5"><div class="flex items-center justify-between"><h4 class="font-bold text-xs text-[#2740a8]">🖼 App & Test Series Logo</h4><div id="adm-logo-preview"></div></div><input id="adm-app-logo-file" type="file" accept="image/*" class="w-full text-xs border rounded-xl p-1.5 bg-slate-50"><div class="grid grid-cols-2 gap-2"><button id="adm-save-logo-btn" onclick="admUploadAppLogo()" class="bg-[#2740a8] text-white py-2 rounded-xl text-xs font-bold shadow">Upload / Save Logo</button><button onclick="admRemoveAppLogo()" class="bg-slate-200 text-slate-700 py-2 rounded-xl text-xs font-bold">Remove Logo</button></div></div>`);
+  window.buyBatchRazorpay = function(id) {
+    const b = liveBatches.find(x => x.id === id);
+    if (b && b.isTestSeries) {
+      activeBuyBatchId = id;
+      if ($('rzp-coupon-box')) $('rzp-coupon-box').classList.add('hidden');
+      if ($('rzp-coupon-msg')) $('rzp-coupon-msg').classList.add('hidden');
+      const price = Number(b.price || 0);
+      $('rzp-batch-title').innerText = `🏆 ${b.title}`; $('rzp-batch-price').innerHTML = `₹${price}`;
+      const rzp = cleanExternalUrl(b.rzpLink1 || appConfig.rzpLink1 || ''), qr = b.qrImg || appConfig.qrImg || '';
+      let h = '';
+      if (rzp) h += `<button onclick="openExternalUrl('${escJs(rzp)}')" class="w-full bg-[#3b5bdb] text-white py-3.5 rounded-xl text-sm font-extrabold shadow-lg">💳 Pay ₹${price} via Razorpay</button>`;
+      if (qr) h += `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center space-y-2"><p class="text-xs font-bold text-amber-900">📷 Ya QR Scan Karke ₹${price} Pay Karein</p><img src="${qr}" class="w-48 h-48 mx-auto rounded-xl border bg-white p-1 object-contain"><p class="text-[10px] text-slate-600">Payment ke baad screenshot Support par bhejein—Admin turant unlock kar denge.</p></div>`;
+      if (!h) h = `<div class="p-3 bg-slate-50 border rounded-xl text-xs text-slate-500">Admin ne abhi Razorpay Payment Link add nahi kiya hai.</div>`;
+      $('rzp-options-body').innerHTML = h; openPushModal('rzpModal'); return;
+    }
+    if ($('rzp-coupon-box')) $('rzp-coupon-box').classList.remove('hidden');
+    _origBuyBatch(id);
+  };if ($('adm-sec-payments') && !$('adm-logo-box')) $('adm-sec-payments').insertAdjacentHTML('afterbegin', `<div id="adm-logo-box" class="bg-white p-3.5 rounded-2xl border-2 border-indigo-300 space-y-2.5"><div class="flex items-center justify-between"><h4 class="font-bold text-xs text-[#2740a8]">🖼 App & Test Series Logo</h4><div id="adm-logo-preview"></div></div><input id="adm-app-logo-file" type="file" accept="image/*" class="w-full text-xs border rounded-xl p-1.5 bg-slate-50"><div class="grid grid-cols-2 gap-2"><button id="adm-save-logo-btn" onclick="admUploadAppLogo()" class="bg-[#2740a8] text-white py-2 rounded-xl text-xs font-bold shadow">Upload / Save Logo</button><button onclick="admRemoveAppLogo()" class="bg-slate-200 text-slate-700 py-2 rounded-xl text-xs font-bold">Remove Logo</button></div></div>`);
   function refreshLogoPreview() { if ($('adm-logo-preview')) $('adm-logo-preview').innerHTML = getLogoHtml(appConfig.appLogo, 'w-11 h-11', 'free'); }
   db.collection('app_config').doc('main').onSnapshot(() => refreshLogoPreview(), () => {});
   refreshLogoPreview();
@@ -489,46 +526,132 @@
   window.admEditSeriesLogo = function(id) { pendingSeriesLogoId = id; $('adm-series-logo-edit').click(); };
   window.handleSeriesLogoEdit = async function(inp) { const f = inp.files[0]; if (!f || !pendingSeriesLogoId) return; try { await db.collection('batches').doc(pendingSeriesLogoId).update({ logo: await compressLogoImg(f, 240) }); alert("✅ Updated!"); } catch (e) { alert("❌ " + e.message); } finally { inp.value = ''; pendingSeriesLogoId = null; } };
 
-  if ($('adm-sec-tests') && !$('adm-ts-title')) $('adm-sec-tests').insertAdjacentHTML('afterbegin', `<div class="bg-white p-3.5 rounded-2xl border-2 border-cyan-300 space-y-2"><h4 class="font-bold text-xs text-cyan-800">🏆 Create Test Series Folder (Paid / Free / Weekly)</h4><div class="grid grid-cols-2 gap-1.5"><select id="adm-ts-kind" onchange="const isP=this.value==='paid';$('adm-ts-price').value=(isP?'99':'0');$('adm-ts-paid-opts').classList.toggle('hidden',!isP)" class="border rounded-xl p-2 text-xs font-bold text-cyan-900"><option value="paid">🏆 Paid Test Series</option><option value="free">🟢 Free Test Series</option><option value="weekly">📅 Free Weekly Test Folder</option></select><select id="adm-ts-exam" class="border rounded-xl p-2 text-xs">${EXAMS.map(x=>`<option>${x}</option>`).join('')}<option value="All">All</option></select></div><input id="adm-ts-title" type="text" placeholder="Folder Name (e.g. Delhi Police / SSC CGL)" class="w-full border rounded-xl p-2 text-xs"><div class="grid grid-cols-2 gap-1.5"><input id="adm-ts-price" type="number" value="99" placeholder="Price ₹" class="border rounded-xl p-2 text-xs"><input id="adm-ts-valid" type="text" placeholder="Validity (6 Months)" class="border rounded-xl p-2 text-xs"></div><div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2"><label class="block text-[11px] font-bold text-indigo-900">🖼 Folder Logo (Optional)</label><input id="adm-ts-logo" type="file" accept="image/*" class="w-full text-xs mt-1"></div><input id="adm-ts-desc" type="text" placeholder="Short Info" class="w-full border rounded-xl p-2 text-xs"><div id="adm-ts-paid-opts" class="space-y-2"><input id="adm-ts-rzp" type="url" placeholder="Razorpay Link (Optional)" class="w-full border rounded-xl p-2 text-xs"><div class="grid grid-cols-2 gap-1.5 bg-emerald-50 border border-emerald-200 rounded-xl p-2"><input id="adm-ts-coupon" type="text" placeholder="Coupon" class="border rounded-lg p-1.5 text-xs bg-white uppercase"><input id="adm-ts-dprice" type="number" placeholder="Offer Price ₹" class="border rounded-lg p-1.5 text-xs bg-white"></div></div><button id="adm-ts-btn" onclick="admAddTestSeries()" class="w-full bg-[#0891b2] text-white py-2 rounded-xl text-xs font-bold shadow">Create Test Series Folder</button><div id="adm-list-series" class="space-y-1.5 text-xs pt-1"></div></div>`);
+  if ($('adm-sec-tests') && !$('adm-ts-title')) $('adm-sec-tests').insertAdjacentHTML('afterbegin', `<div class="bg-white p-3.5 rounded-2xl border-2 border-cyan-300 space-y-2"><h4 class="font-bold text-xs text-cyan-800">🏆 Create Test Series Folder (Paid / Free / Weekly)</h4><div class="grid grid-cols-2 gap-1.5"><select id="adm-ts-kind" onchange="const isP=this.value==='paid';$('adm-ts-price').value=(isP?'99':'0');$('adm-ts-paid-opts').classList.toggle('hidden',!isP)" class="border rounded-xl p-2 text-xs font-bold text-cyan-900"><option value="paid">🏆 Paid Test Series</option><option value="free">🟢 Free Test Series</option><option value="weekly">📅 Free Weekly Test Folder</option></select><select id="adm-ts-exam" class="border rounded-xl p-2 text-xs">${EXAMS.map(x=>`<option>${x}</option>`).join('')}<option value="All">All</option></select></div><input id="adm-ts-title" type="text" placeholder="Folder Name (e.g. Delhi Police / SSC CGL)" class="w-full border rounded-xl p-2 text-xs"><div class="grid grid-cols-2 gap-1.5"><input id="adm-ts-price" type="number" value="99" placeholder="Price ₹" class="border rounded-xl p-2 text-xs"><input id="adm-ts-valid" type="text" placeholder="Validity (6 Months)" class="border rounded-xl p-2 text-xs"></div><div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2"><label class="block text-[11px] font-bold text-indigo-900">🖼 Folder Logo (Optional)</label><input id="adm-ts-logo" type="file" accept="image/*" class="w-full text-xs mt-1"></div><input id="adm-ts-desc" type="text" placeholder="Short Info" class="w-full border rounded-xl p-2 text-xs"><div id="adm-ts-paid-opts" class="bg-amber-50 border border-amber-200 rounded-xl p-2 space-y-1"><label class="block text-[11px] font-bold text-amber-900">💳 Razorpay Payment Link (Direct Pay)</label><input id="adm-ts-rzp" type="url" placeholder="https://rzp.io/l/... ya https://pages.razorpay.com/..." class="w-full bg-white border rounded-lg p-2 text-xs"></div><button id="adm-ts-btn" onclick="admAddTestSeries()" class="w-full bg-[#0891b2] text-white py-2 rounded-xl text-xs font-bold shadow">Create Test Series Folder</button><div id="adm-list-series" class="space-y-1.5 text-xs pt-1"></div></div>`);
 
-  let selectedMultiSubs = ["GS (General Studies)", "Reasoning", "Mathematics (Maths)", "English"], activeBuildSec = "GS (General Studies)", admTestListFilter = 'all';
+  let selectedMultiSubs = ["GS (General Studies)", "Reasoning", "Mathematics (Maths)", "English"], activeBuildSec = "GS (General Studies)", admTestListFilter = 'all', showAllPreviewQs = false;
   if ($('adm-t-tag')) { $('adm-t-tag').innerHTML = `<option value="Free Weekly Test">Free Weekly Test</option><option value="Free Test Series">Free Test Series</option><option value="Paid Test Series">Paid Test Series</option>`; $('adm-t-tag').classList.add('hidden'); }
   if ($('adm-t-title') && !$('adm-t-dest')) {
-    $('adm-t-title').insertAdjacentHTML('afterend', `<div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5 space-y-2"><label class="block text-[11px] font-extrabold text-[#1a2e8a]">1️⃣ Kis Folder Mein Publish Karna Hai? (Alag-Alag Data)</label><select id="adm-t-dest" onchange="syncDestFolders()" class="w-full bg-white border-2 border-[#3b5bdb] rounded-xl p-2 text-xs font-extrabold text-[#1a2e8a]"><option value="weekly">📅 Free Weekly Test (Sirf Free Weekly mein dikhega)</option><option value="free_series">🟢 Free Test Series (Sirf Free Series mein dikhega)</option><option value="paid_series">🏆 Paid Test Series (Sirf Paid Series mein dikhega)</option><option value="batch">📚 Paid Video Batch ke andar</option></select><label class="block text-[11px] font-extrabold text-[#1a2e8a]">2️⃣ Test Type Chunein (Akela Subject ya Multi-Subject Mock)</label><select id="adm-t-mode" onchange="toggleQuizModeUI()" class="w-full bg-white border rounded-xl p-2 text-xs font-extrabold text-emerald-800"><option value="full">📝 Multi-Subject Full Mock (4–5 Subjects ek saath select karein)</option><option value="subject">📚 Single Subject Test (e.g. Akela GS 100 Qs / Akela Maths)</option></select><div id="adm-single-sub-box" class="hidden space-y-1"><label class="block text-[10px] font-bold text-emerald-800">Kaunsa Akela Subject?</label><select id="adm-t-subject" onchange="activeBuildSec=this.value;renderBuildSectionPills()" class="w-full bg-white border border-emerald-400 rounded-xl p-2 text-xs font-extrabold text-emerald-900">${ALL_MOCK_SUBJECTS.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('')}</select></div><div id="adm-multi-sub-box" class="space-y-2"><div class="flex flex-wrap gap-1">${Object.keys(EXAM_PRESETS).map(k => `<button type="button" onclick="applyExamPreset('${escJs(k)}')" class="px-2 py-1 rounded-lg bg-white border border-indigo-200 text-[10px] font-bold text-indigo-800">⚡ ${k}</button>`).join('')}</div><p class="text-[10px] font-bold text-slate-600">Mock ke subjects tick karein (2, 3, 4 ya 5 jitne chahein):</p><div id="adm-sub-checks" class="grid grid-cols-2 gap-1.5 text-[11px]"></div></div></div>`);
+    $('adm-t-title').insertAdjacentHTML('afterend', `<div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2.5 space-y-2"><label class="block text-[11px] font-extrabold text-[#1a2e8a]">1️⃣ Kis Folder Mein Publish Karna Hai?</label><select id="adm-t-dest" onchange="syncDestFolders()" class="w-full bg-white border-2 border-[#3b5bdb] rounded-xl p-2 text-xs font-extrabold text-[#1a2e8a]"><option value="weekly">📅 Free Weekly Test (Sirf Free Weekly)</option><option value="free_series">🟢 Free Test Series (Sirf Free Series)</option><option value="paid_series">🏆 Paid Test Series (Sirf Paid Series)</option><option value="batch">📚 Paid Video Batch ke andar</option></select><label class="block text-[11px] font-extrabold text-[#1a2e8a]">2️⃣ Test Type Chunein</label><select id="adm-t-mode" onchange="toggleQuizModeUI()" class="w-full bg-white border rounded-xl p-2 text-xs font-extrabold text-emerald-800"><option value="full">📝 Multi-Subject Full Mock (4–5 Subjects tick karein)</option><option value="subject">📚 Single Subject Test (e.g. Akela GS 100 Qs / Maths)</option></select><div id="adm-single-sub-box" class="hidden space-y-1"><select id="adm-t-subject" onchange="setActiveBuildSec(this.value)" class="w-full bg-white border border-emerald-400 rounded-xl p-2 text-xs font-extrabold text-emerald-900">${ALL_MOCK_SUBJECTS.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('')}</select></div><div id="adm-multi-sub-box" class="space-y-2"><div class="flex flex-wrap gap-1">${Object.keys(EXAM_PRESETS).map(k => `<button type="button" onclick="applyExamPreset('${escJs(k)}')" class="px-2 py-1 rounded-lg bg-white border border-indigo-200 text-[10px] font-bold text-indigo-800">⚡ ${k}</button>`).join('')}</div><p class="text-[10px] font-bold text-slate-600">Subjects tick karein (jis ticked naam par click karoge, pasted Qs usi mein jayenge):</p><div id="adm-sub-checks" class="grid grid-cols-2 gap-1.5 text-[11px]"></div></div></div>`);
   }
-  if ($('adm-t-batch') && !$('adm-t-pos')) $('adm-t-batch').insertAdjacentHTML('afterend', `<div class="grid grid-cols-2 gap-1.5"><input id="adm-t-pos" type="number" step="0.5" value="2" placeholder="+Marks (2)" class="border rounded-xl p-2 text-xs"><input id="adm-t-neg" type="number" step="0.05" value="0.25" placeholder="-Negative (0.25)" class="border rounded-xl p-2 text-xs"></div><div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 space-y-1.5"><p class="text-[10.5px] font-extrabold text-emerald-900">👇 Active Subject Chunein (Qs is subject mein jayenge):</p><div id="adm-active-sec-pills" class="flex flex-wrap gap-1.5"></div></div>`);
-  if ($('adm-q-en') && !$('adm-q-hi')) $('adm-q-en').insertAdjacentHTML('afterend', `<input id="adm-q-hi" type="text" placeholder="Hindi Question (Optional)" class="w-full border rounded-lg p-1.5 text-xs">`);
+  if ($('adm-t-batch') && !$('adm-t-pos')) $('adm-t-batch').insertAdjacentHTML('afterend', `<div class="grid grid-cols-2 gap-1.5"><input id="adm-t-pos" type="number" step="0.5" value="2" placeholder="+Marks (2)" class="border rounded-xl p-2 text-xs"><input id="adm-t-neg" type="number" step="0.05" value="0.25" placeholder="-Negative (0.25)" class="border rounded-xl p-2 text-xs"></div>`);
+  if ($('adm-q-block')) { $('adm-q-block').rows = 6; $('adm-q-block').removeAttribute('maxlength'); $('adm-q-block').placeholder = "Yahan 100–500 questions ek saath paste karein (Text, Hindi/Eng, JSON, ya Answer Key — sab auto-detect hoga)..."; }
+  const loadBtn = document.querySelector('button[onclick="admParseBlock()"]'); if (loadBtn) loadBtn.id = 'adm-load-q-btn';
   if ($('adm-list-tests') && !$('adm-test-filter-bar')) $('adm-list-tests').insertAdjacentHTML('beforebegin', `<div id="adm-test-filter-bar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">${[['all','All'],['weekly','📅 Weekly'],['free_series','🟢 Free Series'],['paid_series','🏆 Paid Series']].map(([k,l])=>`<button onclick="admTestListFilter='${k}';renderAdmTestsList()" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white border text-slate-700 shrink-0">${l}</button>`).join('')}</div>`);
 
-  window.applyExamPreset = function(ex) { selectedMultiSubs = [...(EXAM_PRESETS[ex] || EXAM_PRESETS["SSC CGL"])]; activeBuildSec = selectedMultiSubs[0]; if ($('adm-t-exam') && [...$('adm-t-exam').options].some(o=>o.value===ex)) $('adm-t-exam').value = ex; renderSubCheckboxes(); renderBuildSectionPills(); };
-  window.toggleMultiSub = function(sub, checked) { if (checked) { if (!selectedMultiSubs.includes(sub)) selectedMultiSubs.push(sub); activeBuildSec = sub; } else { selectedMultiSubs = selectedMultiSubs.filter(s => s !== sub); if (!selectedMultiSubs.length) selectedMultiSubs = [ALL_MOCK_SUBJECTS[0]]; if (!selectedMultiSubs.includes(activeBuildSec)) activeBuildSec = selectedMultiSubs[0]; } renderSubCheckboxes(); renderBuildSectionPills(); };
-  function renderSubCheckboxes() { const box = $('adm-sub-checks'); if (!box) return; box.innerHTML = ALL_MOCK_SUBJECTS.map(s => { const ck = selectedMultiSubs.includes(s); return `<label class="flex items-center gap-1.5 bg-white px-2 py-1.5 rounded-lg border ${ck?'border-emerald-500 bg-emerald-50 font-bold text-emerald-900':'border-slate-200 text-slate-700'} cursor-pointer"><input type="checkbox" ${ck?'checked':''} onchange="toggleMultiSub('${escJs(s)}',this.checked)" class="accent-emerald-600"><span class="truncate">${esc(s)}</span></label>`; }).join(''); }
-  window.toggleQuizModeUI = function() { const isSub = $('adm-t-mode') && $('adm-t-mode').value === 'subject'; if ($('adm-single-sub-box')) $('adm-single-sub-box').classList.toggle('hidden', !isSub); if ($('adm-multi-sub-box')) $('adm-multi-sub-box').classList.toggle('hidden', isSub); activeBuildSec = isSub ? ($('adm-t-subject')?.value || ALL_MOCK_SUBJECTS[0]) : (selectedMultiSubs[0] || ALL_MOCK_SUBJECTS[0]); renderBuildSectionPills(); };
-  window.setActiveBuildSec = function(s) { activeBuildSec = s; renderBuildSectionPills(); };
-  window.renderBuildSectionPills = function() { const box = $('adm-active-sec-pills'); if (!box) return; const isSub = $('adm-t-mode') && $('adm-t-mode').value === 'subject', list = isSub ? [$('adm-t-subject')?.value || ALL_MOCK_SUBJECTS[0]] : selectedMultiSubs; if (!list.includes(activeBuildSec)) activeBuildSec = list[0]; box.innerHTML = list.map(s => { const cnt = admTempQs.filter(q => (q.section || 'General') === s).length, on = s === activeBuildSec; return `<button type="button" onclick="setActiveBuildSec('${escJs(s)}')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold ${on?'bg-emerald-600 text-white shadow':'bg-white border border-slate-300 text-slate-700'}">${on?'✅ ':''}${esc(s)} (${cnt})</button>`; }).join(''); };
-  renderSubCheckboxes(); toggleQuizModeUI(); syncDestFolders();window.admAddOneQ = function() { const q = V('adm-q-en'), qh = $('adm-q-hi') ? V('adm-q-hi') : '', o = [0,1,2,3].map(i => V('adm-q-o'+i)); if (!q || o.some(x => !x)) return alert("Question aur 4 options bharein!"); admTempQs.push({ q_en: q, q_hi: qh, opts_en: o, ans: parseInt($('adm-q-ans').value), section: activeBuildSec }); ['adm-q-en','adm-q-o0','adm-q-o1','adm-q-o2','adm-q-o3'].forEach(i => $(i).value = ''); if ($('adm-q-hi')) $('adm-q-hi').value = ''; renderAdmQPreview(); };
-  const _origParseBlock = window.admParseBlock;
-  window.admParseBlock = function() { const before = admTempQs.length; _origParseBlock(); for (let i = before; i < admTempQs.length; i++) admTempQs[i].section = activeBuildSec; renderAdmQPreview(); };
-  window.renderAdmQPreview = function() { $('adm-q-count').innerText = admTempQs.length; renderBuildSectionPills(); $('adm-q-preview').innerHTML = admTempQs.map((q, idx) => `<div class="bg-slate-50 border rounded-xl p-2 text-[11px] space-y-1"><div class="flex justify-between gap-1"><div><span class="inline-block text-[9px] bg-indigo-100 text-indigo-800 font-bold px-1.5 py-0.5 rounded mr-1">${esc(q.section||'General')}</span><b>Q${idx+1}. ${esc(q.q_en)}</b></div><button onclick="admTempQs.splice(${idx},1);renderAdmQPreview()" class="text-red-600 font-bold shrink-0">X</button></div><div class="grid grid-cols-2 gap-1">${(q.opts_en||[]).map((o,oi)=>`<button onclick="admTempQs[${idx}].ans=${oi};renderAdmQPreview()" class="text-left px-2 py-1 rounded border ${Number(q.ans)===oi?'bg-emerald-600 text-white font-bold':'bg-white'}">${String.fromCharCode(65+oi)}) ${esc(o)}</button>`).join('')}</div></div>`).join(''); };
+  function updateLoadBtnText() { if ($('adm-load-q-btn')) $('adm-load-q-btn').innerText = `📥 Load Questions → [${activeBuildSec}]`; }
+  window.setActiveBuildSec = function(s) { activeBuildSec = s; renderSubCheckboxes(); updateLoadBtnText(); };
+  window.applyExamPreset = function(ex) { selectedMultiSubs = [...(EXAM_PRESETS[ex] || EXAM_PRESETS["SSC CGL"])]; activeBuildSec = selectedMultiSubs[0]; if ($('adm-t-exam') && [...$('adm-t-exam').options].some(o=>o.value===ex)) $('adm-t-exam').value = ex; renderSubCheckboxes(); updateLoadBtnText(); };
+  window.toggleMultiSub = function(sub, checked) { if (checked) { if (!selectedMultiSubs.includes(sub)) selectedMultiSubs.push(sub); activeBuildSec = sub; } else { selectedMultiSubs = selectedMultiSubs.filter(s => s !== sub); if (!selectedMultiSubs.length) selectedMultiSubs = [ALL_MOCK_SUBJECTS[0]]; if (!selectedMultiSubs.includes(activeBuildSec)) activeBuildSec = selectedMultiSubs[0]; } renderSubCheckboxes(); updateLoadBtnText(); };
+  function renderSubCheckboxes() {
+    const box = $('adm-sub-checks'); if (!box) return;
+    box.innerHTML = ALL_MOCK_SUBJECTS.map(s => { const ck = selectedMultiSubs.includes(s), active = ck && s === activeBuildSec, cnt = admTempQs.filter(q => (q.section || 'General') === s).length; return `<div class="flex items-center gap-1.5 bg-white px-2 py-1.5 rounded-lg border ${active?'border-2 border-[#3b5bdb] bg-indigo-50 font-extrabold text-[#1a2e8a]':(ck?'border-emerald-500 bg-emerald-50 font-bold text-emerald-900':'border-slate-200 text-slate-600')}"><input type="checkbox" ${ck?'checked':''} onchange="toggleMultiSub('${escJs(s)}',this.checked)" class="accent-emerald-600 shrink-0"><span onclick="setActiveBuildSec('${escJs(s)}')" class="truncate flex-1 cursor-pointer">${esc(s)}${cnt?` (${cnt})`:''}</span></div>`; }).join('');
+    updateLoadBtnText();
+  }
+  window.toggleQuizModeUI = function() { const isSub = $('adm-t-mode') && $('adm-t-mode').value === 'subject'; if ($('adm-single-sub-box')) $('adm-single-sub-box').classList.toggle('hidden', !isSub); if ($('adm-multi-sub-box')) $('adm-multi-sub-box').classList.toggle('hidden', isSub); activeBuildSec = isSub ? ($('adm-t-subject')?.value || ALL_MOCK_SUBJECTS[0]) : (selectedMultiSubs[0] || ALL_MOCK_SUBJECTS[0]); renderSubCheckboxes(); updateLoadBtnText(); };
+  renderSubCheckboxes(); toggleQuizModeUI(); syncDestFolders();
+
+  function smartResolveAns(ra, opts) {
+    if (ra === null || ra === undefined || ra === '') return null;
+    const lm = { a:0, b:1, c:2, d:3, 'अ':0, 'ब':1, 'स':2, 'द':3, 'क':0, 'ख':1, 'ग':2, 'घ':3 };
+    let c = String(ra).replace(/[*_`~✅✔☑✓👉⭐•]/g, ' ').trim();
+    c = c.replace(/^(?:ans(?:wer)?|correct(?:\s*answer|\s*option)?|right(?:\s*answer)?|sahi\s*uttar|सही\s*उत्तर|उत्तर|option|opt|is|है|हैं)\s*[:\-=\.\s]*/gi, '').trim();
+    c = c.replace(/^[\(\[\{\s]+/, '').replace(/[\)\]\}\.\s]+$/, '').trim();
+    const lw = c.toLowerCase();
+    if (lm.hasOwnProperty(lw)) return lm[lw];
+    const mLet = c.match(/^([a-dA-Dअ-दक-घ])(?:[\)\.\:\-\s]|$)/);
+    if (mLet && lm.hasOwnProperty(mLet[1].toLowerCase())) return lm[mLet[1].toLowerCase()];
+    const cleanOpts = (opts || []).map(o => String(o || '').replace(/[*_`~✅✔☑✓]/g, '').trim().toLowerCase());
+    const exactIdx = cleanOpts.findIndex(o => o && o === lw); if (exactIdx >= 0) return exactIdx;
+    const mNum = c.match(/^([0-4])$/); if (mNum) { const n = parseInt(mNum[1]); return n === 0 ? 0 : n - 1; }
+    const partIdx = cleanOpts.findIndex(o => o && lw.length >= 2 && (o.includes(lw) || lw.includes(o)));
+    return partIdx >= 0 ? partIdx : null;
+  }
+
+  window.renderAdmQPreview = function() {
+    $('adm-q-count').innerText = admTempQs.length; renderSubCheckboxes();
+    const slice = showAllPreviewQs ? admTempQs : admTempQs.slice(0, 25);
+    let html = slice.map((q, idx) => `<div class="bg-slate-50 border rounded-xl p-2 text-[11px] space-y-1"><div class="flex justify-between gap-1"><div><span class="inline-block text-[9px] bg-indigo-100 text-indigo-800 font-bold px-1.5 py-0.5 rounded mr-1">${esc(q.section||'General')}</span><b>Q${idx+1}. ${esc(q.q_en)}</b></div><button onclick="admTempQs.splice(${idx},1);renderAdmQPreview()" class="text-red-600 font-bold shrink-0">X</button></div><div class="grid grid-cols-2 gap-1">${(q.opts_en||[]).map((o,oi)=>`<button onclick="admTempQs[${idx}].ans=${oi};renderAdmQPreview()" class="text-left px-2 py-1 rounded border ${Number(q.ans)===oi?'bg-emerald-600 text-white font-bold':'bg-white'}">${String.fromCharCode(65+oi)}) ${esc(o)}</button>`).join('')}</div></div>`).join('');
+    if (!showAllPreviewQs && admTempQs.length > 25) html += `<button onclick="showAllPreviewQs=true;renderAdmQPreview()" class="w-full py-2 bg-indigo-50 border border-indigo-200 rounded-xl text-xs font-bold text-[#2740a8]">👇 Show All ${admTempQs.length} Questions</button>`;
+    $('adm-q-preview').innerHTML = html;
+  };window.admParseBlock = function() {
+    let raw = ($('adm-q-block') ? $('adm-q-block').value : '').replace(/\r\n?/g, '\n').trim();
+    if (!raw) return alert("Questions paste karein!");
+    const targetSec = ($('adm-t-mode')?.value === 'subject') ? ($('adm-t-subject')?.value || activeBuildSec) : activeBuildSec;
+    let parsed = [];
+    const lm = { a:0, b:1, c:2, d:3, '1':0, '2':1, '3':2, '4':3, 'अ':0, 'ब':1, 'स':2, 'द':3, 'क':0, 'ख':1, 'ग':2, 'घ':3 };
+    try {
+      const jsonMatch = raw.match(/\[[\s\S]*\]/);
+      if (jsonMatch && /^\s*(?:```(?:json)?\s*)?\[/.test(raw)) {
+        const arr = JSON.parse(jsonMatch[0]);
+        const nums = arr.map(it => it.ans ?? it.answer ?? it.correct ?? it.correct_answer ?? it.correctAnswer ?? it.right ?? it.rightAnswer ?? it.correctOption).filter(v => typeof v === 'number');
+        const isOneBased = nums.length > 0 && !nums.includes(0) && nums.includes(4);
+        arr.forEach(it => {
+          const opts = (it.opts_en || it.options || it.opts || it.choices || [it.a??it.A??it.optA??it.option1, it.b??it.B??it.optB??it.option2, it.c??it.C??it.optC??it.option3, it.d??it.D??it.optD??it.option4]).slice(0,4).map(v => String(v || '').trim());
+          const qText = String(it.q_en || it.q || it.question || it.ques || '').trim(), qHi = String(it.q_hi || it.question_hi || it.hindi || '').trim();
+          const ra = it.ans ?? it.answer ?? it.correct ?? it.correct_answer ?? it.correctAnswer ?? it.right ?? it.rightAnswer ?? it.correctOption ?? it.key;
+          let ansIdx = 0;
+          if (typeof ra === 'number') ansIdx = Math.min(3, Math.max(0, isOneBased ? ra - 1 : ra));
+          else { const r = smartResolveAns(ra, opts); if (r !== null) ansIdx = r; }
+          if (qText && opts.filter(Boolean).length === 4) parsed.push({ q_en: qText, q_hi: qHi, opts_en: opts, ans: ansIdx, section: it.section || targetSec });
+        });
+      } else {
+        const nonEmpty = raw.split('\n').map(l => l.trim()).filter(Boolean), pipeLines = nonEmpty.filter(l => (l.match(/\|/g) || []).length >= 5);
+        if (pipeLines.length >= Math.max(2, nonEmpty.length * 0.5)) {
+          pipeLines.forEach(l => { const x = l.split('|').map(v => v.trim()), opts = [x[1], x[2], x[3], x[4]], r = smartResolveAns(x[5], opts); if (x[0] && opts.every(Boolean)) parsed.push({ q_en: x[0], q_hi: '', opts_en: opts, ans: r !== null ? r : 0, section: targetSec }); });
+        } else {
+          raw = raw.replace(/[ \t]+(?=(?:\([A-Da-d]\)|[A-Da-d][\.\)]\s|(?:Ans(?:wer)?|Correct(?:\s*Answer)?|Right\s*Answer|Sahi\s*Uttar|सही\s*उत्तर|उत्तर)\s*[:\-=\.]))/gi, '\n');
+          let cur = null;
+          const flush = () => { if (cur && cur.q_en && cur.opts_en.filter(Boolean).length === 4) parsed.push({ q_en: cur.q_en, q_hi: cur.q_hi || '', opts_en: cur.opts_en, ans: cur.ans !== null ? cur.ans : 0, section: targetSec }); cur = null; };
+          const tickRx = /(\s*(?:✅|✔|☑|✓|\((?:correct|right|ans|सही|उत्तर)\)|\[(?:correct|right|ans)\]))\s*$/i;
+          raw.split('\n').map(l => l.trim()).filter(Boolean).forEach(ln => {
+            const hasBoldWrap = /^\*\*[^*]+\*\*$/.test(ln);
+            const cl = ln.replace(/^[\s✅✔☑✓👉⭐•\-\–—]+/, '').replace(/\*\*/g, '').replace(/__/g, '').trim();
+            if (!cl || /^answer\s*key\s*:?$/i.test(cl)) return;
+            const keyMatches = [...cl.matchAll(/(\d+)\s*[\.\-\):]\s*\(?([A-Da-dअ-दक-घ])\)?(?=[\s,;]|$)/g)];
+            if (keyMatches.length >= 1 && cl.replace(/(\d+)\s*[\.\-\):]\s*\(?([A-Da-dअ-दक-घ])\)?[\s,;]*/g, '').trim() === '') {
+              flush(); keyMatches.forEach(m => { const idx = parseInt(m[1]) - 1, av = lm[m[2].toLowerCase()]; if (parsed[idx] && av !== undefined) parsed[idx].ans = av; }); return;
+            }
+            const am = cl.match(/^(?:[\[\(])?(?:Ans(?:wer)?|Correct(?:\s*Answer|\s*Option)?|Right\s*Answer|Sahi\s*Uttar|सही\s*उत्तर|उत्तर)\s*(?:is|है|हैं)?\s*[:\-=\.\s]+(.+?)[\]\)]?$/i);
+            const om = cl.match(/^\(?([A-Da-dअ-दक-घ])\)?[\.\)\:\-]\s*(.+)/);
+            const omNum = (!om && cur && cur.opts_en.length < 4) ? cl.match(/^\(([1-4])\)\s*(.+)/) : null;
+            const qm = cl.match(/^(?:Q(?:ues(?:tion)?)?\.?\s*\d+|प्रश्न\s*\d+|\d+)\s*[\.\)\:\-]\s*(.+)/i);
+            if (am && cur) { const r = smartResolveAns(am[1], cur.opts_en); if (r !== null) cur.ans = r; if (cur.opts_en.filter(Boolean).length === 4) flush(); }
+            else if ((om || omNum) && cur) { const m = om || omNum, oi = lm[m[1].toLowerCase()]; let ot = m[2].trim(); if (tickRx.test(ln) || tickRx.test(ot) || hasBoldWrap) { cur.ans = oi; ot = ot.replace(tickRx, '').trim(); } cur.opts_en[oi] = ot; }
+            else if (qm && !(cur && cur.opts_en.length > 0 && cur.opts_en.length < 4 && parseInt(cl) <= 4)) { flush(); cur = { q_en: qm[1].trim(), q_hi: '', opts_en: [], ans: null }; }
+            else if (cur && cur.opts_en.length === 0) { if (/[\u0900-\u097F]/.test(cl) && !/[\u0900-\u097F]/.test(cur.q_en)) cur.q_hi = (cur.q_hi ? cur.q_hi + ' ' : '') + cl; else cur.q_en += ' ' + cl; }
+          });
+          flush();
+        }
+      }
+    } catch (e) { return alert("❌ Parse Error: " + e.message); }
+    if (!parsed.length) return alert("❌ Questions parse nahi hue! Format check karein (Q1. ... A) ... B) ... C) ... D) ... Ans: B).");
+    admTempQs = admTempQs.concat(parsed); $('adm-q-block').value = ''; showAllPreviewQs = false; renderAdmQPreview();
+    const dist = [0, 0, 0, 0]; parsed.forEach(q => dist[Number(q.ans) || 0]++);
+    alert(`✅ ${parsed.length} Questions "${targetSec}" mein Load Ho Gaye!\n\nAnswers Detected:\nA: ${dist[0]} | B: ${dist[1]} | C: ${dist[2]} | D: ${dist[3]}`);
+  };
+
   window.admEditTest = function(id) { const d = liveTests.find(x => x.id === id); if (!d) return; editIds.test = id; $('adm-t-title').value = d.title||''; if ($('adm-t-dest')) { $('adm-t-dest').value = getTestDest(d); syncDestFolders(); } $('adm-t-exam').value = d.exam||'All'; $('adm-t-mins').value = d.mins||60; $('adm-t-batch').value = d.batchId||'FREE'; if ($('adm-t-mode')) $('adm-t-mode').value = d.testMode||'full'; if ($('adm-t-subject') && d.subject) $('adm-t-subject').value = d.subject; const fs = [...new Set((d.questions||[]).map(q => q.section).filter(Boolean))]; if (d.testMode !== 'subject' && fs.length) selectedMultiSubs = fs; if ($('adm-t-pos')) $('adm-t-pos').value = d.posMarks ?? 2; if ($('adm-t-neg')) $('adm-t-neg').value = d.negMarks ?? 0.25; admTempQs = JSON.parse(JSON.stringify(d.questions||[])); renderSubCheckboxes(); toggleQuizModeUI(); renderAdmQPreview(); $('adm-t-head').innerText = 'Edit Quiz'; $('adm-t-btn').innerText = 'Update Quiz'; $('adm-t-cancel').classList.remove('hidden'); $('adm-scroll').scrollTop = 0; };
   window.admPublishTest = async function() { const t = V('adm-t-title'); if (!t || !admTempQs.length) return alert("Title aur questions daalein!"); try { const dest = $('adm-t-dest') ? $('adm-t-dest').value : 'weekly', tagMap = { weekly: 'Free Weekly Test', free_series: 'Free Test Series', paid_series: 'Paid Test Series', batch: 'Paid Test Series' }, mode = $('adm-t-mode') ? $('adm-t-mode').value : 'full', sub = mode === 'subject' ? ($('adm-t-subject')?.value || activeBuildSec) : '', qsFinal = mode === 'subject' ? admTempQs.map(q => ({...q, section: sub})) : admTempQs; const data = { title:t, dest, tag:tagMap[dest]||'Free Test Series', exam:$('adm-t-exam').value, mins:parseInt($('adm-t-mins').value)||60, batchId:$('adm-t-batch').value, testMode:mode, subject:sub, posMarks:parseFloat($('adm-t-pos')?.value)||2, negMarks:parseFloat($('adm-t-neg')?.value)||0.25, questions:qsFinal }; if (editIds.test) { await db.collection('tests').doc(editIds.test).update(data); cancelEdit('test'); alert("✅ Quiz Updated!"); } else { data.createdAt = Date.now(); await db.collection('tests').add(data); await autoNotify("NEW TEST", `${t} added!`); cancelEdit('test'); alert("✅ Quiz Published!"); } } catch (e) { alert("❌ " + e.message); } };
   window.renderAdmTestsList = function() { const box = $('adm-list-tests'); if (!box) return; const list = admTestListFilter === 'all' ? liveTests : liveTests.filter(t => getTestDest(t) === admTestListFilter), badge = { weekly: '📅 WEEKLY', free_series: '🟢 FREE SERIES', paid_series: '🏆 PAID SERIES', batch: '📚 BATCH' }; box.innerHTML = list.map(d => `<div class="bg-white p-2 rounded-xl border flex justify-between items-center gap-1"><div class="min-w-0"><span class="text-[9px] font-extrabold bg-slate-100 px-1.5 py-0.5 rounded">${badge[getTestDest(d)]}</span> ${d.testMode==='subject'&&d.subject?`<span class="text-[9px] font-bold bg-indigo-50 text-indigo-700 px-1.5 py-0.5 rounded">${esc(d.subject)}</span>`:''}<p class="font-bold truncate mt-0.5">${esc(d.title)} (${(d.questions||[]).length} Qs)</p></div><div class="flex gap-2 shrink-0"><button onclick="admEditTest('${d.id}')" class="text-[#2740a8] font-bold">Edit</button><button onclick="admDel('tests','${d.id}')" class="text-red-600 font-bold">Del</button></div></div>`).join('') || '<p class="text-slate-400">Koi test nahi hai.</p>'; };
   db.collection('tests').onSnapshot(() => { if ($('adm-list-tests')) renderAdmTestsList(); }, () => {});
 
   window.admToggleSeriesType = async function(id) { const s = liveBatches.find(x => x.id === id); if (!s) return; const c = prompt(`"${s.title}" kis folder mein dikhe?\n1 = 📅 Free Weekly Test\n2 = 🟢 Free Test Series\n3 = 🏆 Paid Test Series`, isWeeklyFolder(s) ? '1' : (Number(s.price)>0 ? '3' : '2')); if (c === '1') await db.collection('batches').doc(id).update({ seriesType: 'weekly', price: 0 }); else if (c === '2') await db.collection('batches').doc(id).update({ seriesType: 'free', price: 0 }); else if (c === '3') { const p = parseInt(prompt("Paid Price ₹:", s.price || 99)) || 99; await db.collection('batches').doc(id).update({ seriesType: 'paid', price: p }); } };
-  window.renderAdmSeries = function() { const box = $('adm-list-series'); if (!box) return; const sers = liveBatches.filter(b => b.isTestSeries); box.innerHTML = sers.length ? `<p class="font-bold text-[11px] text-cyan-800 pt-1">Test Series Folders (${sers.length}):</p>` + sers.map(s => { const b = isWeeklyFolder(s) ? '📅 WEEKLY' : (Number(s.price) > 0 ? `🏆 ₹${s.price}` : '🟢 FREE'); return `<div class="${Number(s.price)>0?'bg-amber-50 border-amber-200':'bg-emerald-50 border-emerald-200'} p-2 rounded-xl border flex justify-between items-center gap-1"><span class="truncate">${b} • <b>${esc(s.title)}</b> (${liveTests.filter(t=>t.batchId===s.id).length})</span><div class="flex gap-1 shrink-0"><button onclick="admToggleSeriesType('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-slate-700">⇄</button><button onclick="admEditSeriesLogo('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-indigo-700">🖼</button><button onclick="admEditSeriesPrice('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-cyan-800">₹</button><button onclick="admDel('batches','${s.id}')" class="text-red-600 font-bold">Del</button></div></div>`; }).join('') : ''; };
+  window.admEditSeriesLink = async function(id) { const s = liveBatches.find(x => x.id === id); if (!s) return; const nl = prompt(`"${s.title}" ka Razorpay Payment Link daalein (https://rzp.io/...):`, s.rzpLink1 || ''); if (nl === null) return; const cleaned = nl.trim() ? cleanExternalUrl(nl) : ''; await db.collection('batches').doc(id).update({ rzpLink1: cleaned, couponCode: '', discountPrice: null }); alert(cleaned ? `✅ Link Saved:\n${cleaned}` : "✅ Link Cleared!"); };
+  window.renderAdmSeries = function() { const box = $('adm-list-series'); if (!box) return; const sers = liveBatches.filter(b => b.isTestSeries); box.innerHTML = sers.length ? `<p class="font-bold text-[11px] text-cyan-800 pt-1">Test Series Folders (${sers.length}):</p>` + sers.map(s => { const b = isWeeklyFolder(s) ? '📅 WEEKLY' : (Number(s.price) > 0 ? `🏆 ₹${s.price}` : '🟢 FREE'); return `<div class="${Number(s.price)>0?'bg-amber-50 border-amber-200':'bg-emerald-50 border-emerald-200'} p-2 rounded-xl border flex justify-between items-center gap-1"><span class="truncate">${b} • <b>${esc(s.title)}</b> (${liveTests.filter(t=>t.batchId===s.id).length})</span><div class="flex gap-1 shrink-0"><button onclick="admToggleSeriesType('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-slate-700">⇄</button><button onclick="admEditSeriesLogo('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-indigo-700">🖼</button>${Number(s.price)>0?`<button onclick="admEditSeriesLink('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-emerald-700">🔗</button>`:''}<button onclick="admEditSeriesPrice('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-cyan-800">₹</button><button onclick="admDel('batches','${s.id}')" class="text-red-600 font-bold">Del</button></div></div>`; }).join('') : ''; };
   db.collection('batches').onSnapshot(() => { if (window.renderAdmSeries) window.renderAdmSeries(); }, () => {});
-  window.admAddTestSeries = async function() { const t = V('adm-ts-title'), kind = $('adm-ts-kind').value, price = kind === 'paid' ? (parseInt($('adm-ts-price').value) || 0) : 0; if (!t) return alert("Naam likhein!"); const b = $('adm-ts-btn'); b.disabled = true; b.innerText = "Creating..."; try { const lf = $('adm-ts-logo').files[0], logo = lf ? await compressLogoImg(lf, 240) : ''; await db.collection('batches').add({ title:t, exam:$('adm-ts-exam').value, price, seriesType:kind, logo, validity:V('adm-ts-valid')||'6 Months', desc:V('adm-ts-desc'), rzpLink1:kind==='paid'?V('adm-ts-rzp'):'', couponCode:kind==='paid'?V('adm-ts-coupon').toUpperCase():'', discountPrice:(kind==='paid'&&$('adm-ts-dprice').value!=='')?(parseInt($('adm-ts-dprice').value)||0):null, isTestSeries:true, createdAt:Date.now() }); ['adm-ts-title','adm-ts-valid','adm-ts-desc','adm-ts-rzp','adm-ts-coupon','adm-ts-dprice','adm-ts-logo'].forEach(i => $(i).value = ''); $('adm-ts-price').value = kind === 'paid' ? '99' : '0'; await autoNotify("NEW TEST SERIES", `${t} launched!`); alert(`✅ "${t}" Folder Ban Gaya!`); } catch (e) { alert("❌ " + e.message); } finally { b.disabled = false; b.innerText = "Create Test Series Folder"; } };
+  window.admAddTestSeries = async function() { const t = V('adm-ts-title'), kind = $('adm-ts-kind').value, price = kind === 'paid' ? (parseInt($('adm-ts-price').value) || 0) : 0; if (!t) return alert("Naam likhein!"); const cleanRzp = kind === 'paid' && $('adm-ts-rzp') ? cleanExternalUrl(V('adm-ts-rzp')) : ''; const b = $('adm-ts-btn'); b.disabled = true; b.innerText = "Creating..."; try { const lf = $('adm-ts-logo').files[0], logo = lf ? await compressLogoImg(lf, 240) : ''; await db.collection('batches').add({ title:t, exam:$('adm-ts-exam').value, price, seriesType:kind, logo, validity:V('adm-ts-valid')||'6 Months', desc:V('adm-ts-desc'), rzpLink1:cleanRzp, couponCode:'', discountPrice:null, isTestSeries:true, createdAt:Date.now() }); ['adm-ts-title','adm-ts-valid','adm-ts-desc','adm-ts-logo'].forEach(i => { if ($(i)) $(i).value = ''; }); if ($('adm-ts-rzp')) $('adm-ts-rzp').value = ''; $('adm-ts-price').value = kind === 'paid' ? '99' : '0'; await autoNotify("NEW TEST SERIES", `${t} launched!`); alert(`✅ "${t}" Folder Ban Gaya!`); } catch (e) { alert("❌ " + e.message); } finally { b.disabled = false; b.innerText = "Create Test Series Folder"; } };
   window.admEditSeriesPrice = async function(id) { const s = liveBatches.find(x => x.id === id); if (!s) return; const np = prompt(`"${s.title}" Price ₹:`, s.price || 0); if (np !== null) { await db.collection('batches').doc(id).update({ price: Math.max(0, parseInt(np) || 0) }); alert("✅ Updated!"); } };
   window.admGrantTestSeries = async function(uid) { const sers = liveBatches.filter(b => b.isTestSeries && Number(b.price) > 0); if (!sers.length) return alert("Paid Test Series nahi hai!"); const n = parseInt(prompt("Series number:\n" + sers.map((s,i) => `${i+1}. ${s.title} (₹${s.price})`).join('\n'))); if (n && sers[n-1]) { await db.collection('users').doc(uid).update({ purchasedBatches: firebase.firestore.FieldValue.arrayUnion(sers[n-1].id) }); alert("✅ Unlocked!"); } };
 
   if ($('adm-sec-materials') && !$('adm-sp-title')) $('adm-sec-materials').insertAdjacentHTML('afterbegin', `<div class="bg-white p-3.5 rounded-2xl border-2 border-purple-300 space-y-2"><h4 class="font-bold text-xs text-purple-800">🔒 Upload Premium PDF (Exam Folder Wise — ₹20 / ₹50)</h4><input id="adm-sp-title" type="text" placeholder="PDF Title" class="w-full border rounded-xl p-2 text-xs"><div class="grid grid-cols-2 gap-1.5"><select id="adm-sp-exam" class="border rounded-xl p-2 text-xs font-bold text-purple-900 bg-purple-50">${EXAMS.map(x=>`<option>${x}</option>`).join('')}<option value="All">All Exams (General)</option></select><select id="adm-sp-subject" class="border rounded-xl p-2 text-xs">${SUBJECTS.map(s=>`<option>${s}</option>`).join('')}</select></div><div class="grid grid-cols-2 gap-1.5"><select id="adm-sp-cat" class="border rounded-xl p-2 text-xs"><option value="free_pdf">Premium Notes PDF</option><option value="books">Paid Book</option><option value="syllabus_pyq">Syllabus/PYQ</option></select><input id="adm-sp-price" type="number" placeholder="Price ₹ (20)" class="border rounded-xl p-2 text-xs"></div><input id="adm-sp-rzp" type="url" placeholder="Razorpay Link (Optional)" class="w-full border rounded-xl p-2 text-xs"><div class="bg-amber-50 border border-amber-200 rounded-xl p-2"><label class="block text-[11px] font-bold text-amber-900">🖼 Cover / PDF Logo Photo (Optional)</label><input id="adm-sp-thumb" type="file" accept="image/*" class="w-full text-xs mt-1"></div><div class="bg-orange-50 border border-orange-200 rounded-xl p-2"><label class="block text-[11px] font-bold text-orange-900">Direct PDF (Max 20 MB)</label><input id="adm-sp-file" type="file" accept="application/pdf" class="w-full text-xs mt-1"><p id="adm-sp-prog" class="hidden text-[11px] font-bold text-orange-700"></p></div><input id="adm-sp-url" type="url" placeholder="Ya Google Drive PDF Link" class="w-full border rounded-xl p-2 text-xs"><button id="adm-sp-btn" onclick="admAddSinglePdf()" class="w-full bg-purple-700 text-white py-2.5 rounded-xl text-xs font-bold shadow">🔒 Publish Premium PDF</button><div id="adm-list-singlepdfs" class="space-y-1.5 text-xs pt-1"></div></div>`);
   window.renderAdmSinglePdfs = function() { const box = $('adm-list-singlepdfs'); if (!box) return; const singles = livePaidPdfs.filter(x => x.isSinglePaid); box.innerHTML = singles.length ? `<p class="font-bold text-[11px] text-purple-800 pt-1">Premium PDFs (${singles.length}):</p>` + singles.map(d => `<div class="bg-purple-50 p-2 rounded-xl border border-purple-200 flex justify-between items-center gap-1"><span class="truncate">🔒 <b>₹${d.price||20}</b> • [${esc(d.exam||'All')}] ${esc(d.title)}</span><div class="flex gap-1 shrink-0"><button onclick="admTriggerEditThumb('paid_pdfs','${d.id}')" class="bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">🖼</button>${d.thumb?`<button onclick="admRemoveThumb('paid_pdfs','${d.id}')" class="bg-slate-200 px-1.5 py-0.5 rounded font-bold">✕</button>`:''}<button onclick="admEditSinglePdfPrice('${d.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-purple-800">₹</button><button onclick="admDelPaidPdf('${d.id}','${d.batchId}')" class="text-red-600 font-bold">Del</button></div></div>`).join('') : ''; };
   db.collection('paid_pdfs').onSnapshot(() => { if (window.renderAdmSinglePdfs) window.renderAdmSinglePdfs(); }, () => {});
-  window.admAddSinglePdf = async function() { const t = V('adm-sp-title'), price = parseInt($('adm-sp-price').value) || 20, fIn = $('adm-sp-file'), u = V('adm-sp-url'), f = fIn.files[0], tf = $('adm-sp-thumb').files[0]; if (!t || (!f && !u)) return alert("Title aur PDF daalein!"); if (f && f.size > 20*1024*1024) return alert("Max 20 MB."); const b = $('adm-sp-btn'), pr = $('adm-sp-prog'); b.disabled = true; b.innerText = "Publishing..."; try { const data = { title:t, exam:$('adm-sp-exam')?$('adm-sp-exam').value:'All', category:$('adm-sp-cat').value, subject:$('adm-sp-subject').value, price, isSinglePaid:true, rzpLink:V('adm-sp-rzp'), hasEmbeddedPdf:!!f, createdAt:Date.now() }; if (tf) data.thumb = await compressImg(tf, 600); const ref = await db.collection('paid_pdfs').add(data), vbid = 'PDF_' + ref.id; await db.collection('paid_pdfs').doc(ref.id).update({ batchId: vbid }); if (f) { const ch = await readPdfChunks(f, pr); for (let i = 0; i < ch.length; i += 4) { pr.innerText = `Uploading ${Math.min(i+4,ch.length)}/${ch.length}...`; await Promise.all(ch.slice(i,i+4).map((dt,k) => db.collection('batches').doc(vbid).collection('paid_pdf_chunks').add({materialId:ref.id,index:i+k,data:dt}))); } } else await db.collection('paid_pdf_links').doc(ref.id).set({ batchId: vbid, url: u }); pr.classList.add('hidden'); ['adm-sp-title','adm-sp-price','adm-sp-rzp','adm-sp-url','adm-sp-file','adm-sp-thumb'].forEach(i => $(i).value = ''); await autoNotify("NEW PREMIUM PDF", `${t} (${data.exam}) ₹${price} launched!`); alert(`✅ Premium PDF Live!`); } catch (e) { alert("❌ " + e.message); } finally { b.disabled = false; b.innerText = "🔒 Publish Premium PDF"; } };
+  window.admAddSinglePdf = async function() { const t = V('adm-sp-title'), price = parseInt($('adm-sp-price').value) || 20, fIn = $('adm-sp-file'), u = V('adm-sp-url'), f = fIn.files[0], tf = $('adm-sp-thumb').files[0]; if (!t || (!f && !u)) return alert("Title aur PDF daalein!"); if (f && f.size > 20*1024*1024) return alert("Max 20 MB."); const b = $('adm-sp-btn'), pr = $('adm-sp-prog'); b.disabled = true; b.innerText = "Publishing..."; try { const data = { title:t, exam:$('adm-sp-exam')?$('adm-sp-exam').value:'All', category:$('adm-sp-cat').value, subject:$('adm-sp-subject').value, price, isSinglePaid:true, rzpLink:cleanExternalUrl(V('adm-sp-rzp')), hasEmbeddedPdf:!!f, createdAt:Date.now() }; if (tf) data.thumb = await compressImg(tf, 600); const ref = await db.collection('paid_pdfs').add(data), vbid = 'PDF_' + ref.id; await db.collection('paid_pdfs').doc(ref.id).update({ batchId: vbid }); if (f) { const ch = await readPdfChunks(f, pr); for (let i = 0; i < ch.length; i += 4) { pr.innerText = `Uploading ${Math.min(i+4,ch.length)}/${ch.length}...`; await Promise.all(ch.slice(i,i+4).map((dt,k) => db.collection('batches').doc(vbid).collection('paid_pdf_chunks').add({materialId:ref.id,index:i+k,data:dt}))); } } else await db.collection('paid_pdf_links').doc(ref.id).set({ batchId: vbid, url: u }); pr.classList.add('hidden'); ['adm-sp-title','adm-sp-price','adm-sp-rzp','adm-sp-url','adm-sp-file','adm-sp-thumb'].forEach(i => $(i).value = ''); await autoNotify("NEW PREMIUM PDF", `${t} (${data.exam}) ₹${price} launched!`); alert(`✅ Premium PDF Live!`); } catch (e) { alert("❌ " + e.message); } finally { b.disabled = false; b.innerText = "🔒 Publish Premium PDF"; } };
   window.admEditSinglePdfPrice = async function(id) { const d = livePaidPdfs.find(x => x.id === id); if (!d) return; const np = prompt("Price ₹:", d.price || 20); if (np !== null) { await db.collection('paid_pdfs').doc(id).update({ price: Math.max(0, parseInt(np) || 0) }); alert("✅ Updated!"); } };
   window.admToggleLockFreePdf = async function(id) { const d = liveFreePdfs.find(x => x.id === id); if (!d) return; const np = prompt(`"${d.title}" Lock Price ₹ (0 = Free):`, d.price || 20); if (np === null) return; const val = Math.max(0, parseInt(np) || 0); await db.collection('free_pdfs').doc(id).update({ locked: val > 0, price: val }); alert(val > 0 ? `🔒 ₹${val} Lock!` : "🟢 Free!"); };
-  window.admGrantSinglePdf = async function(uid) { const allLocked = [...livePaidPdfs.filter(x => x.isSinglePaid).map(x => ({id:x.id,title:x.title,price:x.price||20})), ...liveFreePdfs.filter(x => x.locked).map(x => ({id:x.id,title:x.title,price:x.price||20}))]; if (!allLocked.length) return alert("Koi Locked PDF nahi!"); const n = parseInt(prompt("PDF number:\n" + allLocked.map((p,i) => `${i+1}. ${p.title} (₹${p.price})`).join('\n'))); if (n && allLocked[n-1]) { await db.collection('users').doc(uid).update({ purchasedBatches: firebase.firestore.FieldValue.arrayUnion('PDF_' + allLocked[n-1].id) }); alert("✅ Unlocked!"); } };const _origAdmStart = window.startAdminListeners;
+  window.admGrantSinglePdf = async function(uid) { const allLocked = [...livePaidPdfs.filter(x => x.isSinglePaid).map(x => ({id:x.id,title:x.title,price:x.price||20})), ...liveFreePdfs.filter(x => x.locked).map(x => ({id:x.id,title:x.title,price:x.price||20}))]; if (!allLocked.length) return alert("Koi Locked PDF nahi!"); const n = parseInt(prompt("PDF number:\n" + allLocked.map((p,i) => `${i+1}. ${p.title} (₹${p.price})`).join('\n'))); if (n && allLocked[n-1]) { await db.collection('users').doc(uid).update({ purchasedBatches: firebase.firestore.FieldValue.arrayUnion('PDF_' + allLocked[n-1].id) }); alert("✅ Unlocked!"); } };
+
+  const _origAdmStart = window.startAdminListeners;
   window.startAdminListeners = function() {
     _origAdmStart(); refreshLogoPreview(); syncDestFolders(); renderAdmTestsList();
     if (window.renderAdmSinglePdfs) window.renderAdmSinglePdfs();
@@ -542,251 +665,11 @@
   window.admDisableUpdatePopup = async function() { try { await db.collection('app_config').doc('main').set({ latestApkVer: 0, forceUpdate: false }, { merge: true }); if ($('updateModal')) $('updateModal').classList.add('hidden'); alert("✅ Popup Band!"); } catch (e) { alert("❌ " + e.message); } };
 
   async function askGemini(prompt) { const r = await callApi({ action: "ai", prompt: prompt.slice(0, 3800) }); if (!r || !r.ok) throw new Error((r && r.msg) || "AI error"); return (r.text || "").trim(); }
-  if ($('adm-scroll') && !$('adm-ai-cmd')) $('adm-scroll').insertAdjacentHTML('afterbegin', `<div class="bg-gradient-to-r from-[#1a2e8a] to-[#3b5bdb] text-white p-3.5 rounded-2xl shadow-md space-y-2"><div class="flex items-center justify-between"><p class="font-extrabold text-xs">🤖 AI Folder Command Center</p><span class="text-[9px] bg-white/20 px-2 py-0.5 rounded-full">Live Control</span></div><textarea id="adm-ai-cmd" rows="2" placeholder="Command dein..." class="w-full text-slate-900 rounded-xl p-2 text-xs"></textarea><button id="adm-ai-cmd-btn" onclick="admRunAiCmd()" class="w-full bg-orange-500 text-white py-2 rounded-xl text-xs font-bold shadow">⚡ Run AI Command</button></div>`);
-  const tc = $('adm-sec-tests') ? $('adm-sec-tests').querySelectorAll('.bg-white')[1] || $('adm-sec-tests').firstElementChild : null;
-  if (tc && !$('adm-ai-topic')) tc.insertAdjacentHTML('afterbegin', `<div class="bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200 p-3 rounded-xl space-y-2 mb-2"><p class="font-extrabold text-xs text-indigo-900">✨ Deep AI Quiz Generator (Up to 100 Hard MCQs)</p><input id="adm-ai-topic" type="text" placeholder="Topic (e.g. GS Polity, Maths Percentage)" class="w-full bg-white border rounded-lg p-2 text-xs"><div class="grid grid-cols-3 gap-1.5"><select id="adm-ai-qcnt" class="bg-white border rounded-lg p-2 text-xs font-semibold"><option value="10">10 Qs</option><option value="25" selected>25 Qs</option><option value="50">50 Qs</option><option value="100">100 Qs</option></select><select id="adm-ai-diff" class="bg-white border rounded-lg p-2 text-xs font-semibold"><option value="Hard">Hard (Tier-2)</option><option value="Extreme">Extreme Hard</option><option value="Moderate">Moderate PYQ</option></select><select id="adm-ai-lang" class="bg-white border rounded-lg p-2 text-xs font-semibold"><option value="English">English</option><option value="Hindi">Hindi</option><option value="Bilingual">Bilingual</option></select></div><input id="adm-ai-focus" type="text" placeholder="Deep Focus (Optional)" class="w-full bg-white border rounded-lg p-2 text-xs"><button id="adm-ai-qbtn" onclick="admAiGenQuiz()" class="w-full bg-gradient-to-r from-[#3b5bdb] to-purple-600 text-white py-2.5 rounded-lg text-xs font-bold shadow">✨ Generate Deep MCQs into Active Subject</button></div>`);
   if ($('adm-b-desc') && !$('adm-b-ai-btn')) $('adm-b-desc').insertAdjacentHTML('beforebegin', `<button id="adm-b-ai-btn" onclick="admAiBatchDesc()" class="w-full bg-indigo-50 border border-indigo-200 text-indigo-800 py-1.5 rounded-xl text-[11px] font-bold">✨ AI se Course Description Likhwao</button>`);
   if ($('adm-a-msg') && !$('adm-a-ai-btn')) $('adm-a-msg').insertAdjacentHTML('beforebegin', `<button id="adm-a-ai-btn" onclick="admAiAlertMsg()" class="w-full bg-indigo-50 border border-indigo-200 text-indigo-800 py-1.5 rounded-xl text-[11px] font-bold">✨ AI se Alert Message Likhwao</button>`);
   if ($('doubt-input') && !$('ai-doubt-btn')) $('doubt-input').insertAdjacentHTML('afterend', `<button id="ai-doubt-btn" onclick="askAiDoubt()" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-2.5 rounded-xl text-xs font-bold shadow">🤖 Ask AI Tutor (2 Sec Solution)</button><div id="ai-doubt-ans" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs text-slate-800 whitespace-pre-line max-h-56 overflow-y-auto"></div>`);
-
-  async function genDeepMcqs(topic, total, diff, lang, focus, onProg) { let out = []; const rule = diff === 'Extreme' ? "Extreme Hard UPSC/SSC Tier-2: multi-statement, assertion-reason, chronology." : (diff === 'Hard' ? "Hard SSC CGL Tier-2 conceptual MCQs." : "SSC PYQ level MCQs."); while (out.length < total) { const need = Math.min(20, total - out.length); if (onProg) onProg(out.length, total); const avoid = out.slice(-5).map(x => x.q_en.slice(0, 40)).join(" | "); const txt = await askGemini(`Generate exactly ${need} unique ${rule} MCQs on "${topic}" in ${lang}.${focus?' Focus: '+focus:''}${avoid?' Avoid: '+avoid:''} Return ONLY JSON array: [{"q_en":"...","q_hi":"...","opts_en":["A","B","C","D"],"ans":0}]`); const m = txt.match(/\[[\s\S]*\]/); if (!m) break; const valid = JSON.parse(m[0]).map(it => ({q_en:String(it.q_en||it.q||'').trim(), q_hi:String(it.q_hi||'').trim(), opts_en:(it.opts_en||it.options||[it.a,it.b,it.c,it.d]).slice(0,4).map(String), ans:Math.min(3,Math.max(0,parseInt(it.ans??0)||0)), section:activeBuildSec})).filter(x => x.q_en && x.opts_en.length === 4); if (!valid.length) break; out = out.concat(valid); } return out.slice(0, total); }
-  window.admAiGenQuiz = async function() { const topic = V('adm-ai-topic') || V('adm-t-title'), cnt = parseInt($('adm-ai-qcnt').value) || 25, diff = $('adm-ai-diff').value, lang = $('adm-ai-lang').value, focus = V('adm-ai-focus'); if (!topic) return alert("Topic likhein!"); const b = $('adm-ai-qbtn'); b.disabled = true; try { const qs = await genDeepMcqs(topic, cnt, diff, lang, focus, (d, t) => b.innerText = `Generating (${activeBuildSec}): ${d}/${t}...`); if (!qs.length) throw new Error("Generate nahi hua!"); admTempQs = admTempQs.concat(qs); if (!V('adm-t-title')) $('adm-t-title').value = `${topic} (${diff})`; renderAdmQPreview(); alert(`✅ ${qs.length} MCQs "${activeBuildSec}" mein load ho gaye!`); } catch (e) { alert("❌ " + e.message); } finally { b.disabled = false; b.innerText = "✨ Generate Deep MCQs into Active Subject"; } };
-  window.admRunAiCmd = async function() { const cmd = V('adm-ai-cmd'); if (!cmd) return alert("Command likhein!"); const b = $('adm-ai-cmd-btn'); b.disabled = true; b.innerText = "AI samajh raha hai..."; try { const ctx = { batches: liveBatches.filter(x=>!x.isTestSeries).map(x => ({id:x.id,title:x.title,price:x.price,exam:x.exam})), testSeries: liveBatches.filter(x=>x.isTestSeries).map(x => ({id:x.id,title:x.title,price:x.price})), tests: liveTests.slice(0,12).map(x => ({id:x.id,title:x.title,dest:getTestDest(x)})), freePdfs: liveFreePdfs.slice(0,12).map(x => ({id:x.id,title:x.title,price:x.price||0})), singlePdfs: livePaidPdfs.filter(x=>x.isSinglePaid).slice(0,12).map(x=>({id:x.id,title:x.title,price:x.price||20})) }; const txt = await askGemini(`Admin Assistant for SSC MIND MAP. Folders: ${JSON.stringify(ctx).slice(0,1800)}. Command: "${cmd}". Return ONLY ONE JSON: {"action":"update_batch|lock_pdf|create_batch|create_series|create_test|add_alert|add_vacancy|delete_doc","col":"...","docId":"...","price":20,"data":{},"topic":"...","count":20,"diff":"Hard","lang":"English","title":"...","dest":"weekly|free_series|paid_series","exam":"SSC CGL","batchId":"FREE","mins":30,"summary":"..."}`); const m = txt.match(/\{[\s\S]*\}/); if (!m) throw new Error("Command samajh nahi aaya!"); const plan = JSON.parse(m[0]); if (!confirm(`🤖 AI Plan:\n${plan.summary||plan.action}\n\nApply karein?`)) return; if (plan.action === 'update_batch' && plan.docId) await db.collection('batches').doc(plan.docId).update(plan.data||{}); else if (plan.action === 'lock_pdf' && plan.docId) { const pr = Math.max(0,parseInt(plan.price)||0); await db.collection(plan.col==='paid_pdfs'?'paid_pdfs':'free_pdfs').doc(plan.docId).update(plan.col==='paid_pdfs'?{price:pr}:{locked:pr>0,price:pr}); } else if (plan.action === 'create_batch') await db.collection('batches').add({...(plan.data||{}),isTestSeries:false,createdAt:Date.now()}); else if (plan.action === 'create_series') await db.collection('batches').add({...(plan.data||{}),isTestSeries:true,createdAt:Date.now()}); else if (plan.action === 'create_test') { const cnt = Math.min(100,parseInt(plan.count)||20), qs = await genDeepMcqs(plan.topic||plan.title,cnt,plan.diff||'Hard',plan.lang||'English','',(d,t)=>b.innerText=`Creating: ${d}/${t}...`), dKey = plan.dest || 'weekly'; await db.collection('tests').add({title:plan.title||plan.topic,dest:dKey,tag:dKey==='weekly'?'Free Weekly Test':(dKey==='paid_series'?'Paid Test Series':'Free Test Series'),exam:plan.exam||'All',mins:parseInt(plan.mins)||cnt,batchId:plan.batchId||'FREE',testMode:'full',posMarks:2,negMarks:0.25,questions:qs,createdAt:Date.now()}); } else if (plan.action === 'add_alert') await db.collection('announcements').add({...(plan.data||{}),createdAt:Date.now()}); else if (plan.action === 'add_vacancy') await db.collection('vacancies').add({...(plan.data||{}),createdAt:Date.now()}); else if (plan.action === 'delete_doc' && plan.col && plan.docId) await db.collection(plan.col).doc(plan.docId).delete(); $('adm-ai-cmd').value = ''; alert("✅ Folder Updated Live!"); } catch (e) { alert("❌ " + e.message); } finally { b.disabled = false; b.innerText = "⚡ Run AI Command"; } };
   window.admAiBatchDesc = async function() { const b = $('adm-b-ai-btn'); b.disabled = true; try { $('adm-b-desc').value = await askGemini(`Write 4 short Hinglish bullets for SSC batch "${V('adm-b-title')||'Target Batch'}" (${$('adm-b-exam').value}, Rs ${V('adm-b-price')||199}).`); } catch(e){alert(e.message);} finally{b.disabled=false;} };
   window.admAiAlertMsg = async function() { const b = $('adm-a-ai-btn'); b.disabled = true; try { $('adm-a-msg').value = (await askGemini(`Write 1 exciting 1-line Hinglish notification for SSC app tag "${V('adm-a-title')||'UPDATE'}".`)).replace(/^["']|["']$/g,''); } catch(e){alert(e.message);} finally{b.disabled=false;} };
   window.admAiDraftDoubt = async function(id, q) { try { const r = await askGemini(`SSC teacher solution in Hinglish: "${q}"`), e = prompt("AI Reply:", r); if (e) await db.collection('doubts').doc(id).update({reply:e,status:'resolved'}); } catch(err){alert(err.message);} };
   window.askAiDoubt = async function() { const q = V('doubt-input'); if (!q) return alert("Sawaal likhein!"); const b = $('ai-doubt-btn'), out = $('ai-doubt-ans'); b.disabled = true; out.classList.remove('hidden'); out.innerText = "Soch raha hoon... ⏳"; try { out.innerText = await askGemini(`SSC ${$('doubt-subject').value} tutor solution in Hinglish with trick:\n${q}`); } catch(e){out.innerText="❌ "+e.message;} finally{b.disabled=false;} };
-})();function cleanExternalUrl(raw) {
-    let s = String(raw || '').trim();
-    if (!s) return '';
-    const m = s.match(/https?:\/\/[^\s"'<>]+/i);
-    if (m) s = m[0];
-    else if (/^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(s)) s = 'https://' + s;
-    return s.replace(/[.,;)\]]+$/, '');
-  }
-
-  window.openExternalUrl = function(u) {
-    const clean = cleanExternalUrl(u);
-    if (!/^https?:\/\//i.test(clean)) return alert("❌ Payment link sahi nahi hai! Admin se valid Razorpay link (https://rzp.io/...) lagwayein.");
-    if (window.AndroidBridge && window.AndroidBridge.openExternal) window.AndroidBridge.openExternal(clean);
-    else if (/SSCMindMapVer/i.test(navigator.userAgent)) window.location.href = clean;
-    else window.open(clean, '_blank', 'noopener');
-  };
-
-  if ($('adm-ts-paid-opts')) {
-    $('adm-ts-paid-opts').innerHTML = `<div class="bg-amber-50 border border-amber-200 rounded-xl p-2 space-y-1"><label class="block text-[11px] font-bold text-amber-900">💳 Razorpay Payment Link (Direct Pay)</label><input id="adm-ts-rzp" type="url" placeholder="https://rzp.io/l/... ya https://pages.razorpay.com/..." class="w-full bg-white border rounded-lg p-2 text-xs"></div>`;
-  }
-
-  window.admAddTestSeries = async function() {
-    const t = V('adm-ts-title'), kind = $('adm-ts-kind').value, price = kind === 'paid' ? (parseInt($('adm-ts-price').value) || 0) : 0;
-    if (!t) return alert("Naam likhein!");
-    const rawRzp = kind === 'paid' && $('adm-ts-rzp') ? V('adm-ts-rzp') : '';
-    const cleanRzp = rawRzp ? cleanExternalUrl(rawRzp) : '';
-    const b = $('adm-ts-btn'); b.disabled = true; b.innerText = "Creating...";
-    try {
-      const lf = $('adm-ts-logo').files[0], logo = lf ? await compressLogoImg(lf, 240) : '';
-      await db.collection('batches').add({ title:t, exam:$('adm-ts-exam').value, price, seriesType:kind, logo, validity:V('adm-ts-valid')||'6 Months', desc:V('adm-ts-desc'), rzpLink1:cleanRzp, couponCode:'', discountPrice:null, isTestSeries:true, createdAt:Date.now() });
-      ['adm-ts-title','adm-ts-valid','adm-ts-desc','adm-ts-logo'].forEach(i => { if ($(i)) $(i).value = ''; });
-      if ($('adm-ts-rzp')) $('adm-ts-rzp').value = '';
-      $('adm-ts-price').value = kind === 'paid' ? '99' : '0';
-      await autoNotify("NEW TEST SERIES", `${t} (${price > 0 ? '₹' + price : 'FREE'}) launched!`);
-      alert(`✅ "${t}" Folder Ban Gaya!`);
-    } catch (e) { alert("❌ " + e.message); } finally { b.disabled = false; b.innerText = "Create Test Series Folder"; }
-  };
-
-  window.admEditSeriesLink = async function(id) {
-    const s = liveBatches.find(x => x.id === id); if (!s) return;
-    const nl = prompt(`"${s.title}" ka Razorpay Payment Link daalein (https://rzp.io/...):`, s.rzpLink1 || '');
-    if (nl === null) return;
-    const cleaned = nl.trim() ? cleanExternalUrl(nl) : '';
-    await db.collection('batches').doc(id).update({ rzpLink1: cleaned, couponCode: '', discountPrice: null });
-    alert(cleaned ? `✅ Payment Link Saved:\n${cleaned}` : "✅ Link Cleared!");
-  };
-
-  window.renderAdmSeries = function() {
-    const box = $('adm-list-series'); if (!box) return;
-    const sers = liveBatches.filter(b => b.isTestSeries);
-    box.innerHTML = sers.length ? `<p class="font-bold text-[11px] text-cyan-800 pt-1">Test Series Folders (${sers.length}):</p>` + sers.map(s => {
-      const b = isWeeklyFolder(s) ? '📅 WEEKLY' : (Number(s.price) > 0 ? `🏆 ₹${s.price}` : '🟢 FREE');
-      return `<div class="${Number(s.price)>0?'bg-amber-50 border-amber-200':'bg-emerald-50 border-emerald-200'} p-2 rounded-xl border flex justify-between items-center gap-1"><span class="truncate">${b} • <b>${esc(s.title)}</b> (${liveTests.filter(t=>t.batchId===s.id).length})</span><div class="flex gap-1 shrink-0"><button onclick="admToggleSeriesType('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-slate-700">⇄</button><button onclick="admEditSeriesLogo('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-indigo-700">🖼</button>${Number(s.price)>0?`<button onclick="admEditSeriesLink('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-emerald-700">🔗</button>`:''}<button onclick="admEditSeriesPrice('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-cyan-800">₹</button><button onclick="admDel('batches','${s.id}')" class="text-red-600 font-bold">Del</button></div></div>`;
-    }).join('') : '';
-  };
-
-  const _origBuyForSeries = window.buyBatchRazorpay;
-  window.buyBatchRazorpay = function(id) {
-    const b = liveBatches.find(x => x.id === id);
-    if (b && b.isTestSeries) {
-      activeBuyBatchId = id;
-      if ($('rzp-coupon-box')) $('rzp-coupon-box').classList.add('hidden');
-      if ($('rzp-coupon-msg')) $('rzp-coupon-msg').classList.add('hidden');
-      const price = Number(b.price || 0);
-      $('rzp-batch-title').innerText = `🏆 ${b.title}`;
-      $('rzp-batch-price').innerHTML = `₹${price}`;
-      const rzp = cleanExternalUrl(b.rzpLink1 || appConfig.rzpLink1 || ''), qr = b.qrImg || appConfig.qrImg || '';
-      let h = '';
-      if (rzp) h += `<button onclick="openExternalUrl('${escJs(rzp)}')" class="w-full bg-[#3b5bdb] text-white py-3.5 rounded-xl text-sm font-extrabold shadow-lg">💳 Pay ₹${price} via Razorpay</button>`;
-      if (qr) h += `<div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-center space-y-2"><p class="text-xs font-bold text-amber-900">📷 Ya QR Scan Karke ₹${price} Pay Karein</p><img src="${qr}" class="w-48 h-48 mx-auto rounded-xl border bg-white p-1 object-contain"><p class="text-[10px] text-slate-600">Payment ke baad screenshot Support par bhejein—Admin turant Test Series unlock kar denge.</p></div>`;
-      if (!h) h = `<div class="p-3 bg-slate-50 border rounded-xl text-xs text-slate-500">Admin ne abhi Razorpay Payment Link add nahi kiya hai.</div>`;
-      $('rzp-options-body').innerHTML = h;
-      openPushModal('rzpModal');
-      return;
-    }
-    _origBuyForSeries(id);
-  };
-
-  const _origOpenTestsTag = window.openTestsByTag;
-  window.openTestsByTag = function(tag, subMode, subFilter) {
-    _origOpenTestsTag(tag, subMode, subFilter);
-    document.querySelectorAll('#tests-container span').forEach(sp => { if (sp.textContent.trim().startsWith('Code:')) sp.remove(); });
-  };// === CLEANUP ADMIN UI + 500-Q SMART PARSER & EXACT ANSWER FIX ===
-  document.querySelectorAll('#adm-ai-cmd').forEach(el => { const c = el.closest('div.rounded-2xl'); if (c) c.remove(); });
-  document.querySelectorAll('#adm-ai-topic').forEach(el => { const c = el.closest('div.rounded-xl'); if (c) c.remove(); });
-  if ($('adm-q-en')) { const c = $('adm-q-en').closest('div.rounded-xl'); if (c) c.remove(); }
-  if ($('adm-active-sec-pills')) { const c = $('adm-active-sec-pills').closest('div.rounded-xl'); if (c) c.remove(); }
-
-  if ($('adm-q-block')) {
-    $('adm-q-block').rows = 6;
-    $('adm-q-block').removeAttribute('maxlength');
-    $('adm-q-block').placeholder = "Yahan 100–500 questions ek saath paste karein (Text, Hindi/Eng, JSON, ya Answer Key — sab auto-detect hoga)...";
-  }
-  const loadBtn = document.querySelector('button[onclick="admParseBlock()"]');
-  if (loadBtn) loadBtn.id = 'adm-load-q-btn';
-
-  function updateLoadBtnText() {
-    if ($('adm-load-q-btn')) $('adm-load-q-btn').innerText = `📥 Load Questions → [${activeBuildSec}]`;
-  }
-
-  window.renderSubCheckboxes = function() {
-    const box = $('adm-sub-checks'); if (!box) return;
-    box.innerHTML = ALL_MOCK_SUBJECTS.map(s => {
-      const ck = selectedMultiSubs.includes(s), active = ck && s === activeBuildSec;
-      const cnt = admTempQs.filter(q => (q.section || 'General') === s).length;
-      return `<div class="flex items-center gap-1.5 bg-white px-2 py-1.5 rounded-lg border ${active?'border-2 border-[#3b5bdb] bg-indigo-50 font-extrabold text-[#1a2e8a]':(ck?'border-emerald-500 bg-emerald-50 font-bold text-emerald-900':'border-slate-200 text-slate-600')}">
-        <input type="checkbox" ${ck?'checked':''} onchange="toggleMultiSub('${escJs(s)}',this.checked)" class="accent-emerald-600 shrink-0">
-        <span onclick="if(selectedMultiSubs.includes('${escJs(s)}')){activeBuildSec='${escJs(s)}';renderSubCheckboxes();}" class="truncate flex-1 cursor-pointer">${esc(s)}${cnt?` (${cnt})`:''}</span>
-      </div>`;
-    }).join('');
-    updateLoadBtnText();
-  };
-  window.renderBuildSectionPills = function() { renderSubCheckboxes(); updateLoadBtnText(); };
-  renderSubCheckboxes();
-
-  function smartResolveAns(ra, opts) {
-    if (ra === null || ra === undefined || ra === '') return null;
-    const lm = { a:0, b:1, c:2, d:3, 'अ':0, 'ब':1, 'स':2, 'द':3, 'क':0, 'ख':1, 'ग':2, 'घ':3 };
-    let c = String(ra).replace(/[*_`~✅✔☑✓👉⭐•]/g, ' ').trim();
-    c = c.replace(/^(?:ans(?:wer)?|correct(?:\s*answer|\s*option)?|right(?:\s*answer)?|sahi\s*uttar|सही\s*उत्तर|उत्तर|option|opt|is|है|हैं)\s*[:\-=\.\s]*/gi, '').trim();
-    c = c.replace(/^[\(\[\{\s]+/, '').replace(/[\)\]\}\.\s]+$/, '').trim();
-    const lw = c.toLowerCase();
-    if (lm.hasOwnProperty(lw)) return lm[lw];
-    const mLet = c.match(/^([a-dA-Dअ-दक-घ])(?:[\)\.\:\-\s]|$)/);
-    if (mLet && lm.hasOwnProperty(mLet[1].toLowerCase())) return lm[mLet[1].toLowerCase()];
-    const cleanOpts = (opts || []).map(o => String(o || '').replace(/[*_`~✅✔☑✓]/g, '').trim().toLowerCase());
-    const exactIdx = cleanOpts.findIndex(o => o && o === lw);
-    if (exactIdx >= 0) return exactIdx;
-    const mNum = c.match(/^([0-4])$/);
-    if (mNum) { const n = parseInt(mNum[1]); return n === 0 ? 0 : n - 1; }
-    const partIdx = cleanOpts.findIndex(o => o && lw.length >= 2 && (o.includes(lw) || lw.includes(o)));
-    return partIdx >= 0 ? partIdx : null;
-  }
-
-  let showAllPreviewQs = false;
-  window.renderAdmQPreview = function() {
-    $('adm-q-count').innerText = admTempQs.length;
-    renderSubCheckboxes();
-    const slice = showAllPreviewQs ? admTempQs : admTempQs.slice(0, 25);
-    let html = slice.map((q, idx) => `<div class="bg-slate-50 border rounded-xl p-2 text-[11px] space-y-1"><div class="flex justify-between gap-1"><div><span class="inline-block text-[9px] bg-indigo-100 text-indigo-800 font-bold px-1.5 py-0.5 rounded mr-1">${esc(q.section||'General')}</span><b>Q${idx+1}. ${esc(q.q_en)}</b></div><button onclick="admTempQs.splice(${idx},1);renderAdmQPreview()" class="text-red-600 font-bold shrink-0">X</button></div><div class="grid grid-cols-2 gap-1">${(q.opts_en||[]).map((o,oi)=>`<button onclick="admTempQs[${idx}].ans=${oi};renderAdmQPreview()" class="text-left px-2 py-1 rounded border ${Number(q.ans)===oi?'bg-emerald-600 text-white font-bold':'bg-white'}">${String.fromCharCode(65+oi)}) ${esc(o)}</button>`).join('')}</div></div>`).join('');
-    if (!showAllPreviewQs && admTempQs.length > 25) {
-      html += `<button onclick="showAllPreviewQs=true;renderAdmQPreview()" class="w-full py-2 bg-indigo-50 border border-indigo-200 rounded-xl text-xs font-bold text-[#2740a8]">👇 Show All ${admTempQs.length} Questions</button>`;
-    }
-    $('adm-q-preview').innerHTML = html;
-  };
-
-  window.admParseBlock = function() {
-    let raw = ($('adm-q-block') ? $('adm-q-block').value : '').replace(/\r\n?/g, '\n').trim();
-    if (!raw) return alert("Questions paste karein!");
-    const targetSec = ($('adm-t-mode')?.value === 'subject') ? ($('adm-t-subject')?.value || activeBuildSec) : activeBuildSec;
-    let parsed = [];
-    const lm = { a:0, b:1, c:2, d:3, '1':0, '2':1, '3':2, '4':3, 'अ':0, 'ब':1, 'स':2, 'द':3, 'क':0, 'ख':1, 'ग':2, 'घ':3 };
-
-    try {
-      const jsonMatch = raw.match(/\[[\s\S]*\]/);
-      if (jsonMatch && /^\s*(?:```(?:json)?\s*)?\[/.test(raw)) {
-        const arr = JSON.parse(jsonMatch[0]);
-        const nums = arr.map(it => it.ans ?? it.answer ?? it.correct ?? it.correct_answer ?? it.correctAnswer ?? it.right ?? it.rightAnswer ?? it.correctOption).filter(v => typeof v === 'number');
-        const isOneBased = nums.length > 0 && !nums.includes(0) && nums.includes(4);
-        arr.forEach(it => {
-          const opts = (it.opts_en || it.options || it.opts || it.choices || [it.a??it.A??it.optA??it.option1, it.b??it.B??it.optB??it.option2, it.c??it.C??it.optC??it.option3, it.d??it.D??it.optD??it.option4]).slice(0,4).map(v => String(v || '').trim());
-          const qText = String(it.q_en || it.q || it.question || it.ques || '').trim();
-          const qHi = String(it.q_hi || it.question_hi || it.hindi || '').trim();
-          const ra = it.ans ?? it.answer ?? it.correct ?? it.correct_answer ?? it.correctAnswer ?? it.right ?? it.rightAnswer ?? it.correctOption ?? it.key;
-          let ansIdx = 0;
-          if (typeof ra === 'number') ansIdx = Math.min(3, Math.max(0, isOneBased ? ra - 1 : ra));
-          else { const r = smartResolveAns(ra, opts); if (r !== null) ansIdx = r; }
-          if (qText && opts.filter(Boolean).length === 4) parsed.push({ q_en: qText, q_hi: qHi, opts_en: opts, ans: ansIdx, section: it.section || targetSec });
-        });
-      } else {
-        const nonEmpty = raw.split('\n').map(l => l.trim()).filter(Boolean);
-        const pipeLines = nonEmpty.filter(l => (l.match(/\|/g) || []).length >= 5);
-        if (pipeLines.length >= Math.max(2, nonEmpty.length * 0.5)) {
-          pipeLines.forEach(l => {
-            const x = l.split('|').map(v => v.trim());
-            const opts = [x[1], x[2], x[3], x[4]], r = smartResolveAns(x[5], opts);
-            if (x[0] && opts.every(Boolean)) parsed.push({ q_en: x[0], q_hi: '', opts_en: opts, ans: r !== null ? r : 0, section: targetSec });
-          });
-        } else {
-          raw = raw.replace(/[ \t]+(?=(?:\([A-Da-d]\)|[A-Da-d][\.\)]\s|(?:Ans(?:wer)?|Correct(?:\s*Answer)?|Right\s*Answer|Sahi\s*Uttar|सही\s*उत्तर|उत्तर)\s*[:\-=\.]))/gi, '\n');
-          let cur = null;
-          const flush = () => { if (cur && cur.q_en && cur.opts_en.filter(Boolean).length === 4) parsed.push({ q_en: cur.q_en, q_hi: cur.q_hi || '', opts_en: cur.opts_en, ans: cur.ans !== null ? cur.ans : 0, section: targetSec }); cur = null; };
-          const tickRx = /(\s*(?:✅|✔|☑|✓|\((?:correct|right|ans|सही|उत्तर)\)|\[(?:correct|right|ans)\]))\s*$/i;
-          const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
-
-          lines.forEach(ln => {
-            const hasBoldWrap = /^\*\*[^*]+\*\*$/.test(ln);
-            const cl = ln.replace(/^[\s✅✔☑✓👉⭐•\-\–—]+/, '').replace(/\*\*/g, '').replace(/__/g, '').trim();
-            if (!cl || /^answer\s*key\s*:?$/i.test(cl)) return;
-
-            // Multi-key answer line at bottom (e.g. 1-B, 2-C, 3-A or 1.(B) 2.(D))
-            const keyMatches = [...cl.matchAll(/(\d+)\s*[\.\-\):]\s*\(?([A-Da-dअ-दक-घ])\)?(?=[\s,;]|$)/g)];
-            if (keyMatches.length >= 1 && cl.replace(/(\d+)\s*[\.\-\):]\s*\(?([A-Da-dअ-दक-घ])\)?[\s,;]*/g, '').trim() === '') {
-              flush();
-              keyMatches.forEach(m => { const idx = parseInt(m[1]) - 1, av = lm[m[2].toLowerCase()]; if (parsed[idx] && av !== undefined) parsed[idx].ans = av; });
-              return;
-            }
-
-            const am = cl.match(/^(?:[\[\(])?(?:Ans(?:wer)?|Correct(?:\s*Answer|\s*Option)?|Right\s*Answer|Sahi\s*Uttar|सही\s*उत्तर|उत्तर)\s*(?:is|है|हैं)?\s*[:\-=\.\s]+(.+?)[\]\)]?$/i);
-            const om = cl.match(/^\(?([A-Da-dअ-दक-घ])\)?[\.\)\:\-]\s*(.+)/);
-            const omNum = (!om && cur && cur.opts_en.length < 4) ? cl.match(/^\(([1-4])\)\s*(.+)/) : null;
-            const qm = cl.match(/^(?:Q(?:ues(?:tion)?)?\.?\s*\d+|प्रश्न\s*\d+|\d+)\s*[\.\)\:\-]\s*(.+)/i);
-
-            if (am && cur) {
-              const r = smartResolveAns(am[1], cur.opts_en);
-              if (r !== null) cur.ans = r;
-              if (cur.opts_en.filter(Boolean).length === 4) flush();
-            } else if ((om || omNum) && cur) {
-              const m = om || omNum, oi = lm[m[1].toLowerCase()];
-              let ot = m[2].trim();
-              if (tickRx.test(ln) || tickRx.test(ot) || hasBoldWrap) { cur.ans = oi; ot = ot.replace(tickRx, '').trim(); }
-              cur.opts_en[oi] = ot;
-            } else if (qm && !(cur && cur.opts_en.length > 0 && cur.opts_en.length < 4 && parseInt(cl) <= 4)) {
-              flush();
-              cur = { q_en: qm[1].trim(), q_hi: '', opts_en: [], ans: null };
-            } else if (cur && cur.opts_en.length === 0) {
-              if (/[\u0900-\u097F]/.test(cl) && !/[\u0900-\u097F]/.test(cur.q_en)) cur.q_hi = (cur.q_hi ? cur.q_hi + ' ' : '') + cl;
-              else cur.q_en += ' ' + cl;
-            }
-          });
-          flush();
-        }
-      }
-    } catch (e) { return alert("❌ Parse Error: " + e.message); }
-
-    if (!parsed.length) return alert("❌ Questions parse nahi hue! Format check karein (Q1. ... A) ... B) ... C) ... D) ... Ans: B).");
-    admTempQs = admTempQs.concat(parsed);
-    $('adm-q-block').value = '';
-    showAllPreviewQs = false;
-    renderAdmQPreview();
-    const dist = [0, 0, 0, 0];
-    parsed.forEach(q => dist[Number(q.ans) || 0]++);
-    alert(`✅ ${parsed.length} Questions "${targetSec}" mein Load Ho Gaye!\n\nAnswers Detected:\nA: ${dist[0]} | B: ${dist[1]} | C: ${dist[2]} | D: ${dist[3]}`);
-  };
+})();
