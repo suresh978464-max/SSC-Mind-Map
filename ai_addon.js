@@ -6,6 +6,34 @@ window.cleanExternalUrl = function(raw) {
   else if (/^[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i.test(s)) s = 'https://' + s;
   return s.replace(/[.,;)\]]+$/, '');
 };
+window.esc = function(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+window.escJs = function(s) { return String(s || '').replace(/\\/g,'\\\\').replace(/'/g,"\\'"); };
+window.ALL_MOCK_SUBJECTS = ["GS (General Studies)","Mathematics (Maths)","Reasoning","English","Hindi","Computer","General Science","Current Affairs","Static GK","History","Geography","Polity","Economics"];
+window.isWeeklyFolder = function(b) { return !!(b && b.isTestSeries && (b.seriesType === 'weekly' || (Number(b.price) === 0 && (b.title||'').toLowerCase().includes('weekly')))); };
+window.getTestDest = function(t) {
+  if (!t) return 'free_series';
+  if (t.dest === 'weekly' || t.dest === 'free_series' || t.dest === 'paid_series' || t.dest === 'batch') return t.dest;
+  const b = (typeof liveBatches !== 'undefined' ? liveBatches : []).find(x => x.id === t.batchId);
+  if ((t.tag||'').toLowerCase().includes('weekly') || window.isWeeklyFolder(b)) return 'weekly';
+  if ((b && b.isTestSeries && Number(b.price) > 0) || t.tag === 'Paid Test Series') return 'paid_series';
+  if (b && !b.isTestSeries) return 'batch';
+  return 'free_series';
+};
+window.showQuizToast = function(msg, bg) {
+  let el = document.getElementById('quiz-mini-toast');
+  if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="quiz-mini-toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full text-white text-xs font-extrabold shadow-2xl z-[90] whitespace-nowrap"></div>'); el = document.getElementById('quiz-mini-toast'); }
+  el.className = 'fixed top-16 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full text-white text-xs font-extrabold shadow-2xl z-[90] whitespace-nowrap ' + (bg || 'bg-slate-900');
+  el.innerText = msg; clearTimeout(el._tm); el._tm = setTimeout(() => el.classList.add('hidden'), 1800);
+};
+window.testCardHtml = function(t, isFree, idx) {
+  idx = idx || 0;
+  const qLen = (t.questions||[]).length, pos = Number(t.posMarks ?? 2), maxM = Math.round(qLen * pos * 100) / 100;
+  const o = (typeof hasBatchAccess === 'function' ? hasBatchAccess(t.batchId) : true) && (isFree || (t.batchId && t.batchId !== 'FREE'));
+  const ths = [{bg:'bg-amber-50 border-amber-200',ic:'text-amber-500'},{bg:'bg-sky-50 border-sky-200',ic:'text-sky-600'},{bg:'bg-emerald-50 border-emerald-200',ic:'text-emerald-600'},{bg:'bg-indigo-50 border-indigo-200',ic:'text-indigo-600'}];
+  const th = isFree ? ths[idx % 4] : {bg:'bg-amber-50 border-amber-300', ic:'text-amber-600'};
+  return `<div onclick="startTestById('${t.id}')" class="bg-white rounded-2xl border ${isFree?'border-slate-200':'border-amber-200'} shadow-sm overflow-hidden cursor-pointer active:scale-[0.99] transition"><div class="p-3.5 space-y-2.5"><div class="flex items-center gap-1.5 flex-wrap"><span class="text-[10px] font-extrabold px-2 py-0.5 rounded ${isFree?'bg-emerald-600 text-white':'bg-gradient-to-r from-amber-500 to-orange-500 text-white'}">${isFree?'FREE':'PAID'}</span><span class="text-[10px] font-bold px-2 py-0.5 rounded border border-rose-300 text-rose-600 bg-rose-50">• LIVE</span>${t.testMode==='subject'&&t.subject?`<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">📚 ${window.esc(t.subject)}</span>`:''}${!isFree?(o?'<span class="text-[10px] font-bold text-emerald-600 ml-auto">✅ Unlocked</span>':'<span class="text-[10px] font-bold text-orange-600 ml-auto">🔒 Locked</span>'):''}</div><div class="flex items-center justify-between gap-3"><div class="w-11 h-11 rounded-xl ${th.bg} border flex items-center justify-center shrink-0"><i data-lucide="file-text" class="w-5 h-5 ${th.ic}"></i></div><h4 class="font-extrabold text-[15px] text-slate-900 flex-1 leading-snug">${window.esc(t.title)}</h4><span class="w-7 h-7 rounded-full ${isFree?'bg-slate-800':'bg-amber-600'} text-white flex items-center justify-center text-sm font-bold shrink-0">›</span></div></div><div class="${isFree?'bg-slate-100 text-slate-600':'bg-amber-50/80 text-amber-900'} px-3.5 py-2 text-xs font-semibold flex items-center gap-2.5"><span>${t.mins||60} min</span><span>•</span><span>${qLen} Qs</span><span>•</span><span>${maxM} marks</span></div></div>`;
+};
+};
 (function() {
   document.querySelectorAll('[onclick*="aiNotesModal"]').forEach(el => el.remove());
   if ($('aiNotesModal')) $('aiNotesModal').remove();
