@@ -6,6 +6,16 @@
   const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const escJs = s => String(s || '').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
 
+  const EXAM_SUBJECTS = {
+    "Delhi Police": ["GK & Current Affairs", "Reasoning", "Numerical Ability", "Computer"],
+    "SSC CGL": ["General Intelligence & Reasoning", "General Awareness", "Quantitative Aptitude", "English Comprehension"],
+    "SSC CHSL": ["General Intelligence & Reasoning", "General Awareness", "Quantitative Aptitude", "English Language"],
+    "SSC GD": ["General Intelligence & Reasoning", "General Knowledge & GA", "Elementary Mathematics", "Hindi", "English"],
+    "SSC MTS": ["Numerical & Mathematical Ability", "Reasoning Ability", "General Awareness", "English Language"],
+    "Railway Exams": ["Mathematics", "General Intelligence & Reasoning", "General Awareness", "General Science"],
+    "All": ["General Awareness", "Reasoning", "Quantitative Aptitude", "English Language", "Computer", "Hindi", "General Science", "Static GK", "Current Affairs"]
+  };
+
   function getLogoHtml(customUrl, sizeCls = 'w-12 h-12', isPaid = false) {
     const src = customUrl || appConfig.appLogo || '';
     const ring = isPaid ? 'border-amber-500 bg-amber-50' : 'border-[#1a2e8a] bg-rose-50';
@@ -138,18 +148,19 @@
     const th = isFree ? ICON_THEMES[idx % ICON_THEMES.length] : {bg:'bg-amber-50 border-amber-300', ic:'text-amber-600'};
     return `<div onclick="startTestById('${t.id}')" class="bg-white rounded-2xl border ${isFree?'border-slate-200':'border-amber-200'} shadow-sm overflow-hidden cursor-pointer active:scale-[0.99] transition">
       <div class="p-3.5 space-y-2.5">
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 flex-wrap">
           <span class="text-[10px] font-extrabold px-2 py-0.5 rounded ${isFree?'bg-emerald-600 text-white':'bg-gradient-to-r from-amber-500 to-orange-500 text-white'}">${isFree?'FREE':'PAID'}</span>
           <span class="text-[10px] font-bold px-2 py-0.5 rounded border border-rose-300 text-rose-600 bg-rose-50">• LIVE</span>
+          ${t.testMode==='subject' && t.subject ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200">📚 ${esc(t.subject)}</span>` : ''}
           ${!isFree ? (o ? '<span class="text-[10px] font-bold text-emerald-600 ml-auto">✅ Unlocked</span>' : '<span class="text-[10px] font-bold text-orange-600 ml-auto">🔒 Premium</span>') : ''}
         </div>
         <div class="flex items-center justify-between gap-3">
           <div class="w-11 h-11 rounded-xl ${th.bg} border flex items-center justify-center shrink-0"><i data-lucide="file-text" class="w-5 h-5 ${th.ic}"></i></div>
-          <h4 class="font-bold text-[13px] text-slate-900 flex-1 leading-snug">${esc(t.title)}</h4>
-          <span class="w-6 h-6 rounded-full ${isFree?'bg-slate-800':'bg-amber-600'} text-white flex items-center justify-center text-sm font-bold shrink-0">›</span>
+          <h4 class="font-extrabold text-[15px] text-slate-900 flex-1 leading-snug">${esc(t.title)}</h4>
+          <span class="w-7 h-7 rounded-full ${isFree?'bg-slate-800':'bg-amber-600'} text-white flex items-center justify-center text-sm font-bold shrink-0">›</span>
         </div>
       </div>
-      <div class="${isFree?'bg-slate-100 text-slate-600':'bg-amber-50/80 text-amber-900'} px-3.5 py-2 text-[11px] font-semibold flex items-center gap-2.5">
+      <div class="${isFree?'bg-slate-100 text-slate-600':'bg-amber-50/80 text-amber-900'} px-3.5 py-2 text-xs font-semibold flex items-center gap-2.5">
         <span>${t.mins||60} min</span><span>•</span><span>${qLen} Qs</span><span>•</span><span>${maxM} marks</span>
       </div>
     </div>`;
@@ -166,7 +177,7 @@
             <div class="flex items-center gap-1.5" id="tt-badges"></div>
             <span id="tt-date" class="text-[10px] font-semibold text-slate-500"></span>
           </div>
-          <h3 id="tt-title" class="font-extrabold text-[15px] text-slate-900"></h3>
+          <h3 id="tt-title" class="font-extrabold text-base text-slate-900"></h3>
           <div class="grid grid-cols-3 gap-2 bg-slate-50 border border-slate-200 rounded-2xl p-3 text-center">
             <div class="flex items-center justify-center gap-1.5"><span class="w-7 h-7 rounded-full bg-slate-200/80 flex items-center justify-center text-xs">🕒</span><div class="text-left"><b id="tt-mins" class="text-xs text-slate-900 block">60</b><span class="text-[10px] text-slate-500">Minutes</span></div></div>
             <div class="flex items-center justify-center gap-1.5"><span class="w-7 h-7 rounded-full bg-slate-200/80 flex items-center justify-center text-xs">❓</span><div class="text-left"><b id="tt-qs" class="text-xs text-slate-900 block">100</b><span class="text-[10px] text-slate-500">Questions</span></div></div>
@@ -202,25 +213,25 @@
         </div>
       </div>
 
-      <div id="rwaPaletteDrawer" class="hidden fixed inset-0 bg-black/45 z-[55] flex justify-end">
+      <div id="rwaPaletteDrawer" class="hidden fixed inset-0 bg-black/45 z-[65] flex justify-end">
         <div class="flex-1" onclick="goBack()"></div>
-        <div class="w-[80%] max-w-xs h-full bg-white shadow-2xl flex flex-col">
+        <div class="w-[82%] max-w-xs h-full bg-white shadow-2xl flex flex-col">
           <div class="px-4 py-3 border-b flex items-center justify-between">
-            <h4 id="pal-sec-title" class="font-bold text-sm text-slate-800 truncate">Section</h4>
+            <h4 id="pal-sec-title" class="font-extrabold text-sm text-slate-800 truncate">Section</h4>
             <button onclick="goBack()" class="w-8 h-8 rounded bg-rose-500 text-white font-bold text-sm flex items-center justify-center shrink-0">✕</button>
           </div>
-          <div id="pal-grid" class="p-3.5 grid grid-cols-6 gap-2 overflow-y-auto max-h-[45%]"></div>
-          <div class="bg-slate-200/90 text-center py-2 font-bold text-xs text-slate-700">Analysis</div>
+          <div id="pal-grid" class="p-3.5 grid grid-cols-6 gap-2 overflow-y-auto max-h-[48%]"></div>
+          <div class="bg-slate-300/80 text-center py-2 font-bold text-xs text-slate-700">Analysis</div>
           <div id="pal-stats" class="p-4 space-y-2.5 text-xs text-slate-600 flex-1 overflow-y-auto"></div>
           <div id="pal-extra-info" class="hidden mx-3 mb-2 p-2.5 bg-slate-50 border rounded-xl text-[11px] text-slate-700 space-y-1"></div>
-          <div class="border-t px-4 py-3 flex justify-around text-[11px] font-extrabold text-orange-600">
+          <div class="border-t px-4 py-3 flex justify-around text-xs font-extrabold text-orange-600">
             <button onclick="togglePalInfo('inst')">INSTRUCTIONS</button>
             <button onclick="togglePalInfo('sym')">SYMBOLS</button>
           </div>
         </div>
       </div>
 
-      <div id="rwaSubmitSummary" class="hidden fixed inset-0 bg-white z-[58] flex flex-col">
+      <div id="rwaSubmitSummary" class="hidden fixed inset-0 bg-white z-[68] flex flex-col">
         <div class="px-4 py-3.5 border-b bg-white shrink-0">
           <h3 id="sub-sum-title" class="font-extrabold text-sm text-slate-900">Test Summary</h3>
         </div>
@@ -234,7 +245,7 @@
         </div>
       </div>
 
-      <div id="rwaSubmittedSheet" class="hidden fixed inset-0 bg-black/55 z-[59] flex items-end justify-center">
+      <div id="rwaSubmittedSheet" class="hidden fixed inset-0 bg-black/55 z-[69] flex items-end justify-center">
         <div class="bg-white w-full max-w-md rounded-t-3xl p-6 text-center space-y-3.5 shadow-2xl">
           <div class="w-12 h-12 mx-auto rounded-2xl bg-slate-100 flex items-center justify-center text-slate-700"><i data-lucide="file-text" class="w-7 h-7"></i></div>
           <h3 class="font-extrabold text-lg text-slate-900">Quiz Submitted</h3>
@@ -249,22 +260,22 @@
     const customWeekly = liveBatches.filter(b => b.isTestSeries && b.seriesType === 'weekly');
     let html = customWeekly.map(s => {
       const cnt = liveTests.filter(t => t.batchId === s.id).length;
-      return `<button onclick="openTestSeriesFolder('${s.id}', true)" class="w-full bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3 text-left active:bg-slate-50">
+      return `<button onclick="openTestSeriesFolder('${s.id}', true)" class="w-full bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3.5 text-left active:bg-slate-50">
         ${folderLogoFrame(s.logo, false)}
         <div class="flex-1 min-w-0">
-          <p class="font-bold text-sm text-slate-900 leading-snug">${esc(s.title)}</p>
-          <p class="text-[11px] text-emerald-700 font-semibold mt-0.5">🟢 FREE • ${cnt} Tests</p>
+          <p class="font-extrabold text-base text-slate-900 leading-snug">${esc(s.title)}</p>
+          <p class="text-xs text-emerald-700 font-semibold mt-0.5">🟢 FREE • ${cnt} Tests</p>
         </div>
         <span class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">›</span>
       </button>`;
     }).join('');
     html += EXAMS.map(ex => {
       const cnt = liveTests.filter(t => t.tag === 'Free Weekly Test' && (!t.batchId || t.batchId === 'FREE') && (t.exam === ex || t.exam === 'All' || !t.exam)).length;
-      return `<button onclick="openExamWeeklyTests('${escJs(ex)}')" class="w-full bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3 text-left active:bg-slate-50">
+      return `<button onclick="openExamWeeklyTests('${escJs(ex)}')" class="w-full bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3.5 text-left active:bg-slate-50">
         ${folderLogoFrame('', false)}
         <div class="flex-1 min-w-0">
-          <p class="font-bold text-sm text-slate-900 leading-snug">${ex} 2026</p>
-          <p class="text-[11px] text-emerald-700 font-semibold mt-0.5">🟢 FREE • ${cnt} Weekly Tests</p>
+          <p class="font-extrabold text-base text-slate-900 leading-snug">${ex} 2026</p>
+          <p class="text-xs text-emerald-700 font-semibold mt-0.5">🟢 FREE • ${cnt} Weekly Tests</p>
         </div>
         <span class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">›</span>
       </button>`;
@@ -283,16 +294,46 @@
     $('tests-container').insertAdjacentHTML('beforebegin', `<div id="tests-tabs-bar" class="hidden flex gap-2"></div>`);
   }
 
-  window.openTestSeriesFolder = function(seriesId, fromWeekly = false) {
+  window.openTestSeriesFolder = function(seriesId, fromWeekly = false, modeTab = 'full', subFilter = 'All', isUpdate = false) {
     const s = liveBatches.find(x => x.id === seriesId); if (!s) return;
     if (Number(s.price) > 0 && !hasBatchAccess(seriesId)) { buyBatchRazorpay(seriesId); return; }
     const tests = liveTests.filter(t => t.batchId === seriesId), isFree = Number(s.price) === 0;
-    const html = tests.length ? tests.map((t, i) => testCardHtml(t, isFree, i)).join('') : `<div class="bg-white p-6 rounded-xl border text-xs text-slate-400 text-center">Admin ne is Test Series mein abhi koi test add nahi kiya hai.</div>`;
-    openFreshPage(s.title, html, fromWeekly ? () => openWeeklyExamFolders(true) : null);
+    const fullTests = tests.filter(t => t.testMode !== 'subject');
+    const subTests = tests.filter(t => t.testMode === 'subject');
+
+    let bodyHtml = '';
+    if (!fromWeekly) {
+      bodyHtml += `<div class="grid grid-cols-2 gap-2">
+        <button onclick="openTestSeriesFolder('${seriesId}',false,'full','All',true)" class="py-2.5 rounded-xl text-xs font-extrabold ${modeTab==='full'?(isFree?'bg-emerald-600 text-white shadow':'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow'):'bg-white border text-slate-700'}">📝 Full Mock (${fullTests.length})</button>
+        <button onclick="openTestSeriesFolder('${seriesId}',false,'subject','All',true)" class="py-2.5 rounded-xl text-xs font-extrabold ${modeTab==='subject'?(isFree?'bg-emerald-600 text-white shadow':'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow'):'bg-white border text-slate-700'}">📚 Subject-Wise (${subTests.length})</button>
+      </div>`;
+    }
+
+    if (modeTab === 'subject' && !fromWeekly) {
+      const presetSubs = EXAM_SUBJECTS[s.exam] || EXAM_SUBJECTS["All"];
+      const usedSubs = [...new Set([...presetSubs, ...subTests.map(t => t.subject).filter(Boolean)])];
+      const pills = ['All', ...usedSubs].map(sb => {
+        const cnt = sb === 'All' ? subTests.length : subTests.filter(t => t.subject === sb).length;
+        return `<button onclick="openTestSeriesFolder('${seriesId}',false,'subject','${escJs(sb)}',true)" class="px-3 py-1.5 rounded-full text-[11px] font-bold shrink-0 ${sb===subFilter?(isFree?'bg-emerald-600 text-white':'bg-orange-500 text-white'):'bg-white border text-slate-700'}">${esc(sb)} (${cnt})</button>`;
+      }).join('');
+      const filtered = subFilter === 'All' ? subTests : subTests.filter(t => t.subject === subFilter);
+      bodyHtml += `<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">${pills}</div>`;
+      bodyHtml += filtered.length ? filtered.map((t, i) => testCardHtml(t, isFree, i)).join('') : `<div class="bg-white p-6 rounded-xl border text-xs text-slate-400 text-center">Is subject mein abhi koi Subject-Wise test nahi hai.</div>`;
+    } else {
+      const list = fromWeekly ? tests : fullTests;
+      bodyHtml += list.length ? list.map((t, i) => testCardHtml(t, isFree, i)).join('') : `<div class="bg-white p-6 rounded-xl border text-xs text-slate-400 text-center">Admin ne abhi is folder mein koi mock test add nahi kiya hai.</div>`;
+    }
+
+    if (isUpdate) {
+      $('list-modal-body').innerHTML = bodyHtml;
+      $('list-modal-scroll').scrollTop = 0;
+    } else {
+      openFreshPage(s.title, bodyHtml, fromWeekly ? () => openWeeklyExamFolders(true) : null);
+    }
     lucide.createIcons();
   };
 
-  window.openTestsByTag = function(tag) {
+  window.openTestsByTag = function(tag, subMode = 'folders') {
     switchTab('tests');
     const bar = $('tests-tabs-bar');
     if (tag === 'All' || tag === 'tab_free' || tag === 'tab_paid') {
@@ -304,54 +345,78 @@
       tag = mode === 'paid' ? 'Paid Test Series' : 'Free Test Series';
     } else if (bar) bar.classList.add('hidden');
 
+    const weeklyIds = liveBatches.filter(b => b.isTestSeries && b.seriesType === 'weekly').map(b => b.id);
+
     if (tag === 'Paid Test Series') {
       $('tests-tab-title').innerText = 'Paid Test Series';
       const seriesFolders = liveBatches.filter(b => b.isTestSeries && Number(b.price) > 0), seriesIds = seriesFolders.map(b => b.id);
-      let html = seriesFolders.map(s => {
-        const o = hasBatchAccess(s.id), cnt = liveTests.filter(t => t.batchId === s.id).length;
-        return `<div onclick="${o?`openTestSeriesFolder('${s.id}')`:`buyBatchRazorpay('${s.id}')`}" class="bg-white card-ui rounded-2xl border border-amber-200 shadow-sm p-3 flex items-center gap-3 cursor-pointer">
-          ${folderLogoFrame(s.logo, true)}
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-1.5 mb-0.5">
-              <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-gradient-to-r from-amber-500 to-orange-500 text-white">PAID</span>
-              <span class="text-[10px] font-bold text-slate-500">${s.exam||'All'}</span>
+      const loosePaid = liveTests.filter(t => !seriesIds.includes(t.batchId) && !weeklyIds.includes(t.batchId) && t.tag !== 'Free Weekly Test' && (t.tag === 'Paid Test Series' || (t.batchId && t.batchId !== 'FREE' && Number((liveBatches.find(x=>x.id===t.batchId)||{}).price||0) > 0)));
+      const allPaidSub = liveTests.filter(t => t.testMode === 'subject' && (seriesIds.includes(t.batchId) || t.tag === 'Paid Test Series'));
+
+      let html = `<div class="grid grid-cols-2 gap-2">
+        <button onclick="openTestsByTag('Paid Test Series','folders')" class="py-2 rounded-xl text-xs font-extrabold ${subMode==='folders'?'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow':'bg-white border text-slate-700'}">🏆 Test Series (${seriesFolders.length})</button>
+        <button onclick="openTestsByTag('Paid Test Series','subject')" class="py-2 rounded-xl text-xs font-extrabold ${subMode==='subject'?'bg-gradient-to-r from-amber-500 to-orange-500 text-white shadow':'bg-white border text-slate-700'}">📚 Subject-Wise (${allPaidSub.length})</button>
+      </div>`;
+
+      if (subMode === 'subject') {
+        html += allPaidSub.length ? allPaidSub.map((t, i) => testCardHtml(t, false, i)).join('') : `<p class="text-xs text-slate-400 text-center py-8">Abhi koi Paid Subject-Wise Test nahi hai.</p>`;
+      } else {
+        html += seriesFolders.map(s => {
+          const o = hasBatchAccess(s.id), cnt = liveTests.filter(t => t.batchId === s.id).length;
+          return `<div onclick="${o?`openTestSeriesFolder('${s.id}')`:`buyBatchRazorpay('${s.id}')`}" class="bg-white card-ui rounded-2xl border border-amber-200 shadow-sm p-3.5 flex items-center gap-3.5 cursor-pointer">
+            ${folderLogoFrame(s.logo, true)}
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5 mb-0.5">
+                <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-gradient-to-r from-amber-500 to-orange-500 text-white">PAID</span>
+                <span class="text-[10px] font-bold text-slate-500">${s.exam||'All'}</span>
+              </div>
+              <h4 class="font-extrabold text-base text-slate-900 leading-snug truncate">${esc(s.title)}</h4>
+              <p class="text-xs text-slate-500 mt-0.5">${cnt} Tests • <b class="${o?'text-emerald-600':'text-orange-600'}">${o?'Unlocked ✅':'₹'+s.price}</b></p>
+              ${s.couponCode && !o?`<span class="inline-block mt-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded">Code: ${s.couponCode} → ₹${s.discountPrice}</span>`:''}
             </div>
-            <h4 class="font-extrabold text-sm text-slate-900 leading-snug truncate">${esc(s.title)}</h4>
-            <p class="text-[11px] text-slate-500 mt-0.5">${cnt} Tests • <b class="${o?'text-emerald-600':'text-orange-600'}">${o?'Unlocked ✅':'₹'+s.price}</b></p>
-            ${s.couponCode && !o?`<span class="inline-block mt-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded">Code: ${s.couponCode} → ₹${s.discountPrice}</span>`:''}
-          </div>
-          <span class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold shrink-0 ${o?'bg-emerald-600 text-white':'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-sm'}">${o?'Open ›':`Buy ₹${s.price}`}</span>
-        </div>`;
-      }).join('');
-      const loosePaid = liveTests.filter(t => !seriesIds.includes(t.batchId) && (t.tag === 'Paid Test Series' || (t.batchId && t.batchId !== 'FREE' && Number((liveBatches.find(x=>x.id===t.batchId)||{}).price||0) > 0)));
-      html += loosePaid.map((t, i) => testCardHtml(t, false, i)).join('');
-      $('tests-container').innerHTML = html || `<p class="text-xs text-slate-400 text-center py-8">Abhi koi Paid Test Series nahi hai.</p>`;
+            <span class="px-3 py-1.5 rounded-xl text-xs font-extrabold shrink-0 ${o?'bg-emerald-600 text-white':'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-sm'}">${o?'Open ›':`Buy ₹${s.price}`}</span>
+          </div>`;
+        }).join('');
+        html += loosePaid.filter(t => t.testMode !== 'subject').map((t, i) => testCardHtml(t, false, i)).join('');
+        if (!seriesFolders.length && !loosePaid.length) html += `<p class="text-xs text-slate-400 text-center py-8">Abhi koi Paid Test Series nahi hai.</p>`;
+      }
+      $('tests-container').innerHTML = html;
     } else {
       $('tests-tab-title').innerText = 'Free Test Series';
       const freeFolders = liveBatches.filter(b => b.isTestSeries && b.seriesType !== 'weekly' && Number(b.price) === 0), freeIds = freeFolders.map(b => b.id);
-      let html = freeFolders.map(s => {
-        const cnt = liveTests.filter(t => t.batchId === s.id).length;
-        return `<div onclick="openTestSeriesFolder('${s.id}')" class="bg-white card-ui rounded-2xl border border-slate-200 shadow-sm p-3 flex items-center gap-3 cursor-pointer">
-          ${folderLogoFrame(s.logo, false)}
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-1.5 mb-0.5">
-              <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-600 text-white">FREE</span>
-              <span class="text-[10px] font-bold text-slate-500">${s.exam||'All'}</span>
+      const looseFree = liveTests.filter(t => !freeIds.includes(t.batchId) && !weeklyIds.includes(t.batchId) && (!t.batchId || t.batchId === 'FREE') && t.tag !== 'Paid Test Series' && t.tag !== 'Free Weekly Test');
+      const allFreeSub = liveTests.filter(t => t.testMode === 'subject' && !weeklyIds.includes(t.batchId) && t.tag !== 'Free Weekly Test' && t.tag !== 'Paid Test Series' && (freeIds.includes(t.batchId) || !t.batchId || t.batchId === 'FREE'));
+
+      let html = `<div class="grid grid-cols-2 gap-2">
+        <button onclick="openTestsByTag('Free Test Series','folders')" class="py-2 rounded-xl text-xs font-extrabold ${subMode==='folders'?'bg-emerald-600 text-white shadow':'bg-white border text-slate-700'}">🟢 Test Series (${freeFolders.length})</button>
+        <button onclick="openTestsByTag('Free Test Series','subject')" class="py-2 rounded-xl text-xs font-extrabold ${subMode==='subject'?'bg-emerald-600 text-white shadow':'bg-white border text-slate-700'}">📚 Subject-Wise (${allFreeSub.length})</button>
+      </div>`;
+
+      if (subMode === 'subject') {
+        html += allFreeSub.length ? allFreeSub.map((t, i) => testCardHtml(t, true, i)).join('') : `<p class="text-xs text-slate-400 text-center py-8">Abhi koi Free Subject-Wise Test nahi hai.</p>`;
+      } else {
+        html += freeFolders.map(s => {
+          const cnt = liveTests.filter(t => t.batchId === s.id).length;
+          return `<div onclick="openTestSeriesFolder('${s.id}')" class="bg-white card-ui rounded-2xl border border-slate-200 shadow-sm p-3.5 flex items-center gap-3.5 cursor-pointer">
+            ${folderLogoFrame(s.logo, false)}
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5 mb-0.5">
+                <span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-emerald-600 text-white">FREE</span>
+                <span class="text-[10px] font-bold text-slate-500">${s.exam||'All'}</span>
+              </div>
+              <h4 class="font-extrabold text-base text-slate-900 leading-snug truncate">${esc(s.title)}</h4>
+              <p class="text-xs text-emerald-700 font-semibold mt-0.5">${cnt} Free Tests</p>
             </div>
-            <h4 class="font-extrabold text-sm text-slate-900 leading-snug truncate">${esc(s.title)}</h4>
-            <p class="text-[11px] text-emerald-700 font-semibold mt-0.5">${cnt} Free Tests</p>
-          </div>
-          <span class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">›</span>
-        </div>`;
-      }).join('');
-      const looseFree = liveTests.filter(t => !freeIds.includes(t.batchId) && (!t.batchId || t.batchId === 'FREE') && t.tag !== 'Paid Test Series');
-      html += looseFree.map((t, i) => testCardHtml(t, true, i)).join('');
-      $('tests-container').innerHTML = html || `<p class="text-xs text-slate-400 text-center py-8">Abhi koi Free Test Series nahi hai.</p>`;
+            <span class="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-slate-500 font-bold shrink-0">›</span>
+          </div>`;
+        }).join('');
+        html += looseFree.filter(t => t.testMode !== 'subject').map((t, i) => testCardHtml(t, true, i)).join('');
+        if (!freeFolders.length && !looseFree.length) html += `<p class="text-xs text-slate-400 text-center py-8">Abhi koi Free Test Series nahi hai.</p>`;
+      }
+      $('tests-container').innerHTML = html;
     }
     lucide.createIcons();
-  };
-
-  let activeTestObj = null, reviewFlags = [], visitedFlags = [], curPosMarks = 2, curNegMarks = 0.25;
+  };let activeTestObj = null, reviewFlags = [], visitedFlags = [], curPosMarks = 2, curNegMarks = 0.25;
   let quizStartTime = 0, quizElapsedSecs = 0, wrongQs = [], lastRankInfo = { rank: 1, total: 1, percentile: 100 };
 
   window.startTestById = function(id) {
@@ -454,7 +519,7 @@
       </div>`;
 
     const optsEn = q.opts_en || [], optsHi = q.opts_hi || [];
-    $('quiz-body').className = "flex-1 p-3.5 pb-20 overflow-y-auto space-y-3 bg-white relative";
+    $('quiz-body').className = "flex-1 p-3.5 pb-24 overflow-y-auto space-y-3 bg-white relative";
     $('quiz-body').innerHTML = `
       <div class="text-xs font-semibold text-slate-600">Question No. : <b class="text-slate-900">${quizIdx+1}</b> <span class="text-slate-400">/ ${activeQuestions.length}</span></div>
       <div class="flex items-center justify-between border-y py-2">
@@ -462,16 +527,18 @@
         <button onclick="saveCurrentQuestion()" class="bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 shadow-sm"><i data-lucide="bookmark" class="w-3.5 h-3.5"></i> Save</button>
       </div>
       <div class="py-1 space-y-2">
-        <p class="font-medium text-[14px] text-slate-900 leading-relaxed">${esc(q.q_en)}</p>
-        ${q.q_hi && q.q_hi !== q.q_en ? `<p class="text-[14px] text-slate-800 leading-relaxed">${esc(q.q_hi)}</p>` : ''}
+        <p class="font-medium text-[14.5px] text-slate-900 leading-relaxed">${esc(q.q_en)}</p>
+        ${q.q_hi && q.q_hi !== q.q_en ? `<p class="text-[14.5px] text-slate-800 leading-relaxed">${esc(q.q_hi)}</p>` : ''}
       </div>
-      <div class="divide-y border-y">
+      <div class="border border-slate-200 rounded-xl overflow-hidden divide-y divide-slate-200">
         ${optsEn.map((o, i) => {
           const hi = optsHi[i] && optsHi[i] !== o ? ` / ${optsHi[i]}` : '';
           const sel = ch === i;
-          return `<button onclick="selectRwaOpt(${i})" class="w-full text-left py-3.5 px-2 flex items-center gap-3 text-[13px] ${sel?'bg-indigo-50/90 font-bold text-[#1a2e8a]':'text-slate-700'}">
-            <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${sel?'border-[#3b5bdb]':'border-slate-400'}">${sel?'<span class="w-2.5 h-2.5 rounded-full bg-[#3b5bdb]"></span>':''}</span>
-            <span class="leading-snug">${esc(o + hi)}</span>
+          return `<button onclick="selectRwaOpt(${i})" class="w-full text-left flex items-stretch text-[13.5px] ${sel?'bg-indigo-50 font-bold text-[#1a2e8a]':'bg-white text-slate-800'}">
+            <div class="w-12 flex items-center justify-center border-r border-slate-200 py-3.5 shrink-0">
+              <span class="w-5 h-5 rounded-full border-2 flex items-center justify-center ${sel?'border-[#3b5bdb]':'border-[#3b5bdb]/80'}">${sel?'<span class="w-2.5 h-2.5 rounded-full bg-[#3b5bdb]"></span>':''}</span>
+            </div>
+            <div class="flex-1 py-3.5 px-3.5 leading-snug flex items-center">${esc(o + hi)}</div>
           </button>`;
         }).join('')}
       </div>
@@ -479,8 +546,8 @@
         <button onclick="prevRwa()" ${quizIdx===0?'disabled':''} class="px-4 py-2 bg-slate-100 border rounded-xl text-xs font-bold text-slate-700 disabled:opacity-40">← Previous</button>
         <button onclick="saveNextRwa()" class="px-5 py-2 bg-[#3b5bdb] text-white rounded-xl text-xs font-bold shadow">${quizIdx===activeQuestions.length-1?'Submit Test':'Save & Next →'}</button>
       </div>
-      <button onclick="openRwaPalette()" class="fixed bottom-5 right-4 w-12 h-12 rounded-full bg-[#3b5bdb] text-white shadow-2xl flex items-center justify-center z-20 active:scale-95">
-        <i data-lucide="align-justify" class="w-5 h-5"></i>
+      <button onclick="openRwaPalette()" aria-label="Question Palette" class="fixed bottom-5 right-4 w-14 h-14 rounded-full bg-[#4c6ef5] text-white shadow-2xl flex items-center justify-center z-[54] active:scale-95 border-2 border-white/40">
+        <svg viewBox="0 0 24 24" class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
       </button>`;
     lucide.createIcons();
   }
@@ -511,13 +578,13 @@
       else if (userAnswers[gi] !== null) { cls = 'bg-emerald-600 text-white'; ansC++; }
       else if (visitedFlags[gi]) { cls = 'bg-amber-400 text-slate-900'; notAnsC++; }
       else { notVisC++; }
-      return `<button onclick="goBack();jumpRwa(${gi})" class="h-8 rounded-md text-xs font-bold ${cls} ${gi===quizIdx?'ring-2 ring-slate-900':''}">${localIdx + 1}</button>`;
+      return `<button onclick="goBack();jumpRwa(${gi})" class="h-8 rounded-md text-xs font-bold shadow-sm ${cls} ${gi===quizIdx?'ring-2 ring-slate-900':''}">${localIdx + 1}</button>`;
     }).join('');
     $('pal-stats').innerHTML = `
-      <div class="flex justify-between items-center"><span>Answered</span><span class="min-w-[28px] text-center py-0.5 px-1.5 rounded bg-emerald-100 text-emerald-800 font-extrabold">${String(ansC).padStart(2,'0')}</span></div>
-      <div class="flex justify-between items-center"><span>Not Answered</span><span class="min-w-[28px] text-center py-0.5 px-1.5 rounded bg-amber-200 text-amber-900 font-extrabold">${String(notAnsC + notVisC).padStart(2,'0')}</span></div>
-      <div class="flex justify-between items-center"><span>Marked for Review</span><span class="min-w-[28px] text-center py-0.5 px-1.5 rounded bg-purple-100 text-purple-800 font-extrabold">${String(revC).padStart(2,'0')}</span></div>
-      <div class="flex justify-between items-center"><span>Not Visited</span><span class="min-w-[28px] text-center py-0.5 px-1.5 rounded bg-indigo-100 text-indigo-800 font-extrabold">${String(notVisC).padStart(2,'0')}</span></div>`;
+      <div class="flex justify-between items-center"><span>Answered</span><span class="min-w-[30px] text-center py-1 px-2 rounded bg-yellow-300 text-slate-900 font-extrabold">${String(ansC).padStart(2,'0')}</span></div>
+      <div class="flex justify-between items-center"><span>Not Answered</span><span class="min-w-[30px] text-center py-1 px-2 rounded bg-yellow-300 text-slate-900 font-extrabold">${String(notAnsC + notVisC).padStart(2,'0')}</span></div>
+      <div class="flex justify-between items-center"><span>Marked for Review</span><span class="min-w-[30px] text-center py-1 px-2 rounded bg-purple-200 text-purple-900 font-extrabold">${String(revC).padStart(2,'0')}</span></div>
+      <div class="flex justify-between items-center"><span>Not Visited</span><span class="min-w-[30px] text-center py-1 px-2 rounded bg-indigo-100 text-indigo-900 font-extrabold">${String(notVisC).padStart(2,'0')}</span></div>`;
     $('pal-extra-info').classList.add('hidden');
     openPushModal('rwaPaletteDrawer');
   };
@@ -566,17 +633,12 @@
     lucide.createIcons();
   };
 
-  window.confirmFinalSubmit = function() {
-    goBack();
-    finalizeAndShowSubmitted();
-  };
+  window.confirmFinalSubmit = function() { goBack(); finalizeAndShowSubmitted(); };
 
   async function finalizeAndShowSubmitted() {
     if (quizSubmitted) return;
-    quizSubmitted = true;
-    clearInterval(quizTimerInterval);
+    quizSubmitted = true; clearInterval(quizTimerInterval);
     quizElapsedSecs = Math.max(1, Math.round((Date.now() - quizStartTime) / 1000));
-
     let c = 0, w = 0, s = 0; wrongQs = [];
     activeQuestions.forEach((q, i) => {
       if (userAnswers[i] === null) { s++; wrongQs.push(q); }
@@ -585,7 +647,6 @@
     });
     const netMarks = Math.round(((c * curPosMarks) - (w * curNegMarks)) * 100) / 100;
     const acc = (c + w) > 0 ? Math.round((c / (c + w)) * 100) : 0;
-
     const hist = JSON.parse(localStorage.getItem('ssc_prog') || '[]');
     hist.unshift({ t: (activeTestObj && activeTestObj.title) || 'Test', c, tot: activeQuestions.length, acc, dt: new Date().toLocaleDateString() });
     localStorage.setItem('ssc_prog', JSON.stringify(hist.slice(0, 25)));
@@ -593,28 +654,22 @@
     lastRankInfo = { rank: 1, total: 1, percentile: activeQuestions.length ? Math.min(99.9, Math.max(1, Math.round((c / activeQuestions.length) * 1000) / 10)) : 0 };
     if (currentUser && activeTestObj && activeTestObj.id) {
       try {
-        const docId = `${activeTestObj.id}_${currentUser.uid}`;
-        await db.collection('test_attempts').doc(docId).set({
+        await db.collection('test_attempts').doc(`${activeTestObj.id}_${currentUser.uid}`).set({
           testId: activeTestObj.id, userId: currentUser.uid, userName: userProfile.name || 'Student',
           score: netMarks, correct: c, wrong: w, skipped: s, timeSecs: quizElapsedSecs, createdAt: Date.now()
         });
         const snap = await db.collection('test_attempts').where('testId', '==', activeTestObj.id).get();
         const scores = snap.docs.map(d => Number(d.data().score || 0)).sort((a, b) => b - a);
-        const total = Math.max(1, scores.length);
-        const rank = scores.findIndex(sc => sc <= netMarks) + 1 || total;
+        const total = Math.max(1, scores.length), rank = scores.findIndex(sc => sc <= netMarks) + 1 || total;
         const pct = total === 1 ? (c > 0 ? 100 : 0) : Math.round(((total - rank) / total) * 1000) / 10;
         lastRankInfo = { rank, total, percentile: pct };
       } catch (_) {}
     }
-
     $('rwaSubmittedSheet').classList.remove('hidden');
     lucide.createIcons();
   }
 
-  window.submitQuiz = function(auto = false) {
-    if (auto) finalizeAndShowSubmitted();
-    else openSubmitSummary();
-  };
+  window.submitQuiz = function(auto = false) { if (auto) finalizeAndShowSubmitted(); else openSubmitSummary(); };
 
   window.openRwaResultView = function(secFilter = 'Overall') {
     $('rwaSubmittedSheet').classList.add('hidden');
@@ -635,47 +690,26 @@
       else if (Number(userAnswers[i]) === Number(q.ans)) c++;
       else w++;
     });
-    const att = c + w;
-    const netMarks = Math.round(((c * curPosMarks) - (w * curNegMarks)) * 100) / 100;
-    const maxMarks = Math.round((tot * curPosMarks) * 100) / 100;
-    const acc = att > 0 ? Math.round((c / att) * 100) : 0;
-
-    const R = 42, C = 2 * Math.PI * R;
-    const cLen = tot ? (c / tot) * C : 0;
-    const wLen = tot ? (w / tot) * C : 0;
+    const att = c + w, netMarks = Math.round(((c * curPosMarks) - (w * curNegMarks)) * 100) / 100;
+    const maxMarks = Math.round((tot * curPosMarks) * 100) / 100, acc = att > 0 ? Math.round((c / att) * 100) : 0;
+    const R = 42, C = 2 * Math.PI * R, cLen = tot ? (c / tot) * C : 0, wLen = tot ? (w / tot) * C : 0;
 
     $('quiz-body').className = "flex-1 p-4 pb-20 overflow-y-auto space-y-4 bg-[#f4f6fb]";
     $('quiz-body').innerHTML = `
       <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 shadow-sm">
         <h4 class="font-extrabold text-sm text-slate-900">${secFilter === 'Overall' ? 'Overall Performance Summary' : esc(secFilter) + ' Summary'}</h4>
         <div class="grid grid-cols-2 gap-3.5">
-          <div class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="award" class="w-5 h-5"></i></div>
-            <div><p class="font-extrabold text-sm text-slate-900">${lastRankInfo.rank} <span class="text-[11px] font-semibold text-slate-400">/ ${lastRankInfo.total}</span></p><p class="text-[11px] text-slate-500">Rank</p></div>
-          </div>
-          <div class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="star" class="w-5 h-5"></i></div>
-            <div><p class="font-extrabold text-sm text-slate-900">${netMarks} <span class="text-[11px] font-semibold text-slate-400">/ ${maxMarks}</span></p><p class="text-[11px] text-slate-500">Score</p></div>
-          </div>
-          <div class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-full bg-cyan-500 text-white flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="clipboard-check" class="w-5 h-5"></i></div>
-            <div><p class="font-extrabold text-sm text-slate-900">${att} <span class="text-[11px] font-semibold text-slate-400">/ ${tot}</span></p><p class="text-[11px] text-slate-500">Attempted</p></div>
-          </div>
-          <div class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="target" class="w-5 h-5"></i></div>
-            <div><p class="font-extrabold text-sm text-slate-900">${acc}%</p><p class="text-[11px] text-slate-500">Accuracy</p></div>
-          </div>
-          <div class="flex items-center gap-2.5 col-span-2">
-            <div class="w-10 h-10 rounded-full bg-indigo-500 text-white flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="gauge" class="w-5 h-5"></i></div>
-            <div><p class="font-extrabold text-sm text-slate-900">${lastRankInfo.percentile}%</p><p class="text-[11px] text-slate-500">Percentile</p></div>
-          </div>
+          <div class="flex items-center gap-2.5"><div class="w-10 h-10 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="award" class="w-5 h-5"></i></div><div><p class="font-extrabold text-sm text-slate-900">${lastRankInfo.rank} <span class="text-[11px] font-semibold text-slate-400">/ ${lastRankInfo.total}</span></p><p class="text-[11px] text-slate-500">Rank</p></div></div>
+          <div class="flex items-center gap-2.5"><div class="w-10 h-10 rounded-full bg-purple-600 text-white flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="star" class="w-5 h-5"></i></div><div><p class="font-extrabold text-sm text-slate-900">${netMarks} <span class="text-[11px] font-semibold text-slate-400">/ ${maxMarks}</span></p><p class="text-[11px] text-slate-500">Score</p></div></div>
+          <div class="flex items-center gap-2.5"><div class="w-10 h-10 rounded-full bg-cyan-500 text-white flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="clipboard-check" class="w-5 h-5"></i></div><div><p class="font-extrabold text-sm text-slate-900">${att} <span class="text-[11px] font-semibold text-slate-400">/ ${tot}</span></p><p class="text-[11px] text-slate-500">Attempted</p></div></div>
+          <div class="flex items-center gap-2.5"><div class="w-10 h-10 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="target" class="w-5 h-5"></i></div><div><p class="font-extrabold text-sm text-slate-900">${acc}%</p><p class="text-[11px] text-slate-500">Accuracy</p></div></div>
+          <div class="flex items-center gap-2.5 col-span-2"><div class="w-10 h-10 rounded-full bg-indigo-500 text-white flex items-center justify-center shrink-0 shadow-sm"><i data-lucide="gauge" class="w-5 h-5"></i></div><div><p class="font-extrabold text-sm text-slate-900">${lastRankInfo.percentile}%</p><p class="text-[11px] text-slate-500">Percentile</p></div></div>
         </div>
         <div class="border-t pt-3 flex items-center justify-between text-xs text-slate-600">
           <span class="flex items-center gap-1.5 font-semibold"><i data-lucide="clock" class="w-4 h-4 text-slate-400"></i> Total Time Spent</span>
           <b class="font-mono text-slate-900">${formatHMS(quizElapsedSecs)}</b>
         </div>
       </div>
-
       <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
         <h4 class="font-extrabold text-sm text-slate-900">Attempt Analysis (${esc(secFilter)})</h4>
         <div class="flex flex-col items-center py-2">
@@ -685,10 +719,7 @@
               ${cLen > 0 ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="#10b981" stroke-width="11" stroke-dasharray="${cLen} ${C}" transform="rotate(-90 50 50)"/>` : ''}
               ${wLen > 0 ? `<circle cx="50" cy="50" r="${R}" fill="none" stroke="#ef4444" stroke-width="11" stroke-dasharray="${wLen} ${C}" stroke-dashoffset="${-cLen}" transform="rotate(-90 50 50)"/>` : ''}
             </svg>
-            <div class="absolute inset-0 flex flex-col items-center justify-center">
-              <span class="font-extrabold text-2xl text-slate-800">${tot}</span>
-              <span class="text-[10px] font-semibold text-slate-500">Total Qs</span>
-            </div>
+            <div class="absolute inset-0 flex flex-col items-center justify-center"><span class="font-extrabold text-2xl text-slate-800">${tot}</span><span class="text-[10px] font-semibold text-slate-500">Total Qs</span></div>
           </div>
           <div class="grid grid-cols-3 gap-2 w-full pt-3 text-center text-xs">
             <div class="bg-emerald-50 border border-emerald-200 rounded-xl py-2"><b class="text-emerald-700 text-sm">${c}</b><p class="text-[10px] text-emerald-700 font-semibold">Correct</p></div>
@@ -697,10 +728,7 @@
           </div>
         </div>
       </div>
-
-      ${wrongQs.length ? `<button id="ai-coach-btn" onclick="explainQuizMistakes()" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-3 rounded-xl text-xs font-bold shadow">🤖 AI Weak-Topic Coach (Explain Mistakes)</button><div id="ai-coach-out" class="hidden bg-white border border-purple-200 rounded-xl p-3 text-xs text-slate-700 whitespace-pre-line"></div>` : ''}
-    `;
-
+      ${wrongQs.length ? `<button id="ai-coach-btn" onclick="explainQuizMistakes()" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-3 rounded-xl text-xs font-bold shadow">🤖 AI Weak-Topic Coach (Explain Mistakes)</button><div id="ai-coach-out" class="hidden bg-white border border-purple-200 rounded-xl p-3 text-xs text-slate-700 whitespace-pre-line"></div>` : ''}`;
     $('quiz-footer').className = "p-3 bg-white border-t shrink-0";
     $('quiz-footer').innerHTML = `<button onclick="openRwaSolutions('all')" class="w-full bg-[#3b5bdb] text-white py-3 rounded-xl text-sm font-extrabold shadow-md">View Solutions</button>`;
     lucide.createIcons();
@@ -710,27 +738,19 @@
     const hdr = $('quizModal').firstElementChild;
     hdr.className = "rwa-header text-white px-4 py-3.5 flex items-center gap-3 shrink-0 shadow";
     hdr.innerHTML = `<button onclick="openRwaResultView('Overall')" class="p-1 bg-white/20 rounded-full"><i data-lucide="arrow-left" class="w-5 h-5"></i></button><h3 class="font-extrabold text-base">Solutions & Answer Key</h3>`;
-
     $('quiz-palette').className = "bg-white border-b px-3 py-2 flex gap-2 overflow-x-auto no-scrollbar shrink-0";
     $('quiz-palette').innerHTML = [['all','All'],['correct','✅ Correct'],['wrong','❌ Wrong'],['skipped','⚪ Skipped']].map(([k,l]) => `<button onclick="openRwaSolutions('${k}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold shrink-0 ${filter===k?'bg-[#3b5bdb] text-white':'bg-slate-100 text-slate-700'}">${l}</button>`).join('');
-
     const cards = activeQuestions.map((q, i) => {
       const u = userAnswers[i], r = Number(q.ans), o = q.opts_en || [], ok = u !== null && Number(u) === r;
-      if (filter === 'correct' && !ok) return '';
-      if (filter === 'wrong' && (u === null || ok)) return '';
-      if (filter === 'skipped' && u !== null) return '';
+      if (filter === 'correct' && !ok) return ''; if (filter === 'wrong' && (u === null || ok)) return ''; if (filter === 'skipped' && u !== null) return '';
       return `<div class="bg-white p-3.5 rounded-2xl border text-xs space-y-1.5 shadow-sm ${u===null?'border-slate-200':(ok?'border-emerald-300 bg-emerald-50/40':'border-rose-300 bg-rose-50/40')}">
-        <div class="flex justify-between items-center">
-          <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${esc(q.section||'General')}</span>
-          <span class="text-[10px] font-extrabold ${u===null?'text-slate-500':(ok?'text-emerald-700':'text-rose-600')}">${u===null?'Skipped (0)':(ok?`✅ +${curPosMarks}`:`❌ -${curNegMarks}`)}</span>
-        </div>
+        <div class="flex justify-between items-center"><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${esc(q.section||'General')}</span><span class="text-[10px] font-extrabold ${u===null?'text-slate-500':(ok?'text-emerald-700':'text-rose-600')}">${u===null?'Skipped (0)':(ok?`✅ +${curPosMarks}`:`❌ -${curNegMarks}`)}</span></div>
         <p class="font-bold text-slate-900 leading-relaxed">Q${i+1}. ${esc(q.q_en)}</p>
         ${q.q_hi && q.q_hi !== q.q_en ? `<p class="text-slate-700">${esc(q.q_hi)}</p>` : ''}
         ${u!==null?`<p class="text-slate-700">Your Answer: <b class="${ok?'text-emerald-700':'text-rose-600'}">${String.fromCharCode(65+u)}) ${esc(o[u])}</b></p>`:''}
         <p class="text-emerald-700 font-semibold">Right Answer: <b>${String.fromCharCode(65+r)}) ${esc(o[r])}</b></p>
       </div>`;
     }).filter(Boolean).join('');
-
     $('quiz-body').className = "flex-1 p-3.5 overflow-y-auto space-y-2.5 bg-[#f4f6fb]";
     $('quiz-body').innerHTML = cards || `<p class="text-xs text-slate-400 text-center py-10">Is filter mein koi question nahi hai.</p>`;
     $('quiz-footer').className = "p-3 bg-white border-t grid grid-cols-2 gap-2 shrink-0";
@@ -819,10 +839,7 @@
   if ($('adm-sec-payments') && !$('adm-logo-box')) {
     $('adm-sec-payments').insertAdjacentHTML('afterbegin', `
       <div id="adm-logo-box" class="bg-white p-3.5 rounded-2xl border-2 border-indigo-300 space-y-2.5">
-        <div class="flex items-center justify-between">
-          <h4 class="font-bold text-xs text-[#2740a8]">🖼 App & Test Series Logo (Apna Logo Lagayein)</h4>
-          <div id="adm-logo-preview"></div>
-        </div>
+        <div class="flex items-center justify-between"><h4 class="font-bold text-xs text-[#2740a8]">🖼 App & Test Series Logo (Apna Logo Lagayein)</h4><div id="adm-logo-preview"></div></div>
         <input id="adm-app-logo-file" type="file" accept="image/*" class="w-full text-xs border rounded-xl p-1.5 bg-slate-50">
         <div class="grid grid-cols-2 gap-2">
           <button id="adm-save-logo-btn" onclick="admUploadAppLogo()" class="bg-[#2740a8] text-white py-2 rounded-xl text-xs font-bold shadow">Upload / Save Logo</button>
@@ -830,46 +847,21 @@
         </div>
       </div>`);
   }
-
-  function refreshLogoPreview() {
-    if ($('adm-logo-preview')) $('adm-logo-preview').innerHTML = getLogoHtml(appConfig.appLogo, 'w-11 h-11', false);
-  }
+  function refreshLogoPreview() { if ($('adm-logo-preview')) $('adm-logo-preview').innerHTML = getLogoHtml(appConfig.appLogo, 'w-11 h-11', false); }
   db.collection('app_config').doc('main').onSnapshot(() => refreshLogoPreview(), () => {});
   refreshLogoPreview();
-
   window.admUploadAppLogo = async function() {
-    const f = $('adm-app-logo-file').files[0];
-    if (!f) return alert("Pehle apna Logo photo select karein!");
+    const f = $('adm-app-logo-file').files[0]; if (!f) return alert("Pehle apna Logo photo select karein!");
     const b = $('adm-save-logo-btn'); b.disabled = true; b.innerText = "Uploading...";
-    try {
-      const dataUrl = await compressLogoImg(f, 240);
-      await db.collection('app_config').doc('main').set({ appLogo: dataUrl }, { merge: true });
-      $('adm-app-logo-file').value = '';
-      alert("✅ Aapka Logo Live Save Ho Gaya! Ab har Test Series aur Exam Screen par dikhega.");
-    } catch (e) { alert("❌ " + e.message); }
-    finally { b.disabled = false; b.innerText = "Upload / Save Logo"; }
+    try { const dataUrl = await compressLogoImg(f, 240); await db.collection('app_config').doc('main').set({ appLogo: dataUrl }, { merge: true }); $('adm-app-logo-file').value = ''; alert("✅ Logo Save Ho Gaya!"); }
+    catch (e) { alert("❌ " + e.message); } finally { b.disabled = false; b.innerText = "Upload / Save Logo"; }
   };
+  window.admRemoveAppLogo = async function() { if (!confirm("Default SSC MAP logo lagayein?")) return; await db.collection('app_config').doc('main').set({ appLogo: "" }, { merge: true }); alert("✅ Default Logo Restored!"); };
 
-  window.admRemoveAppLogo = async function() {
-    if (!confirm("Uploaded logo hatakar default SSC MAP logo lagayein?")) return;
-    await db.collection('app_config').doc('main').set({ appLogo: "" }, { merge: true });
-    alert("✅ Default Logo Restored!");
-  };
-
-  if (!$('adm-series-logo-edit')) {
-    document.body.insertAdjacentHTML('beforeend', `<input id="adm-series-logo-edit" type="file" accept="image/*" class="hidden" onchange="handleSeriesLogoEdit(this)">`);
-  }
+  if (!$('adm-series-logo-edit')) document.body.insertAdjacentHTML('beforeend', `<input id="adm-series-logo-edit" type="file" accept="image/*" class="hidden" onchange="handleSeriesLogoEdit(this)">`);
   let pendingSeriesLogoId = null;
   window.admEditSeriesLogo = function(id) { pendingSeriesLogoId = id; $('adm-series-logo-edit').click(); };
-  window.handleSeriesLogoEdit = async function(inp) {
-    const f = inp.files[0]; if (!f || !pendingSeriesLogoId) return;
-    try {
-      const logo = await compressLogoImg(f, 240);
-      await db.collection('batches').doc(pendingSeriesLogoId).update({ logo });
-      alert("✅ Folder Logo Updated!");
-    } catch (e) { alert("❌ " + e.message); }
-    finally { inp.value = ''; pendingSeriesLogoId = null; }
-  };
+  window.handleSeriesLogoEdit = async function(inp) { const f = inp.files[0]; if (!f || !pendingSeriesLogoId) return; try { await db.collection('batches').doc(pendingSeriesLogoId).update({ logo: await compressLogoImg(f, 240) }); alert("✅ Folder Logo Updated!"); } catch (e) { alert("❌ " + e.message); } finally { inp.value = ''; pendingSeriesLogoId = null; } };
 
   if ($('adm-sec-tests') && !$('adm-ts-title')) {
     $('adm-sec-tests').insertAdjacentHTML('afterbegin', `
@@ -877,56 +869,72 @@
         <h4 class="font-bold text-xs text-cyan-800">🏆 Create Test Series Folder (Paid / Free / Weekly)</h4>
         <div class="grid grid-cols-2 gap-1.5">
           <select id="adm-ts-kind" onchange="const isP=this.value==='paid';$('adm-ts-price').value=(isP?'99':'0');$('adm-ts-paid-opts').classList.toggle('hidden',!isP)" class="border rounded-xl p-2 text-xs font-bold text-cyan-900">
-            <option value="paid">🏆 Paid Test Series</option>
-            <option value="free">🟢 Free Test Series</option>
-            <option value="weekly">📅 Free Weekly Test Folder</option>
+            <option value="paid">🏆 Paid Test Series</option><option value="free">🟢 Free Test Series</option><option value="weekly">📅 Free Weekly Test Folder</option>
           </select>
           <select id="adm-ts-exam" class="border rounded-xl p-2 text-xs">${EXAMS.map(x=>`<option>${x}</option>`).join('')}<option value="All">All</option></select>
         </div>
-        <input id="adm-ts-title" type="text" placeholder="Folder Name (e.g. SSC GD 2026 / Ranks Paid Series)" class="w-full border rounded-xl p-2 text-xs">
-        <div class="grid grid-cols-2 gap-1.5">
-          <input id="adm-ts-price" type="number" value="99" placeholder="Price ₹ (0 for Free)" class="border rounded-xl p-2 text-xs">
-          <input id="adm-ts-valid" type="text" placeholder="Validity (6 Months)" class="border rounded-xl p-2 text-xs">
-        </div>
-        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2">
-          <label class="block text-[11px] font-bold text-indigo-900">🖼 Folder Logo (Optional — khali chhodein toh App Logo dikhega)</label>
-          <input id="adm-ts-logo" type="file" accept="image/*" class="w-full text-xs mt-1">
-        </div>
-        <input id="adm-ts-desc" type="text" placeholder="Short Info (e.g. 20 Full Mock Tests)" class="w-full border rounded-xl p-2 text-xs">
+        <input id="adm-ts-title" type="text" placeholder="Folder Name (e.g. Delhi Police 2026 / SSC CGL Paid)" class="w-full border rounded-xl p-2 text-xs">
+        <div class="grid grid-cols-2 gap-1.5"><input id="adm-ts-price" type="number" value="99" placeholder="Price ₹" class="border rounded-xl p-2 text-xs"><input id="adm-ts-valid" type="text" placeholder="Validity (6 Months)" class="border rounded-xl p-2 text-xs"></div>
+        <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-2"><label class="block text-[11px] font-bold text-indigo-900">🖼 Folder Logo (Optional)</label><input id="adm-ts-logo" type="file" accept="image/*" class="w-full text-xs mt-1"></div>
+        <input id="adm-ts-desc" type="text" placeholder="Short Info" class="w-full border rounded-xl p-2 text-xs">
         <div id="adm-ts-paid-opts" class="space-y-2">
-          <input id="adm-ts-rzp" type="url" placeholder="Razorpay Link for this Series (Optional)" class="w-full border rounded-xl p-2 text-xs">
-          <div class="grid grid-cols-2 gap-1.5 bg-emerald-50 border border-emerald-200 rounded-xl p-2">
-            <input id="adm-ts-coupon" type="text" placeholder="Coupon (Optional)" class="border rounded-lg p-1.5 text-xs bg-white uppercase">
-            <input id="adm-ts-dprice" type="number" placeholder="Offer Price ₹" class="border rounded-lg p-1.5 text-xs bg-white">
-          </div>
+          <input id="adm-ts-rzp" type="url" placeholder="Razorpay Link (Optional)" class="w-full border rounded-xl p-2 text-xs">
+          <div class="grid grid-cols-2 gap-1.5 bg-emerald-50 border border-emerald-200 rounded-xl p-2"><input id="adm-ts-coupon" type="text" placeholder="Coupon" class="border rounded-lg p-1.5 text-xs bg-white uppercase"><input id="adm-ts-dprice" type="number" placeholder="Offer Price ₹" class="border rounded-lg p-1.5 text-xs bg-white"></div>
         </div>
         <button id="adm-ts-btn" onclick="admAddTestSeries()" class="w-full bg-[#0891b2] text-white py-2 rounded-xl text-xs font-bold shadow">Create Test Series Folder</button>
         <div id="adm-list-series" class="space-y-1.5 text-xs pt-1"></div>
       </div>`);
-  }if ($('adm-t-batch') && !$('adm-t-pos')) {
-    $('adm-t-batch').insertAdjacentHTML('afterend', `<div class="grid grid-cols-2 gap-1.5"><input id="adm-t-pos" type="number" step="0.5" value="2" placeholder="+Marks (2)" class="border rounded-xl p-2 text-xs"><input id="adm-t-neg" type="number" step="0.05" value="0.25" placeholder="-Negative (0.25)" class="border rounded-xl p-2 text-xs"></div>`);
+  }
+
+  if ($('adm-t-tag') && !$('adm-t-tag').querySelector('option[value="Free Test Series"]')) {
+    $('adm-t-tag').innerHTML = `<option value="Free Weekly Test">Free Weekly Test</option><option value="Free Test Series">Free Test Series</option><option value="Paid Test Series">Paid Test Series</option><option value="Daily Quiz">Daily Quiz</option>`;
+  }
+  if ($('adm-t-batch') && !$('adm-t-pos')) {
+    $('adm-t-batch').insertAdjacentHTML('afterend', `
+      <div class="grid grid-cols-2 gap-1.5">
+        <select id="adm-t-mode" onchange="$('adm-t-sub-wrap').classList.toggle('hidden', this.value!=='subject')" class="border rounded-xl p-2 text-xs font-bold text-[#2740a8] bg-indigo-50">
+          <option value="full">📝 Full Mock Test</option>
+          <option value="subject">📚 Subject-Wise Test</option>
+        </select>
+        <div id="adm-t-sub-wrap" class="hidden"><select id="adm-t-subject" class="w-full border rounded-xl p-2 text-xs font-bold text-emerald-800 bg-emerald-50"></select></div>
+      </div>
+      <div class="grid grid-cols-2 gap-1.5">
+        <input id="adm-t-pos" type="number" step="0.5" value="2" placeholder="+Marks (2)" class="border rounded-xl p-2 text-xs">
+        <input id="adm-t-neg" type="number" step="0.05" value="0.25" placeholder="-Negative (0.25)" class="border rounded-xl p-2 text-xs">
+      </div>
+      <div id="adm-sec-summary" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-2 text-[11px] font-bold text-indigo-900 flex flex-wrap gap-1.5"></div>`);
   }
   if ($('adm-q-en') && !$('adm-q-section')) {
     $('adm-q-en').insertAdjacentHTML('beforebegin', `
-      <select id="adm-q-section" class="w-full border rounded-lg p-1.5 text-xs font-bold text-[#2740a8] bg-indigo-50">
-        <option>General Awareness</option>
-        <option>English Language</option>
-        <option>Quantitative Aptitude</option>
-        <option>Reasoning</option>
-        <option>Hindi</option>
-        <option>Mathematics</option>
-        <option>Computer</option>
-        <option>Static GK</option>
-        <option>Current Affairs</option>
-        <option>General Science</option>
-      </select>
+      <div class="space-y-1">
+        <label class="text-[10px] font-bold text-[#2740a8]">Subject / Section (Exam ke hisaab se Auto-Load):</label>
+        <select id="adm-q-section" class="w-full border rounded-lg p-1.5 text-xs font-bold text-[#2740a8] bg-indigo-50"></select>
+      </div>
       <input id="adm-q-hi" type="text" placeholder="Hindi Question (Optional)" class="w-full border rounded-lg p-1.5 text-xs">`);
   }
+
+  window.syncExamSections = function() {
+    const ex = $('adm-t-exam') ? $('adm-t-exam').value : 'All';
+    const examList = EXAM_SUBJECTS[ex] || EXAM_SUBJECTS["All"];
+    const merged = [...new Set([...examList, ...SUBJECTS])];
+    if ($('adm-q-section')) {
+      const prev = $('adm-q-section').value;
+      $('adm-q-section').innerHTML = `<optgroup label="⭐ ${ex} Exam Pattern">` + examList.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('') + `</optgroup><optgroup label="📚 Other Subjects">` + SUBJECTS.filter(s => !examList.includes(s)).map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('') + `</optgroup>`;
+      if (merged.includes(prev)) $('adm-q-section').value = prev;
+    }
+    if ($('adm-t-subject')) {
+      const prev2 = $('adm-t-subject').value;
+      $('adm-t-subject').innerHTML = merged.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+      if (merged.includes(prev2)) $('adm-t-subject').value = prev2;
+    }
+  };
+  if ($('adm-t-exam')) $('adm-t-exam').addEventListener('change', syncExamSections);
+  syncExamSections();
 
   window.admAddOneQ = function() {
     const q = V('adm-q-en'), qh = $('adm-q-hi') ? V('adm-q-hi') : '', o = [0,1,2,3].map(i => V('adm-q-o'+i));
     if (!q || o.some(x => !x)) return alert("Question aur 4 options bharein!");
-    const sec = $('adm-q-section') ? $('adm-q-section').value : 'General Awareness';
+    const sec = $('adm-t-mode')?.value === 'subject' ? ($('adm-t-subject')?.value || 'General') : ($('adm-q-section')?.value || 'General Awareness');
     admTempQs.push({ q_en: q, q_hi: qh, opts_en: o, ans: parseInt($('adm-q-ans').value), section: sec });
     ['adm-q-en','adm-q-o0','adm-q-o1','adm-q-o2','adm-q-o3'].forEach(i => $(i).value = '');
     if ($('adm-q-hi')) $('adm-q-hi').value = '';
@@ -934,23 +942,41 @@
   };
   const _origParseBlock = window.admParseBlock;
   window.admParseBlock = function() {
-    const before = admTempQs.length;
-    _origParseBlock();
-    const sec = $('adm-q-section') ? $('adm-q-section').value : 'General Awareness';
-    for (let i = before; i < admTempQs.length; i++) {
-      if (!admTempQs[i].section) admTempQs[i].section = sec;
-    }
+    const before = admTempQs.length; _origParseBlock();
+    const sec = $('adm-t-mode')?.value === 'subject' ? ($('adm-t-subject')?.value || 'General') : ($('adm-q-section')?.value || 'General Awareness');
+    for (let i = before; i < admTempQs.length; i++) { if (!admTempQs[i].section) admTempQs[i].section = sec; }
     renderAdmQPreview();
   };
   window.renderAdmQPreview = function() {
     $('adm-q-count').innerText = admTempQs.length;
+    const sumBox = $('adm-sec-summary');
+    if (sumBox) {
+      const counts = {}; admTempQs.forEach(q => { const s = q.section || 'General'; counts[s] = (counts[s] || 0) + 1; });
+      const ks = Object.keys(counts);
+      sumBox.classList.toggle('hidden', !ks.length);
+      sumBox.innerHTML = ks.map(k => `<span class="bg-white border border-indigo-200 px-2 py-0.5 rounded-lg">${esc(k)}: <b>${counts[k]}</b></span>`).join('');
+    }
     $('adm-q-preview').innerHTML = admTempQs.map((q, idx) => `<div class="bg-slate-50 border rounded-xl p-2 text-[11px] space-y-1"><div class="flex justify-between gap-1"><div><span class="inline-block text-[9px] bg-indigo-100 text-indigo-800 font-bold px-1.5 py-0.5 rounded mr-1">${esc(q.section||'General')}</span><b>Q${idx+1}. ${esc(q.q_en)}</b></div><button onclick="admTempQs.splice(${idx},1);renderAdmQPreview()" class="text-red-600 font-bold shrink-0">X</button></div><div class="grid grid-cols-2 gap-1">${(q.opts_en||[]).map((o,oi)=>`<button onclick="admTempQs[${idx}].ans=${oi};renderAdmQPreview()" class="text-left px-2 py-1 rounded border ${Number(q.ans)===oi?'bg-emerald-600 text-white font-bold':'bg-white'}">${String.fromCharCode(65+oi)}) ${esc(o)}</button>`).join('')}</div></div>`).join('');
   };
 
-  window.admPublishTest = async function() {
+  window.admEditTest = function(id) {
+    const d = liveTests.find(x => x.id === id); if (!d) return;
+    editIds.test = id; $('adm-t-title').value = d.title||''; $('adm-t-tag').value = d.tag||'Free Weekly Test';
+    $('adm-t-exam').value = d.exam||'All'; syncExamSections();
+    $('adm-t-mins').value = d.mins||60; $('adm-t-batch').value = d.batchId||'FREE';
+    if ($('adm-t-mode')) { $('adm-t-mode').value = d.testMode||'full'; $('adm-t-sub-wrap').classList.toggle('hidden', d.testMode!=='subject'); }
+    if ($('adm-t-subject') && d.subject) $('adm-t-subject').value = d.subject;
+    if ($('adm-t-pos')) $('adm-t-pos').value = d.posMarks ?? 2;
+    if ($('adm-t-neg')) $('adm-t-neg').value = d.negMarks ?? 0.25;
+    admTempQs = JSON.parse(JSON.stringify(d.questions||[])); renderAdmQPreview();
+    $('adm-t-head').innerText = 'Edit Quiz'; $('adm-t-btn').innerText = 'Update Quiz';
+    $('adm-t-cancel').classList.remove('hidden'); $('adm-scroll').scrollTop = 0;
+  };window.admPublishTest = async function() {
     const t = V('adm-t-title'); if (!t || !admTempQs.length) return alert("Title aur questions daalein!");
     try {
-      const data = { title:t, tag:$('adm-t-tag').value, exam:$('adm-t-exam').value, mins:parseInt($('adm-t-mins').value)||60, batchId:$('adm-t-batch').value, posMarks:parseFloat($('adm-t-pos')?.value)||2, negMarks:parseFloat($('adm-t-neg')?.value)||0.25, questions:admTempQs };
+      const mode = $('adm-t-mode') ? $('adm-t-mode').value : 'full';
+      const sub = mode === 'subject' && $('adm-t-subject') ? $('adm-t-subject').value : '';
+      const data = { title:t, tag:$('adm-t-tag').value, exam:$('adm-t-exam').value, mins:parseInt($('adm-t-mins').value)||60, batchId:$('adm-t-batch').value, testMode:mode, subject:sub, posMarks:parseFloat($('adm-t-pos')?.value)||2, negMarks:parseFloat($('adm-t-neg')?.value)||0.25, questions:admTempQs };
       if (editIds.test) { await db.collection('tests').doc(editIds.test).update(data); cancelEdit('test'); alert("✅ Quiz Updated!"); }
       else { data.createdAt = Date.now(); await db.collection('tests').add(data); await autoNotify("NEW TEST", `${t} (${data.exam}) added!`); cancelEdit('test'); alert("✅ Quiz Published!"); }
     } catch (e) { alert("❌ " + e.message); }
@@ -962,7 +988,7 @@
     box.innerHTML = sers.length ? `<p class="font-bold text-[11px] text-cyan-800 pt-1">Test Series Folders (${sers.length}):</p>` + sers.map(s => {
       const badge = s.seriesType === 'weekly' ? '📅 WEEKLY' : (Number(s.price) > 0 ? `🏆 ₹${s.price}` : '🟢 FREE');
       const bg = Number(s.price) > 0 ? 'bg-amber-50 border-amber-200' : 'bg-emerald-50 border-emerald-200';
-      return `<div class="${bg} p-2 rounded-xl border flex justify-between items-center gap-1"><span class="truncate">${badge} • <b>${esc(s.title)}</b> (${liveTests.filter(t=>t.batchId===s.id).length} Tests)</span><div class="flex gap-1 shrink-0"><button onclick="admEditSeriesLogo('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-indigo-700" title="Change Logo">🖼</button><button onclick="admEditSeriesPrice('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-cyan-800">₹ Edit</button><button onclick="admDel('batches','${s.id}')" class="text-red-600 font-bold">Del</button></div></div>`;
+      return `<div class="${bg} p-2 rounded-xl border flex justify-between items-center gap-1"><span class="truncate">${badge} • <b>${esc(s.title)}</b> (${liveTests.filter(t=>t.batchId===s.id).length} Tests)</span><div class="flex gap-1 shrink-0"><button onclick="admEditSeriesLogo('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-indigo-700">🖼</button><button onclick="admEditSeriesPrice('${s.id}')" class="bg-white border px-1.5 py-0.5 rounded font-bold text-cyan-800">₹ Edit</button><button onclick="admDel('batches','${s.id}')" class="text-red-600 font-bold">Del</button></div></div>`;
     }).join('') : '';
   };
   db.collection('batches').onSnapshot(() => { if (window.renderAdmSeries) window.renderAdmSeries(); }, () => {});
@@ -972,23 +998,14 @@
     if (!t) return alert("Test Series ka naam likhein!");
     const b = $('adm-ts-btn'); b.disabled = true; b.innerText = "Creating...";
     try {
-      const lf = $('adm-ts-logo').files[0];
-      const logo = lf ? await compressLogoImg(lf, 240) : '';
-      await db.collection('batches').add({
-        title:t, exam:$('adm-ts-exam').value, price, seriesType:kind, logo,
-        validity:V('adm-ts-valid')||'6 Months', desc:V('adm-ts-desc'),
-        rzpLink1:kind==='paid'?V('adm-ts-rzp'):'',
-        couponCode:kind==='paid'?V('adm-ts-coupon').toUpperCase():'',
-        discountPrice:(kind==='paid'&&$('adm-ts-dprice').value!=='')?(parseInt($('adm-ts-dprice').value)||0):null,
-        isTestSeries:true, createdAt:Date.now()
-      });
+      const lf = $('adm-ts-logo').files[0], logo = lf ? await compressLogoImg(lf, 240) : '';
+      await db.collection('batches').add({ title:t, exam:$('adm-ts-exam').value, price, seriesType:kind, logo, validity:V('adm-ts-valid')||'6 Months', desc:V('adm-ts-desc'), rzpLink1:kind==='paid'?V('adm-ts-rzp'):'', couponCode:kind==='paid'?V('adm-ts-coupon').toUpperCase():'', discountPrice:(kind==='paid'&&$('adm-ts-dprice').value!=='')?(parseInt($('adm-ts-dprice').value)||0):null, isTestSeries:true, createdAt:Date.now() });
       ['adm-ts-title','adm-ts-valid','adm-ts-desc','adm-ts-rzp','adm-ts-coupon','adm-ts-dprice','adm-ts-logo'].forEach(i => $(i).value = '');
       $('adm-ts-price').value = kind === 'paid' ? '99' : '0';
       await autoNotify("NEW TEST SERIES", `${t} (${price > 0 ? '₹' + price : 'FREE'}) launched!`);
       alert(`✅ "${t}" Folder Ban Gaya!`);
     } catch (e) { alert("❌ " + e.message); } finally { b.disabled = false; b.innerText = "Create Test Series Folder"; }
   };
-
   window.admEditSeriesPrice = async function(id) { const s = liveBatches.find(x => x.id === id); if (!s) return; const np = prompt(`"${s.title}" ka naya Price ₹:`, s.price || 0); if (np !== null) { await db.collection('batches').doc(id).update({ price: Math.max(0, parseInt(np) || 0) }); alert("✅ Updated!"); } };
   window.admGrantTestSeries = async function(uid) {
     const sers = liveBatches.filter(b => b.isTestSeries && Number(b.price) > 0);
@@ -1001,14 +1018,10 @@
     $('adm-sec-materials').insertAdjacentHTML('afterbegin', `
       <div class="bg-white p-3.5 rounded-2xl border-2 border-orange-300 space-y-2">
         <h4 class="font-bold text-xs text-orange-800">🔒 Sell Single Paid PDF (Batch se Alag — ₹20 / ₹50)</h4>
-        <input id="adm-sp-title" type="text" placeholder="PDF Title (e.g. History 500 One-Liner PDF)" class="w-full border rounded-xl p-2 text-xs">
-        <div class="grid grid-cols-3 gap-1.5">
-          <select id="adm-sp-cat" class="border rounded-xl p-2 text-xs"><option value="free_pdf">Notes PDF</option><option value="books">Paid Book</option><option value="syllabus_pyq">Syllabus/PYQ</option></select>
-          <select id="adm-sp-subject" class="border rounded-xl p-2 text-xs">${SUBJECTS.map(s=>`<option>${s}</option>`).join('')}</select>
-          <input id="adm-sp-price" type="number" placeholder="Price ₹ (20)" class="border rounded-xl p-2 text-xs">
-        </div>
-        <input id="adm-sp-rzp" type="url" placeholder="Razorpay Link for this PDF (Optional)" class="w-full border rounded-xl p-2 text-xs">
-        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2"><label class="block text-[11px] font-bold text-amber-900">🖼 Cover Photo (Optional)</label><input id="adm-sp-thumb" type="file" accept="image/*" class="w-full text-xs mt-1"></div>
+        <input id="adm-sp-title" type="text" placeholder="PDF Title" class="w-full border rounded-xl p-2 text-xs">
+        <div class="grid grid-cols-3 gap-1.5"><select id="adm-sp-cat" class="border rounded-xl p-2 text-xs"><option value="free_pdf">Notes PDF</option><option value="books">Paid Book</option><option value="syllabus_pyq">Syllabus/PYQ</option></select><select id="adm-sp-subject" class="border rounded-xl p-2 text-xs">${SUBJECTS.map(s=>`<option>${s}</option>`).join('')}</select><input id="adm-sp-price" type="number" placeholder="Price ₹" class="border rounded-xl p-2 text-xs"></div>
+        <input id="adm-sp-rzp" type="url" placeholder="Razorpay Link (Optional)" class="w-full border rounded-xl p-2 text-xs">
+        <div class="bg-amber-50 border border-amber-200 rounded-xl p-2"><label class="block text-[11px] font-bold text-amber-900">🖼 Cover Photo</label><input id="adm-sp-thumb" type="file" accept="image/*" class="w-full text-xs mt-1"></div>
         <div class="bg-orange-50 border border-orange-200 rounded-xl p-2"><label class="block text-[11px] font-bold text-orange-900">Direct PDF (Max 20 MB)</label><input id="adm-sp-file" type="file" accept="application/pdf" class="w-full text-xs mt-1"><p id="adm-sp-prog" class="hidden text-[11px] font-bold text-orange-700"></p></div>
         <input id="adm-sp-url" type="url" placeholder="Ya Google Drive PDF Link" class="w-full border rounded-xl p-2 text-xs">
         <button id="adm-sp-btn" onclick="admAddSinglePdf()" class="w-full bg-orange-500 text-white py-2.5 rounded-xl text-xs font-bold shadow">🔒 Publish Locked PDF</button>
@@ -1049,8 +1062,7 @@
 
   const _origAdmStart = window.startAdminListeners;
   window.startAdminListeners = function() {
-    _origAdmStart();
-    refreshLogoPreview();
+    _origAdmStart(); refreshLogoPreview(); syncExamSections();
     if (window.renderAdmSinglePdfs) window.renderAdmSinglePdfs();
     if (window.renderAdmSeries) window.renderAdmSeries();
     adminUnsubs.push(db.collection('batches').onSnapshot(s => {
@@ -1082,26 +1094,22 @@
   window.admDisableUpdatePopup = async function() { try { await db.collection('app_config').doc('main').set({ latestApkVer: 0, forceUpdate: false }, { merge: true }); if ($('updateModal')) $('updateModal').classList.add('hidden'); alert("✅ Update Popup Band!"); } catch (e) { alert("❌ " + e.message); } };
 
   async function askGemini(prompt) { const r = await callApi({ action: "ai", prompt: prompt.slice(0, 3800) }); if (!r || !r.ok) throw new Error((r && r.msg) || "AI error"); return (r.text || "").trim(); }
-  if ($('adm-scroll') && !$('adm-ai-cmd')) {
-    $('adm-scroll').insertAdjacentHTML('afterbegin', `<div class="bg-gradient-to-r from-[#1a2e8a] to-[#3b5bdb] text-white p-3.5 rounded-2xl shadow-md space-y-2"><div class="flex items-center justify-between"><p class="font-extrabold text-xs">🤖 AI Folder Command Center</p><span class="text-[9px] bg-white/20 px-2 py-0.5 rounded-full">Live Control</span></div><textarea id="adm-ai-cmd" rows="2" placeholder="Command dein (e.g. 'Delhi Police batch ka price 99 karo', 'Polity ke 25 hard MCQ Ranks Test Series mein dalo')" class="w-full text-slate-900 rounded-xl p-2 text-xs"></textarea><button id="adm-ai-cmd-btn" onclick="admRunAiCmd()" class="w-full bg-orange-500 text-white py-2 rounded-xl text-xs font-bold shadow">⚡ Run AI Command</button></div>`);
-  }
+  if ($('adm-scroll') && !$('adm-ai-cmd')) $('adm-scroll').insertAdjacentHTML('afterbegin', `<div class="bg-gradient-to-r from-[#1a2e8a] to-[#3b5bdb] text-white p-3.5 rounded-2xl shadow-md space-y-2"><div class="flex items-center justify-between"><p class="font-extrabold text-xs">🤖 AI Folder Command Center</p><span class="text-[9px] bg-white/20 px-2 py-0.5 rounded-full">Live Control</span></div><textarea id="adm-ai-cmd" rows="2" placeholder="Command dein..." class="w-full text-slate-900 rounded-xl p-2 text-xs"></textarea><button id="adm-ai-cmd-btn" onclick="admRunAiCmd()" class="w-full bg-orange-500 text-white py-2 rounded-xl text-xs font-bold shadow">⚡ Run AI Command</button></div>`);
   const tc = $('adm-sec-tests') ? $('adm-sec-tests').querySelectorAll('.bg-white')[1] || $('adm-sec-tests').firstElementChild : null;
-  if (tc && !$('adm-ai-topic')) {
-    tc.insertAdjacentHTML('afterbegin', `<div class="bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200 p-3 rounded-xl space-y-2 mb-2"><p class="font-extrabold text-xs text-indigo-900">✨ Deep AI Quiz Generator (Up to 100 Hard MCQs)</p><input id="adm-ai-topic" type="text" placeholder="Topic (e.g. Indian Polity Articles, Modern History)" class="w-full bg-white border rounded-lg p-2 text-xs"><div class="grid grid-cols-3 gap-1.5"><select id="adm-ai-qcnt" class="bg-white border rounded-lg p-2 text-xs font-semibold"><option value="10">10 Qs</option><option value="25" selected>25 Qs</option><option value="50">50 Qs</option><option value="100">100 Qs</option></select><select id="adm-ai-diff" class="bg-white border rounded-lg p-2 text-xs font-semibold"><option value="Hard">Hard (Tier-2)</option><option value="Extreme">Extreme Hard</option><option value="Moderate">Moderate PYQ</option></select><select id="adm-ai-lang" class="bg-white border rounded-lg p-2 text-xs font-semibold"><option value="English">English</option><option value="Hindi">Hindi</option><option value="Bilingual">Bilingual</option></select></div><input id="adm-ai-focus" type="text" placeholder="Deep Focus (Optional: Statement-based, Chronology, PYQ)" class="w-full bg-white border rounded-lg p-2 text-xs"><button id="adm-ai-qbtn" onclick="admAiGenQuiz()" class="w-full bg-gradient-to-r from-[#3b5bdb] to-purple-600 text-white py-2.5 rounded-lg text-xs font-bold shadow">✨ Generate Deep MCQs with AI</button></div>`);
-  }
+  if (tc && !$('adm-ai-topic')) tc.insertAdjacentHTML('afterbegin', `<div class="bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200 p-3 rounded-xl space-y-2 mb-2"><p class="font-extrabold text-xs text-indigo-900">✨ Deep AI Quiz Generator (Up to 100 Hard MCQs)</p><input id="adm-ai-topic" type="text" placeholder="Topic (e.g. Delhi Police Computer, Polity Articles)" class="w-full bg-white border rounded-lg p-2 text-xs"><div class="grid grid-cols-3 gap-1.5"><select id="adm-ai-qcnt" class="bg-white border rounded-lg p-2 text-xs font-semibold"><option value="10">10 Qs</option><option value="25" selected>25 Qs</option><option value="50">50 Qs</option><option value="100">100 Qs</option></select><select id="adm-ai-diff" class="bg-white border rounded-lg p-2 text-xs font-semibold"><option value="Hard">Hard (Tier-2)</option><option value="Extreme">Extreme Hard</option><option value="Moderate">Moderate PYQ</option></select><select id="adm-ai-lang" class="bg-white border rounded-lg p-2 text-xs font-semibold"><option value="English">English</option><option value="Hindi">Hindi</option><option value="Bilingual">Bilingual</option></select></div><input id="adm-ai-focus" type="text" placeholder="Deep Focus (Optional)" class="w-full bg-white border rounded-lg p-2 text-xs"><button id="adm-ai-qbtn" onclick="admAiGenQuiz()" class="w-full bg-gradient-to-r from-[#3b5bdb] to-purple-600 text-white py-2.5 rounded-lg text-xs font-bold shadow">✨ Generate Deep MCQs with AI</button></div>`);
   if ($('adm-b-desc') && !$('adm-b-ai-btn')) $('adm-b-desc').insertAdjacentHTML('beforebegin', `<button id="adm-b-ai-btn" onclick="admAiBatchDesc()" class="w-full bg-indigo-50 border border-indigo-200 text-indigo-800 py-1.5 rounded-xl text-[11px] font-bold">✨ AI se Course Description Likhwao</button>`);
   if ($('adm-a-msg') && !$('adm-a-ai-btn')) $('adm-a-msg').insertAdjacentHTML('beforebegin', `<button id="adm-a-ai-btn" onclick="admAiAlertMsg()" class="w-full bg-indigo-50 border border-indigo-200 text-indigo-800 py-1.5 rounded-xl text-[11px] font-bold">✨ AI se Alert Message Likhwao</button>`);
   if ($('doubt-input') && !$('ai-doubt-btn')) $('doubt-input').insertAdjacentHTML('afterend', `<button id="ai-doubt-btn" onclick="askAiDoubt()" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-2.5 rounded-xl text-xs font-bold shadow">🤖 Ask AI Tutor (2 Sec Solution)</button><div id="ai-doubt-ans" class="hidden bg-indigo-50 border border-indigo-200 rounded-xl p-3 text-xs text-slate-800 whitespace-pre-line max-h-56 overflow-y-auto"></div>`);
 
   async function genDeepMcqs(topic, total, diff, lang, focus, onProg) {
-    let out = []; const rule = diff === 'Extreme' ? "Extreme Hard UPSC/SSC Tier-2: multi-statement, assertion-reason, chronology, exact clauses." : (diff === 'Hard' ? "Hard SSC CGL Tier-2 conceptual analytical MCQs." : "SSC PYQ level MCQs.");
-    const defaultSec = $('adm-q-section') ? $('adm-q-section').value : 'General Awareness';
+    let out = []; const rule = diff === 'Extreme' ? "Extreme Hard UPSC/SSC Tier-2: multi-statement, assertion-reason, chronology." : (diff === 'Hard' ? "Hard SSC CGL Tier-2 conceptual MCQs." : "SSC PYQ level MCQs.");
+    const defaultSec = $('adm-t-mode')?.value === 'subject' ? ($('adm-t-subject')?.value || 'General') : ($('adm-q-section')?.value || 'General Awareness');
     while (out.length < total) {
       const need = Math.min(20, total - out.length); if (onProg) onProg(out.length, total);
       const avoid = out.slice(-5).map(x => x.q_en.slice(0, 40)).join(" | ");
       const txt = await askGemini(`Generate exactly ${need} unique ${rule} MCQs on "${topic}" in ${lang}.${focus?' Focus: '+focus:''}${avoid?' Avoid: '+avoid:''} Return ONLY JSON array: [{"q_en":"...","q_hi":"...","opts_en":["A","B","C","D"],"ans":0,"section":"${defaultSec}"}]`);
       const m = txt.match(/\[[\s\S]*\]/); if (!m) break;
-      const valid = JSON.parse(m[0]).map(it => ({q_en:String(it.q_en||it.q||'').trim(), q_hi:String(it.q_hi||'').trim(), opts_en:(it.opts_en||it.options||[it.a,it.b,it.c,it.d]).slice(0,4).map(String), ans:Math.min(3,Math.max(0,parseInt(it.ans??0)||0)), section:String(it.section||defaultSec).slice(0,25)})).filter(x => x.q_en && x.opts_en.length === 4);
+      const valid = JSON.parse(m[0]).map(it => ({q_en:String(it.q_en||it.q||'').trim(), q_hi:String(it.q_hi||'').trim(), opts_en:(it.opts_en||it.options||[it.a,it.b,it.c,it.d]).slice(0,4).map(String), ans:Math.min(3,Math.max(0,parseInt(it.ans??0)||0)), section:String(it.section||defaultSec).slice(0,30)})).filter(x => x.q_en && x.opts_en.length === 4);
       if (!valid.length) break; out = out.concat(valid);
     }
     return out.slice(0, total);
