@@ -638,4 +638,155 @@
   window.openTestsByTag = function(tag, subMode, subFilter) {
     _origOpenTestsTag(tag, subMode, subFilter);
     document.querySelectorAll('#tests-container span').forEach(sp => { if (sp.textContent.trim().startsWith('Code:')) sp.remove(); });
+  };// === CLEANUP ADMIN UI + 500-Q SMART PARSER & EXACT ANSWER FIX ===
+  document.querySelectorAll('#adm-ai-cmd').forEach(el => { const c = el.closest('div.rounded-2xl'); if (c) c.remove(); });
+  document.querySelectorAll('#adm-ai-topic').forEach(el => { const c = el.closest('div.rounded-xl'); if (c) c.remove(); });
+  if ($('adm-q-en')) { const c = $('adm-q-en').closest('div.rounded-xl'); if (c) c.remove(); }
+  if ($('adm-active-sec-pills')) { const c = $('adm-active-sec-pills').closest('div.rounded-xl'); if (c) c.remove(); }
+
+  if ($('adm-q-block')) {
+    $('adm-q-block').rows = 6;
+    $('adm-q-block').removeAttribute('maxlength');
+    $('adm-q-block').placeholder = "Yahan 100–500 questions ek saath paste karein (Text, Hindi/Eng, JSON, ya Answer Key — sab auto-detect hoga)...";
+  }
+  const loadBtn = document.querySelector('button[onclick="admParseBlock()"]');
+  if (loadBtn) loadBtn.id = 'adm-load-q-btn';
+
+  function updateLoadBtnText() {
+    if ($('adm-load-q-btn')) $('adm-load-q-btn').innerText = `📥 Load Questions → [${activeBuildSec}]`;
+  }
+
+  window.renderSubCheckboxes = function() {
+    const box = $('adm-sub-checks'); if (!box) return;
+    box.innerHTML = ALL_MOCK_SUBJECTS.map(s => {
+      const ck = selectedMultiSubs.includes(s), active = ck && s === activeBuildSec;
+      const cnt = admTempQs.filter(q => (q.section || 'General') === s).length;
+      return `<div class="flex items-center gap-1.5 bg-white px-2 py-1.5 rounded-lg border ${active?'border-2 border-[#3b5bdb] bg-indigo-50 font-extrabold text-[#1a2e8a]':(ck?'border-emerald-500 bg-emerald-50 font-bold text-emerald-900':'border-slate-200 text-slate-600')}">
+        <input type="checkbox" ${ck?'checked':''} onchange="toggleMultiSub('${escJs(s)}',this.checked)" class="accent-emerald-600 shrink-0">
+        <span onclick="if(selectedMultiSubs.includes('${escJs(s)}')){activeBuildSec='${escJs(s)}';renderSubCheckboxes();}" class="truncate flex-1 cursor-pointer">${esc(s)}${cnt?` (${cnt})`:''}</span>
+      </div>`;
+    }).join('');
+    updateLoadBtnText();
+  };
+  window.renderBuildSectionPills = function() { renderSubCheckboxes(); updateLoadBtnText(); };
+  renderSubCheckboxes();
+
+  function smartResolveAns(ra, opts) {
+    if (ra === null || ra === undefined || ra === '') return null;
+    const lm = { a:0, b:1, c:2, d:3, 'अ':0, 'ब':1, 'स':2, 'द':3, 'क':0, 'ख':1, 'ग':2, 'घ':3 };
+    let c = String(ra).replace(/[*_`~✅✔☑✓👉⭐•]/g, ' ').trim();
+    c = c.replace(/^(?:ans(?:wer)?|correct(?:\s*answer|\s*option)?|right(?:\s*answer)?|sahi\s*uttar|सही\s*उत्तर|उत्तर|option|opt|is|है|हैं)\s*[:\-=\.\s]*/gi, '').trim();
+    c = c.replace(/^[\(\[\{\s]+/, '').replace(/[\)\]\}\.\s]+$/, '').trim();
+    const lw = c.toLowerCase();
+    if (lm.hasOwnProperty(lw)) return lm[lw];
+    const mLet = c.match(/^([a-dA-Dअ-दक-घ])(?:[\)\.\:\-\s]|$)/);
+    if (mLet && lm.hasOwnProperty(mLet[1].toLowerCase())) return lm[mLet[1].toLowerCase()];
+    const cleanOpts = (opts || []).map(o => String(o || '').replace(/[*_`~✅✔☑✓]/g, '').trim().toLowerCase());
+    const exactIdx = cleanOpts.findIndex(o => o && o === lw);
+    if (exactIdx >= 0) return exactIdx;
+    const mNum = c.match(/^([0-4])$/);
+    if (mNum) { const n = parseInt(mNum[1]); return n === 0 ? 0 : n - 1; }
+    const partIdx = cleanOpts.findIndex(o => o && lw.length >= 2 && (o.includes(lw) || lw.includes(o)));
+    return partIdx >= 0 ? partIdx : null;
+  }
+
+  let showAllPreviewQs = false;
+  window.renderAdmQPreview = function() {
+    $('adm-q-count').innerText = admTempQs.length;
+    renderSubCheckboxes();
+    const slice = showAllPreviewQs ? admTempQs : admTempQs.slice(0, 25);
+    let html = slice.map((q, idx) => `<div class="bg-slate-50 border rounded-xl p-2 text-[11px] space-y-1"><div class="flex justify-between gap-1"><div><span class="inline-block text-[9px] bg-indigo-100 text-indigo-800 font-bold px-1.5 py-0.5 rounded mr-1">${esc(q.section||'General')}</span><b>Q${idx+1}. ${esc(q.q_en)}</b></div><button onclick="admTempQs.splice(${idx},1);renderAdmQPreview()" class="text-red-600 font-bold shrink-0">X</button></div><div class="grid grid-cols-2 gap-1">${(q.opts_en||[]).map((o,oi)=>`<button onclick="admTempQs[${idx}].ans=${oi};renderAdmQPreview()" class="text-left px-2 py-1 rounded border ${Number(q.ans)===oi?'bg-emerald-600 text-white font-bold':'bg-white'}">${String.fromCharCode(65+oi)}) ${esc(o)}</button>`).join('')}</div></div>`).join('');
+    if (!showAllPreviewQs && admTempQs.length > 25) {
+      html += `<button onclick="showAllPreviewQs=true;renderAdmQPreview()" class="w-full py-2 bg-indigo-50 border border-indigo-200 rounded-xl text-xs font-bold text-[#2740a8]">👇 Show All ${admTempQs.length} Questions</button>`;
+    }
+    $('adm-q-preview').innerHTML = html;
+  };
+
+  window.admParseBlock = function() {
+    let raw = ($('adm-q-block') ? $('adm-q-block').value : '').replace(/\r\n?/g, '\n').trim();
+    if (!raw) return alert("Questions paste karein!");
+    const targetSec = ($('adm-t-mode')?.value === 'subject') ? ($('adm-t-subject')?.value || activeBuildSec) : activeBuildSec;
+    let parsed = [];
+    const lm = { a:0, b:1, c:2, d:3, '1':0, '2':1, '3':2, '4':3, 'अ':0, 'ब':1, 'स':2, 'द':3, 'क':0, 'ख':1, 'ग':2, 'घ':3 };
+
+    try {
+      const jsonMatch = raw.match(/\[[\s\S]*\]/);
+      if (jsonMatch && /^\s*(?:```(?:json)?\s*)?\[/.test(raw)) {
+        const arr = JSON.parse(jsonMatch[0]);
+        const nums = arr.map(it => it.ans ?? it.answer ?? it.correct ?? it.correct_answer ?? it.correctAnswer ?? it.right ?? it.rightAnswer ?? it.correctOption).filter(v => typeof v === 'number');
+        const isOneBased = nums.length > 0 && !nums.includes(0) && nums.includes(4);
+        arr.forEach(it => {
+          const opts = (it.opts_en || it.options || it.opts || it.choices || [it.a??it.A??it.optA??it.option1, it.b??it.B??it.optB??it.option2, it.c??it.C??it.optC??it.option3, it.d??it.D??it.optD??it.option4]).slice(0,4).map(v => String(v || '').trim());
+          const qText = String(it.q_en || it.q || it.question || it.ques || '').trim();
+          const qHi = String(it.q_hi || it.question_hi || it.hindi || '').trim();
+          const ra = it.ans ?? it.answer ?? it.correct ?? it.correct_answer ?? it.correctAnswer ?? it.right ?? it.rightAnswer ?? it.correctOption ?? it.key;
+          let ansIdx = 0;
+          if (typeof ra === 'number') ansIdx = Math.min(3, Math.max(0, isOneBased ? ra - 1 : ra));
+          else { const r = smartResolveAns(ra, opts); if (r !== null) ansIdx = r; }
+          if (qText && opts.filter(Boolean).length === 4) parsed.push({ q_en: qText, q_hi: qHi, opts_en: opts, ans: ansIdx, section: it.section || targetSec });
+        });
+      } else {
+        const nonEmpty = raw.split('\n').map(l => l.trim()).filter(Boolean);
+        const pipeLines = nonEmpty.filter(l => (l.match(/\|/g) || []).length >= 5);
+        if (pipeLines.length >= Math.max(2, nonEmpty.length * 0.5)) {
+          pipeLines.forEach(l => {
+            const x = l.split('|').map(v => v.trim());
+            const opts = [x[1], x[2], x[3], x[4]], r = smartResolveAns(x[5], opts);
+            if (x[0] && opts.every(Boolean)) parsed.push({ q_en: x[0], q_hi: '', opts_en: opts, ans: r !== null ? r : 0, section: targetSec });
+          });
+        } else {
+          raw = raw.replace(/[ \t]+(?=(?:\([A-Da-d]\)|[A-Da-d][\.\)]\s|(?:Ans(?:wer)?|Correct(?:\s*Answer)?|Right\s*Answer|Sahi\s*Uttar|सही\s*उत्तर|उत्तर)\s*[:\-=\.]))/gi, '\n');
+          let cur = null;
+          const flush = () => { if (cur && cur.q_en && cur.opts_en.filter(Boolean).length === 4) parsed.push({ q_en: cur.q_en, q_hi: cur.q_hi || '', opts_en: cur.opts_en, ans: cur.ans !== null ? cur.ans : 0, section: targetSec }); cur = null; };
+          const tickRx = /(\s*(?:✅|✔|☑|✓|\((?:correct|right|ans|सही|उत्तर)\)|\[(?:correct|right|ans)\]))\s*$/i;
+          const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+
+          lines.forEach(ln => {
+            const hasBoldWrap = /^\*\*[^*]+\*\*$/.test(ln);
+            const cl = ln.replace(/^[\s✅✔☑✓👉⭐•\-\–—]+/, '').replace(/\*\*/g, '').replace(/__/g, '').trim();
+            if (!cl || /^answer\s*key\s*:?$/i.test(cl)) return;
+
+            // Multi-key answer line at bottom (e.g. 1-B, 2-C, 3-A or 1.(B) 2.(D))
+            const keyMatches = [...cl.matchAll(/(\d+)\s*[\.\-\):]\s*\(?([A-Da-dअ-दक-घ])\)?(?=[\s,;]|$)/g)];
+            if (keyMatches.length >= 1 && cl.replace(/(\d+)\s*[\.\-\):]\s*\(?([A-Da-dअ-दक-घ])\)?[\s,;]*/g, '').trim() === '') {
+              flush();
+              keyMatches.forEach(m => { const idx = parseInt(m[1]) - 1, av = lm[m[2].toLowerCase()]; if (parsed[idx] && av !== undefined) parsed[idx].ans = av; });
+              return;
+            }
+
+            const am = cl.match(/^(?:[\[\(])?(?:Ans(?:wer)?|Correct(?:\s*Answer|\s*Option)?|Right\s*Answer|Sahi\s*Uttar|सही\s*उत्तर|उत्तर)\s*(?:is|है|हैं)?\s*[:\-=\.\s]+(.+?)[\]\)]?$/i);
+            const om = cl.match(/^\(?([A-Da-dअ-दक-घ])\)?[\.\)\:\-]\s*(.+)/);
+            const omNum = (!om && cur && cur.opts_en.length < 4) ? cl.match(/^\(([1-4])\)\s*(.+)/) : null;
+            const qm = cl.match(/^(?:Q(?:ues(?:tion)?)?\.?\s*\d+|प्रश्न\s*\d+|\d+)\s*[\.\)\:\-]\s*(.+)/i);
+
+            if (am && cur) {
+              const r = smartResolveAns(am[1], cur.opts_en);
+              if (r !== null) cur.ans = r;
+              if (cur.opts_en.filter(Boolean).length === 4) flush();
+            } else if ((om || omNum) && cur) {
+              const m = om || omNum, oi = lm[m[1].toLowerCase()];
+              let ot = m[2].trim();
+              if (tickRx.test(ln) || tickRx.test(ot) || hasBoldWrap) { cur.ans = oi; ot = ot.replace(tickRx, '').trim(); }
+              cur.opts_en[oi] = ot;
+            } else if (qm && !(cur && cur.opts_en.length > 0 && cur.opts_en.length < 4 && parseInt(cl) <= 4)) {
+              flush();
+              cur = { q_en: qm[1].trim(), q_hi: '', opts_en: [], ans: null };
+            } else if (cur && cur.opts_en.length === 0) {
+              if (/[\u0900-\u097F]/.test(cl) && !/[\u0900-\u097F]/.test(cur.q_en)) cur.q_hi = (cur.q_hi ? cur.q_hi + ' ' : '') + cl;
+              else cur.q_en += ' ' + cl;
+            }
+          });
+          flush();
+        }
+      }
+    } catch (e) { return alert("❌ Parse Error: " + e.message); }
+
+    if (!parsed.length) return alert("❌ Questions parse nahi hue! Format check karein (Q1. ... A) ... B) ... C) ... D) ... Ans: B).");
+    admTempQs = admTempQs.concat(parsed);
+    $('adm-q-block').value = '';
+    showAllPreviewQs = false;
+    renderAdmQPreview();
+    const dist = [0, 0, 0, 0];
+    parsed.forEach(q => dist[Number(q.ans) || 0]++);
+    alert(`✅ ${parsed.length} Questions "${targetSec}" mein Load Ho Gaye!\n\nAnswers Detected:\nA: ${dist[0]} | B: ${dist[1]} | C: ${dist[2]} | D: ${dist[3]}`);
   };
