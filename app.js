@@ -88,15 +88,21 @@ async function gateSignIn() {
 async function forgotPassword() { const e = V('gate-si-email'); if (!e) return alert("Email daalein!"); try { await auth.sendPasswordResetEmail(e); alert("Reset link sent!"); } catch (x) { alert(x.message); } }
 async function resetLoggedPass() { if (!currentUser || !currentUser.email) return; try { await auth.sendPasswordResetEmail(currentUser.email); alert("Password reset link bhej diya hai: " + currentUser.email); } catch (e) { alert(e.message); } }
 
+if ($('gate-otp-btn')) $('gate-otp-btn').innerText = "Register & Open App";
+if ($('gate-reg-email')) $('gate-reg-email').placeholder = "Email Address";
+const rb = document.querySelector('#gate-signin-box button[onclick*="register"]');
+if (rb) rb.innerText = "Register (New Student)";
 async function sendEmailOtp() {
-  const n = V('gate-reg-name'), ph = V('gate-reg-phone'), e = V('gate-reg-email'), p = $('gate-reg-pass').value, er = $('gate-reg-err'); er.classList.add('hidden');
-  if (!n || !ph || !e || p.length < 6) { er.innerText = "Saari details bharein!"; er.classList.remove('hidden'); return; }
-  const b = $('gate-otp-btn'); b.disabled = true; b.innerText = "Sending...";
+  const n = V('gate-reg-name'), ph = V('gate-reg-phone'), e = V('gate-reg-email'), p = $('gate-reg-pass').value, ex = $('gate-reg-exam').value, er = $('gate-reg-err'); er.classList.add('hidden');
+  if (!n || !ph || !e || p.length < 6) { er.innerText = "Saari details bharein (Password min 6 chars)!"; er.classList.remove('hidden'); return; }
+  const b = $('gate-otp-btn'); b.disabled = true; b.innerText = "Creating Account...";
   try {
-    const r = await callApi({action:"send", email:e}); if (!r.ok) throw new Error(r.msg || "OTP error");
-    $('gate-reg-sent-email').innerText = e; $('gate-reg-step1').classList.add('hidden'); $('gate-reg-step2').classList.remove('hidden');
-  } catch (x) { er.innerText = x.message; er.classList.remove('hidden'); }
-  finally { b.disabled = false; b.innerText = "Get 6-Digit Email OTP"; }
+    const c = await auth.createUserWithEmailAndPassword(e, p);
+    await db.collection('users').doc(c.user.uid).set({name:n,phone:ph,email:e,targetExam:ex,state:"Rajasthan",city:"",isPremium:false,purchasedBatches:[],createdAt:Date.now()});
+  } catch (x) {
+    er.innerText = x.code === 'auth/email-already-in-use' ? "Ye Email pehle se registered hai! Neeche 'Back to Sign In' se Login karein." : x.message;
+    er.classList.remove('hidden');
+  } finally { b.disabled = false; b.innerText = "Register & Open App"; }
 }
 
 async function verifyAndRegister() {
