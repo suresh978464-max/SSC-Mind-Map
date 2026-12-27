@@ -31,7 +31,7 @@
     const b = $('au-inst-btn'); b.disabled = true; b.innerText = "Opening Razorpay...";
     try {
       const ord = await callApi({ action: "createOrder", amount: curPayItem.price }, 25000);
-      if (!ord || !ord.ok || !ord.orderId) throw new Error((ord && ord.msg) || "Order create nahi hua! Code.gs deploy check karein.");
+      if (!ord || !ord.ok || !ord.orderId) throw new Error((ord && ord.msg) || "Order create nahi hua!");
       if (!window.Razorpay) throw new Error("Razorpay load ho raha hai, 2 second baad dubara click karein!");
       const rzp = new window.Razorpay({
         key: ord.key,
@@ -40,8 +40,16 @@
         name: "SSC MIND MAP",
         description: curPayItem.title,
         order_id: ord.orderId,
+        webview_intent: true,
+        method: { upi: true, card: true, netbanking: true, wallet: true },
         prefill: { name: userProfile.name || "", email: currentUser.email || "", contact: userProfile.phone || "" },
         theme: { color: "#2740a8" },
+        modal: {
+          ondismiss: function() {
+            b.disabled = false;
+            b.innerText = `💳 Pay ₹${curPayItem.price} & Unlock Instantly`;
+          }
+        },
         handler: async function(resp) {
           b.disabled = true; b.innerText = "Verifying & Unlocking...";
           try {
