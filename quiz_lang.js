@@ -23,8 +23,6 @@
         if (hiP && enP) return { en: enP, hi: hiP };
       }
     }
-    const lang = detectLang(raw);
-    if (lang === 'hi') return { en: raw, hi: raw };
     return { en: raw, hi: raw };
   }
 
@@ -65,8 +63,32 @@
   function getOptionButtons(qb) {
     const known = [...qb.querySelectorAll('button[onclick*="selectRwaOpt("], button[onclick*="selectOption("]')];
     if (known.length >= 2) return known;
-    const skipRx = /previous|next|clear|report|save|submit|finish|back|review|mark|attempt|start|coach/i;
-    return [...qb.querySelectorAll('button')].filter(b => !skipRx.test((b.innerText || '').trim()));
+    const skipRx = /previous|next|clear|report|save|submit|finish|back|review|mark|attempt|start|coach|section|gs|reasoning|math|computer|english|general/i;
+    return [...qb.querySelectorAll('button')].filter(b => {
+      const t = (b.innerText || '').trim();
+      return t && !skipRx.test(t) && !/^\d+$/.test(t);
+    });
+  }
+
+  function findQuestionEl(qb, optBtns, qObj) {
+    const firstOpt = optBtns[0];
+    if (!firstOpt) return null;
+    const targetStart = qObj ? String(qObj.q_en || '').split('|')[0].trim().slice(0, 22).toLowerCase() : '';
+    const candidates = [...qb.querySelectorAll('p, div, h4, h3, span')].filter(el => {
+      if (el.querySelector('button, select, input')) return false;
+      if (optBtns.some(b => b.contains(el) || el.contains(b))) return false;
+      if (!(el.compareDocumentPosition(firstOpt) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
+      const t = (el.innerText || '').trim();
+      if (t.length < 4) return false;
+      if (/^(marks for correct|question no\.|report|save|time left|marks:)/i.test(t)) return false;
+      return true;
+    });
+    if (!candidates.length) return null;
+    if (targetStart) {
+      const matched = candidates.filter(el => (el.innerText || '').toLowerCase().includes(targetStart));
+      if (matched.length) return matched[matched.length - 1];
+    }
+    return candidates[candidates.length - 1];
   }
 
   function readBtnText(btn) {
@@ -80,9 +102,14 @@
 
   function setBtnText(btn, text, idx) {
     if (text === undefined) return;
+    btn.style.fontWeight = '700';
     const spans = [...btn.querySelectorAll('span')];
-    if (spans.length >= 2) spans[spans.length - 1].innerText = text;
-    else btn.innerText = `${String.fromCharCode(65 + idx)}. ${text}`;
+    if (spans.length >= 2) {
+      spans[spans.length - 1].innerText = text;
+      spans[spans.length - 1].style.fontWeight = '700';
+    } else {
+      btn.innerText = `${String.fromCharCode(65 + idx)}. ${text}`;
+    }
   }
 
   function applyQuizLang() {
@@ -99,32 +126,32 @@
     if (bar) bar.classList.remove('hidden');
 
     const optBtns = getOptionButtons(qb);
-    const qBox = [...qb.querySelectorAll('.rounded-2xl.border, .rounded-xl.border, .bg-white.border, .bg-slate-50.border')].find(el => !optBtns.some(b => el.contains(b)));
-    if (!qBox || !optBtns.length) return;
-
     const idx = (typeof quizIdx !== 'undefined') ? quizIdx : 0;
+    const qObj = (typeof activeQuestions !== 'undefined' && activeQuestions[idx]) ? activeQuestions[idx] : null;
+    const qEl = findQuestionEl(qb, optBtns, qObj);
+    if (!qEl || !optBtns.length) return;
+
     const key = `${idx}_${quizLang}_${optBtns.length}`;
     if (qb.dataset.qlKey === key) return;
     qb.dataset.qlKey = key;
 
-    const qObj = (typeof activeQuestions !== 'undefined' && activeQuestions[idx]) ? activeQuestions[idx] : null;
-    if (!qBox.dataset.origQ) qBox.dataset.origQ = qBox.innerText.trim();
-
-    const biQ = splitBi(qObj ? qObj.q_en : qBox.dataset.origQ, qObj ? qObj.q_hi : '');
+    if (!qEl.dataset.origQ) qEl.dataset.origQ = qEl.innerText.trim();
+    const biQ = splitBi(qObj ? qObj.q_en : qEl.dataset.origQ, qObj ? qObj.q_hi : '');
     const rawOpts = (qObj && qObj.opts_en && qObj.opts_en.length === optBtns.length) ? qObj.opts_en : optBtns.map(readBtnText);
     const expHiOpts = (qObj && qObj.opts_hi && qObj.opts_hi.length === optBtns.length) ? qObj.opts_hi : null;
     const optPairs = rawOpts.map((o, i) => splitBi(o, expHiOpts ? expHiOpts[i] : ''));
 
+    qEl.style.fontWeight = '700';
     if (quizLang === 'both') {
-      qBox.innerHTML = biQ.en !== biQ.hi
-        ? `<p class="font-semibold text-sm text-slate-900 leading-relaxed">${biQ.en}</p><p class="text-sm text-slate-700 pt-1.5 mt-1.5 border-t leading-relaxed">${biQ.hi}</p>`
-        : `<p class="font-semibold text-sm text-slate-900 leading-relaxed">${biQ.en}</p>`;
+      qEl.innerHTML = biQ.en !== biQ.hi
+        ? `<div class="font-bold text-sm text-slate-900 leading-relaxed">${biQ.en}</div><div class="font-bold text-sm text-slate-700 pt-1.5 mt-1.5 border-t leading-relaxed">${biQ.hi}</div>`
+        : `<div class="font-bold text-sm text-slate-900 leading-relaxed">${biQ.en}</div>`;
       optBtns.forEach((b, i) => setBtnText(b, rawOpts[i], i));
     } else if (quizLang === 'en') {
-      qBox.innerHTML = `<p class="font-semibold text-sm text-slate-900 leading-relaxed">${biQ.en}</p>`;
+      qEl.innerHTML = `<div class="font-bold text-sm text-slate-900 leading-relaxed">${biQ.en}</div>`;
       optBtns.forEach((b, i) => setBtnText(b, optPairs[i].en || rawOpts[i], i));
     } else {
-      qBox.innerHTML = `<p class="font-semibold text-sm text-slate-900 leading-relaxed">${biQ.hi}</p>`;
+      qEl.innerHTML = `<div class="font-bold text-sm text-slate-900 leading-relaxed">${biQ.hi}</div>`;
       optBtns.forEach((b, i) => setBtnText(b, optPairs[i].hi || rawOpts[i], i));
     }
   }
