@@ -23,7 +23,7 @@ jobs:
       - name: Generate Live Auto-Update Android Project with FCM Push
         run: |
           mkdir -p app/src/main/assets app/src/main/java/com/sscmindmap/app app/src/main/res/drawable app/src/main/res/layout app/src/main/res/values
-          cp -f index.html app/src/main/assets/ && ([ -f app.js ] && cp -f app.js app/src/main/assets/ || true) && ([ -f ai_addon.js ] && cp -f ai_addon.js app/src/main/assets/ || true)
+          cp -f index.html app/src/main/assets/ && (cp -f *.js app/src/main/assets/ 2>/dev/null || true)
           cp -f google-services.json app/google-services.json
           keytool -genkeypair -v -keystore app/release.keystore -alias sscmindmap -keyalg RSA -keysize 2048 -validity 10000 -storepass sscmindmap123 -keypass sscmindmap123 -dname "CN=SSC MIND MAP, O=SSC Mind Map, C=IN"
 
@@ -69,8 +69,8 @@ jobs:
                   applicationId = "com.sscmindmap.app"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 7
-                  versionName = "7.0.0"
+                  versionCode = 8
+                  versionName = "8.0.0"
               }
               signingConfigs {
                   create("release") {
@@ -199,6 +199,7 @@ jobs:
           import android.os.Build
           import android.os.Bundle
           import android.view.View
+          import android.view.WindowManager
           import android.webkit.*
           import androidx.activity.OnBackPressedCallback
           import androidx.activity.result.contract.ActivityResultContracts
@@ -218,6 +219,7 @@ jobs:
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   setContentView(R.layout.activity_main)
+                  window.setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE)
                   window.statusBarColor = Color.parseColor("#1A2E8A")
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                       (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(
@@ -235,7 +237,7 @@ jobs:
                   val s = webView.settings
                   s.javaScriptEnabled = true; s.domStorageEnabled = true; s.databaseEnabled = true
                   s.allowFileAccess = true; s.allowContentAccess = true
-                  s.userAgentString = s.userAgentString + " SSCMindMapVer/7"
+                  s.userAgentString = s.userAgentString + " SSCMindMapVer/8"
                   s.cacheMode = WebSettings.LOAD_DEFAULT; s.setSupportZoom(false); s.builtInZoomControls = false; s.displayZoomControls = false
                   webView.webViewClient = object : WebViewClient() {
                       override fun shouldOverrideUrlLoading(v: WebView?, req: WebResourceRequest?): Boolean {
