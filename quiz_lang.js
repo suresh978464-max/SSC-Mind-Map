@@ -1,14 +1,12 @@
 (function() {
   let quizLang = localStorage.getItem('ssc_quiz_lang') || 'both';
-  const transCache = {};
-  let reqSeq = 0;
 
   function detectLang(str) {
     const s = String(str || '');
     const hiChars = (s.match(/[\u0900-\u097F]/g) || []).length;
     const enChars = (s.match(/[A-Za-z]/g) || []).length;
-    if (hiChars >= 3 && hiChars >= enChars * 0.35) return 'hi';
-    if (enChars >= 3) return 'en';
+    if (hiChars >= 2 && hiChars >= enChars * 0.3) return 'hi';
+    if (enChars >= 2) return 'en';
     return hiChars > 0 ? 'hi' : 'neutral';
   }
 
@@ -26,8 +24,7 @@
       }
     }
     const lang = detectLang(raw);
-    if (lang === 'hi') return { en: '', hi: raw };
-    if (lang === 'en') return { en: raw, hi: '' };
+    if (lang === 'hi') return { en: raw, hi: raw };
     return { en: raw, hi: raw };
   }
 
@@ -68,7 +65,7 @@
   function getOptionButtons(qb) {
     const known = [...qb.querySelectorAll('button[onclick*="selectRwaOpt("], button[onclick*="selectOption("]')];
     if (known.length >= 2) return known;
-    const skipRx = /previous|next|clear|report|save|submit|finish|back|review|mark|translate|attempt|start/i;
+    const skipRx = /previous|next|clear|report|save|submit|finish|back|review|mark|attempt|start|coach/i;
     return [...qb.querySelectorAll('button')].filter(b => !skipRx.test((b.innerText || '').trim()));
   }
 
@@ -76,8 +73,7 @@
     if (btn.dataset.origOpt) return btn.dataset.origOpt;
     const spans = [...btn.querySelectorAll('span')];
     const txtSpan = spans.length >= 2 ? spans[spans.length - 1] : null;
-    let raw = (txtSpan ? txtSpan.innerText : btn.innerText || '').trim();
-    raw = raw.replace(/^[A-Da-d][\.\)]\s*/, '');
+    let raw = (txtSpan ? txtSpan.innerText : btn.innerText || '').trim().replace(/^[A-Da-d][\.\)]\s*/, '');
     btn.dataset.origOpt = raw;
     return raw;
   }
@@ -85,29 +81,11 @@
   function setBtnText(btn, text, idx) {
     if (text === undefined) return;
     const spans = [...btn.querySelectorAll('span')];
-    if (spans.length >= 2) {
-      spans[spans.length - 1].innerText = text;
-    } else {
-      btn.innerText = `${String.fromCharCode(65 + idx)}. ${text}`;
-    }
+    if (spans.length >= 2) spans[spans.length - 1].innerText = text;
+    else btn.innerText = `${String.fromCharCode(65 + idx)}. ${text}`;
   }
 
-  async function translateQuestion(idx, srcQ, srcOpts, target) {
-    const cacheKey = `${idx}_${target}_${srcQ.slice(0, 30)}`;
-    if (transCache[cacheKey]) return transCache[cacheKey];
-    const tName = target === 'hi' ? 'Hindi (Devanagari script)' : 'English';
-    const prompt = `Translate this SSC exam MCQ and 4 options into clean ${tName}. Keep numbers/formulas exact. Return ONLY valid JSON (no markdown): {"q":"...","opts":["A","B","C","D"]}\nQuestion: ${srcQ}\nOptions: ${JSON.stringify(srcOpts)}`;
-    const res = await callApi({ action: 'ai', prompt: prompt.slice(0, 3500) }, 30000);
-    if (!res || !res.ok) throw new Error((res && res.msg) || 'AI translate error');
-    const m = (res.text || '').match(/\{[\s\S]*\}/);
-    if (!m) throw new Error('Invalid AI format');
-    const parsed = JSON.parse(m[0]);
-    if (!parsed.q || !Array.isArray(parsed.opts) || parsed.opts.length < 4) throw new Error('Incomplete options');
-    transCache[cacheKey] = parsed;
-    return parsed;
-  }
-
-  async function applyQuizLang() {
+  function applyQuizLang() {
     ensureLangBar();
     const bar = document.getElementById('quiz-lang-bar');
     const qb = document.getElementById('quiz-body');
@@ -121,7 +99,7 @@
     if (bar) bar.classList.remove('hidden');
 
     const optBtns = getOptionButtons(qb);
-    const qBox = qb.querySelector('.rounded-2xl.border, .rounded-xl.border, .bg-white.border, .bg-slate-50.border');
+    const qBox = [...qb.querySelectorAll('.rounded-2xl.border, .rounded-xl.border, .bg-white.border, .bg-slate-50.border')].find(el => !optBtns.some(b => el.contains(b)));
     if (!qBox || !optBtns.length) return;
 
     const idx = (typeof quizIdx !== 'undefined') ? quizIdx : 0;
@@ -129,67 +107,25 @@
     if (qb.dataset.qlKey === key) return;
     qb.dataset.qlKey = key;
 
-    const mySeq = ++reqSeq;
     const qObj = (typeof activeQuestions !== 'undefined' && activeQuestions[idx]) ? activeQuestions[idx] : null;
     if (!qBox.dataset.origQ) qBox.dataset.origQ = qBox.innerText.trim();
 
-    const srcEn = qObj ? qObj.q_en : qBox.dataset.origQ;
-    const srcHi = qObj ? qObj.q_hi : '';
-    const biQ = splitBi(srcEn, srcHi);
-
-    const rawOpts = (qObj && qObj.opts_en && qObj.opts_en.length === optBtns.length)
-      ? qObj.opts_en
-      : optBtns.map(readBtnText);
+    const biQ = splitBi(qObj ? qObj.q_en : qBox.dataset.origQ, qObj ? qObj.q_hi : '');
+    const rawOpts = (qObj && qObj.opts_en && qObj.opts_en.length === optBtns.length) ? qObj.opts_en : optBtns.map(readBtnText);
     const expHiOpts = (qObj && qObj.opts_hi && qObj.opts_hi.length === optBtns.length) ? qObj.opts_hi : null;
     const optPairs = rawOpts.map((o, i) => splitBi(o, expHiOpts ? expHiOpts[i] : ''));
-    const enOpts = optPairs.map(p => p.en);
-    const hiOpts = optPairs.map(p => p.hi);
 
     if (quizLang === 'both') {
-      qBox.innerHTML = biQ.en && biQ.hi && biQ.en !== biQ.hi
+      qBox.innerHTML = biQ.en !== biQ.hi
         ? `<p class="font-semibold text-sm text-slate-900 leading-relaxed">${biQ.en}</p><p class="text-sm text-slate-700 pt-1.5 mt-1.5 border-t leading-relaxed">${biQ.hi}</p>`
-        : `<p class="font-semibold text-sm text-slate-900 leading-relaxed">${biQ.en || biQ.hi}</p>`;
+        : `<p class="font-semibold text-sm text-slate-900 leading-relaxed">${biQ.en}</p>`;
       optBtns.forEach((b, i) => setBtnText(b, rawOpts[i], i));
-      return;
-    }
-
-    if (quizLang === 'en') {
-      if (biQ.en && enOpts.every(Boolean)) {
-        qBox.innerHTML = `<p class="font-semibold text-sm text-slate-900 leading-relaxed">${biQ.en}</p>`;
-        optBtns.forEach((b, i) => setBtnText(b, enOpts[i], i));
-      } else {
-        const srcQ = biQ.hi || srcHi || srcEn;
-        qBox.innerHTML = `<p class="text-xs font-bold text-[#3b5bdb]">Translating to English... ⏳</p>`;
-        try {
-          const tr = await translateQuestion(idx, srcQ, rawOpts, 'en');
-          if (mySeq !== reqSeq || quizLang !== 'en' || !document.body.contains(qBox)) return;
-          qBox.innerHTML = `<p class="font-semibold text-sm text-slate-900 leading-relaxed">${tr.q}</p>`;
-          optBtns.forEach((b, i) => setBtnText(b, tr.opts[i], i));
-        } catch (err) {
-          if (mySeq !== reqSeq || !document.body.contains(qBox)) return;
-          qBox.innerHTML = `<p class="font-semibold text-sm text-slate-900 leading-relaxed">${srcQ}</p><p class="text-[10px] text-red-500 mt-1">⚠️ ${err.message}</p>`;
-        }
-      }
-      return;
-    }
-
-    if (quizLang === 'hi') {
-      if (biQ.hi && hiOpts.every(Boolean)) {
-        qBox.innerHTML = `<p class="font-semibold text-sm text-slate-900 leading-relaxed">${biQ.hi}</p>`;
-        optBtns.forEach((b, i) => setBtnText(b, hiOpts[i], i));
-      } else {
-        const srcQ = biQ.en || srcEn || srcHi;
-        qBox.innerHTML = `<p class="text-xs font-bold text-[#3b5bdb]">हिंदी में अनुवाद हो रहा है... ⏳</p>`;
-        try {
-          const tr = await translateQuestion(idx, srcQ, rawOpts, 'hi');
-          if (mySeq !== reqSeq || quizLang !== 'hi' || !document.body.contains(qBox)) return;
-          qBox.innerHTML = `<p class="font-semibold text-sm text-slate-900 leading-relaxed">${tr.q}</p>`;
-          optBtns.forEach((b, i) => setBtnText(b, tr.opts[i], i));
-        } catch (err) {
-          if (mySeq !== reqSeq || !document.body.contains(qBox)) return;
-          qBox.innerHTML = `<p class="font-semibold text-sm text-slate-900 leading-relaxed">${srcQ}</p><p class="text-[10px] text-red-500 mt-1">⚠️ ${err.message}</p>`;
-        }
-      }
+    } else if (quizLang === 'en') {
+      qBox.innerHTML = `<p class="font-semibold text-sm text-slate-900 leading-relaxed">${biQ.en}</p>`;
+      optBtns.forEach((b, i) => setBtnText(b, optPairs[i].en || rawOpts[i], i));
+    } else {
+      qBox.innerHTML = `<p class="font-semibold text-sm text-slate-900 leading-relaxed">${biQ.hi}</p>`;
+      optBtns.forEach((b, i) => setBtnText(b, optPairs[i].hi || rawOpts[i], i));
     }
   }
 
