@@ -1,3 +1,22 @@
+window.esc = function(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+window.escJs = function(s) { return String(s || '').replace(/\\/g,'\\\\').replace(/'/g,"\\'"); };
+window.ALL_MOCK_SUBJECTS = ["GS (General Studies)","Mathematics (Maths)","Reasoning","English","Hindi","Computer","General Science","Current Affairs","Static GK","History","Geography","Polity","Economics"];
+window.isWeeklyFolder = function(b) { return !!(b && b.isTestSeries && (b.seriesType === 'weekly' || (Number(b.price) === 0 && (b.title||'').toLowerCase().includes('weekly')))); };
+window.getTestDest = function(t) {
+  if (!t) return 'free_series';
+  if (t.dest === 'weekly' || t.dest === 'free_series' || t.dest === 'paid_series' || t.dest === 'batch') return t.dest;
+  const b = (typeof liveBatches !== 'undefined' ? liveBatches : []).find(x => x.id === t.batchId);
+  if ((t.tag||'').toLowerCase().includes('weekly') || window.isWeeklyFolder(b)) return 'weekly';
+  if ((b && b.isTestSeries && Number(b.price) > 0) || t.tag === 'Paid Test Series') return 'paid_series';
+  if (b && !b.isTestSeries) return 'batch';
+  return 'free_series';
+};
+window.showQuizToast = function(msg, bg) {
+  let el = document.getElementById('quiz-mini-toast');
+  if (!el) { document.body.insertAdjacentHTML('beforeend', '<div id="quiz-mini-toast" class="hidden fixed top-16 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full text-white text-xs font-extrabold shadow-2xl z-[90] whitespace-nowrap"></div>'); el = document.getElementById('quiz-mini-toast'); }
+  el.className = 'fixed top-16 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full text-white text-xs font-extrabold shadow-2xl z-[90] whitespace-nowrap ' + (bg || 'bg-slate-900');
+  el.innerText = msg; clearTimeout(el._tm); el._tm = setTimeout(() => el.classList.add('hidden'), 1800);
+};
 (function() {
   const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const escJs = s => String(s || '').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
