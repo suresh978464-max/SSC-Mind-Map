@@ -27,6 +27,8 @@
       #quizModal .ssc-btn-next { background: linear-gradient(135deg, #2563eb, #1d4ed8) !important; color: #ffffff !important; border: none !important; border-radius: 12px !important; padding: 11px 12px !important; font-weight: 800 !important; font-size: 13px !important; width: 100% !important; text-align: center !important; box-shadow: 0 4px 12px rgba(37,99,235,0.28) !important; }
       #quizModal .ssc-top-strip { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 6px !important; }
       #quizModal .ssc-top-strip > button:not([data-ssc-hide="1"]) { width: 100% !important; font-size: 11px !important; font-weight: 700 !important; padding: 7px 4px !important; border-radius: 10px !important; line-height: 1.15 !important; }
+      #quizModal [data-ssc-range]::after { content: " (" attr(data-ssc-range) ")"; font-weight: 800; opacity: 0.95; }
+      #quizModal [data-ssc-secq]::after { content: " • " attr(data-ssc-secq); font-weight: 700; color: #1d4ed8; font-size: 11px; }
     </style>`);
   }
 
@@ -111,6 +113,16 @@
     if (_origGoBack) _origGoBack();
   };
 
+  function getCurrentTestQuestions() {
+    if (typeof activeQuestions !== 'undefined' && activeQuestions.length) return activeQuestions;
+    const title = (document.getElementById('quiz-title')?.textContent || '').trim();
+    if (title && typeof liveTests !== 'undefined') {
+      const found = liveTests.find(t => t.title === title);
+      if (found && Array.isArray(found.questions)) return found.questions;
+    }
+    return [];
+  }
+
   const qm = document.getElementById('quizModal');
   let qmObserver = null;
   let wasHidden = true;
@@ -141,6 +153,38 @@
     try {
       ensurePauseModal();
       const allBtns = [...qm.querySelectorAll('button')];
+
+      // 0. Section Question Numbers (e.g., (1-50), (51-75) on Section Tabs + Question Header)
+      const qs = getCurrentTestQuestions();
+      if (qs.length) {
+        const secMap = {};
+        qs.forEach((q, i) => {
+          const s = (q.section || q.sec || 'All Questions').trim();
+          if (!secMap[s]) secMap[s] = [];
+          secMap[s].push(i + 1);
+        });
+        allBtns.forEach(btn => {
+          const t = (btn.textContent || '').trim();
+          if (secMap[t]) {
+            const nums = secMap[t];
+            const isContig = (nums[nums.length - 1] - nums[0] + 1) === nums.length;
+            const rangeTxt = (isContig && nums.length > 1) ? `${nums[0]}–${nums[nums.length - 1]}` : (nums.length === 1 ? `${nums[0]}` : `${nums.length} Qs`);
+            btn.setAttribute('data-ssc-range', rangeTxt);
+          }
+        });
+        const qNumEl = [...qm.querySelectorAll('span, div, p')].find(el => !el.children.length && /^Question\s*No\.?\s*:\s*\d+/i.test((el.textContent || '').trim()));
+        if (qNumEl) {
+          const m = (qNumEl.textContent || '').match(/\d+/);
+          const curNum = m ? parseInt(m[0]) : 0;
+          const curQ = qs[curNum - 1];
+          const sec = curQ ? (curQ.section || curQ.sec || '').trim() : '';
+          const nums = sec ? secMap[sec] : null;
+          if (nums && nums.length) {
+            const pos = nums.indexOf(curNum) + 1;
+            if (pos > 0) qNumEl.setAttribute('data-ssc-secq', `${sec} Q${pos}/${nums.length}`);
+          }
+        }
+      }
 
       // 1. Top dark strip: Hide "Save & Next" & "Submit Section", add Pause
       const markBtn = allBtns.find(b => /mark\s*(?:for)?\s*review/i.test((b.textContent || '').replace(/\s+/g, ' ')));
@@ -188,7 +232,7 @@
       const skipRx = /previous|पिछला|next|clear|report|save|submit|finish|back|review|mark|pause|exit|resume|gs|reasoning|math|computer|english|general/i;
       const optBtns = [...qb.querySelectorAll('button')].filter(b => {
         const t = (b.textContent || '').replace(/\s+/g, ' ').trim();
-        return t && !skipRx.test(t) && !/^\d+$/.test(t) && !b.closest('.ssc-top-strip') && !b.closest('.ssc-bottom-bar');
+        return t && !skipRx.test(t) && !/^\d+$/.test(t) && !b.closest('.ssc-top-strip') && !b.closest('.ssc-bottom-bar') && !b.hasAttribute('data-ssc-range');
       });
       optBtns.forEach(b => b.classList.add('ssc-opt-btn'));
 
