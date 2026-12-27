@@ -36,14 +36,13 @@
     });
   }
 
-  // Visible HTML File / HTML Paste Box inside 4. Quiz
   const anchor = document.getElementById('adm-q-block')?.parentElement;
   if (anchor && !document.getElementById('adm-hq-card')) {
     anchor.insertAdjacentHTML('beforebegin', `
       <div id="adm-hq-card" class="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-orange-300 p-3 rounded-xl space-y-2">
         <p class="font-extrabold text-xs text-orange-900">🌐 HTML File / HTML Code → Mock Test (Images & SVG)</p>
         <input id="adm-hq-file" type="file" accept=".html,.htm,.txt,.json" onchange="admReadHtmlFile(this)" class="w-full bg-white border rounded-lg p-1.5 text-xs">
-        <textarea id="adm-hq-text" rows="3" placeholder="Ya HTML file / HTML questions (<img> ya <svg> ke saath) yahan paste karein..." class="w-full bg-white border rounded-lg p-2 text-xs font-mono"></textarea>
+        <textarea id="adm-hq-text" rows="3" placeholder="Apni poori .html file chunein ya HTML code yahan paste karein..." class="w-full bg-white border rounded-lg p-2 text-xs font-mono"></textarea>
         <button id="adm-hq-btn" type="button" onclick="admLoadHtmlQuiz()" class="w-full bg-orange-500 text-white py-2 rounded-lg text-xs font-bold shadow">⚡ HTML se Mock Test Load Karein</button>
       </div>
     `);
@@ -59,38 +58,94 @@
     r.readAsText(f);
   };
 
-  function normalizeJsonItem(it) {
-    let q = String(it.q_en || it.q || it.question || '').trim();
-    if (it.q_hi && String(it.q_hi).trim() && !q.includes(it.q_hi)) q += `<br>${String(it.q_hi).trim()}`;
-    const imgUrl = it.img || it.image || it.q_img;
+  function optStr(x) {
+    if (x && typeof x === 'object') return String(x.text || x.label || x.en || x.val || '').trim();
+    return String(x ?? '').trim();
+  }
+
+  function normalizeAnyQ(it) {
+    if (!it || typeof it !== 'object') return null;
+    let q = String(it.q_en ?? it.question_en ?? it.question ?? it.q ?? it.text ?? it.que ?? it.title ?? '').trim();
+    const qHi = String(it.q_hi ?? it.question_hi ?? it.hindi ?? it.hi ?? '').trim();
+    if (qHi && !q.includes(qHi)) q = q ? `${q} | ${qHi}` : qHi;
+    const svgHtml = String(it.svg || it.shape || it.diagram || it.figure || '').trim();
+    if (svgHtml && !q.includes('<svg')) q += `<br>${svgHtml}`;
+    const imgUrl = it.img || it.image || it.q_img || it.imgUrl || it.imageUrl;
     if (imgUrl && !q.includes('<img')) q += `<br><img src='${toDirectImgUrl(imgUrl)}'>`;
-    const o = (it.opts_en || it.options || [it.a, it.b, it.c, it.d]).slice(0, 4).map(x => String(x ?? '').trim());
-    const ra = it.ans ?? it.answer ?? it.correct ?? 0;
-    const ans = typeof ra === 'number' ? ra : (typeof resolveAnsIndex === 'function' ? resolveAnsIndex(ra, o) : 0);
-    return (q && o.length === 4) ? { q_en: sanitizeMediaHtml(q), opts_en: o.map(sanitizeMediaHtml), ans } : null;
+
+    const rawArr = it.opts_en || it.options || it.opts || it.choices || [it.a ?? it.optA ?? it.A, it.b ?? it.optB ?? it.B, it.c ?? it.optC ?? it.C, it.d ?? it.optD ?? it.D];
+    if (!Array.isArray(rawArr) || rawArr.length < 4) return null;
+    let opts = rawArr.slice(0, 4).map(optStr);
+    if (Array.isArray(it.opts_hi) && it.opts_hi.length >= 4) {
+      opts = opts.map((o, i) => { const h = optStr(it.opts_hi[i]); return (h && h !== o) ? `${o} | ${h}` : o; });
+    }
+    const ra = it.ans ?? it.answer ?? it.correct ?? it.correctIndex ?? it.correctOption ?? it.right ?? 0;
+    const ans = typeof ra === 'number' ? Math.min(3, Math.max(0, ra)) : (typeof resolveAnsIndex === 'function' ? resolveAnsIndex(ra, opts) : 0);
+    const section = String(it.section || it.subject || it.topic || it.category || '').trim().slice(0, 25);
+    return (q && opts.every(Boolean)) ? { q_en: sanitizeMediaHtml(q), opts_en: opts.map(sanitizeMediaHtml), ans, ...(section ? { section } : {}) } : null;
+  }
+
+  function extractFromSandboxedIframe(htmlRaw) {
+    return new Promise(resolve => {
+      if (!/<script/i.test(htmlRaw)) return resolve([]);
+      const modHtml = htmlRaw.replace(/(<script[^>]*>)([\s\S]*?)(<\/script>)/gi, (_, open, js, close) => {
+        return open + js.replace(/^([ \t]*)(?:const|let)\s+/gm, '$1var ') + close;
+      });
+      const probe = `<script>
+        setTimeout(function(){
+          var out = [];
+          try {
+            var keys = Object.getOwnPropertyNames(window);
+            for (var i = 0; i < keys.length; i++) {
+              var v = window[keys[i]];
+              if (Array.isArray(v) && v.length > 0 && v[0] && typeof v[0] === 'object') {
+                var s = JSON.stringify(v[0]);
+                if (/q_en|"q"|"question"|"text"|"options"|"opts"|"ans"|"correct"/i.test(s)) { out = v; break; }
+              }
+            }
+          } catch(e) {}
+          window.parent.postMessage({ type: 'SSC_HQ_DATA', items: out }, '*');
+        }, 300);
+      <\/script>`;
+      const srcdoc = modHtml.includes('</body>') ? modHtml.replace('</body>', probe + '</body>') : (modHtml + probe);
+      const ifr = document.createElement('iframe');
+      ifr.setAttribute('sandbox', 'allow-scripts');
+      ifr.style.cssText = 'position:fixed;left:-9999px;width:10px;height:10px;opacity:0;';
+      let done = false;
+      const finish = items => {
+        if (done) return; done = true;
+        window.removeEventListener('message', onMsg);
+        ifr.remove();
+        resolve(Array.isArray(items) ? items : []);
+      };
+      const onMsg = ev => { if (ev.source === ifr.contentWindow && ev.data && ev.data.type === 'SSC_HQ_DATA') finish(ev.data.items); };
+      window.addEventListener('message', onMsg);
+      setTimeout(() => finish([]), 1800);
+      ifr.srcdoc = srcdoc;
+      document.body.appendChild(ifr);
+    });
   }
 
   window.admLoadHtmlQuiz = async function() {
-    let raw = (document.getElementById('adm-hq-text')?.value || '').trim();
+    const raw = (document.getElementById('adm-hq-text')?.value || '').trim();
     if (!raw) return alert("Pehle .html file chunein ya HTML paste karein!");
     const b = document.getElementById('adm-hq-btn'); b.disabled = true; b.innerText = "HTML padh raha hoon...";
     try {
       let loaded = [];
-      // 1. Check direct JSON or embedded JSON array inside <script>
-      const jsonMatch = raw.match(/\[\s*\{[\s\S]*?(?:"q_en"|"q"|"question")[\s\S]*?\}\s*\]/);
-      if (jsonMatch) {
-        try {
-          const arr = JSON.parse(jsonMatch[0].replace(/,\s*([\}\]])/g, '$1'));
-          if (Array.isArray(arr)) loaded = arr.map(normalizeJsonItem).filter(Boolean);
-        } catch (_) {}
+      // 1. Direct JSON array
+      if (raw.startsWith('[')) {
+        try { loaded = JSON.parse(raw.replace(/,\s*([\}\]])/g, '$1')).map(normalizeAnyQ).filter(Boolean); } catch (_) {}
       }
-
-      // 2. Parse HTML DOM preserving <img> and <svg>
+      // 2. Extract JS/JSON quiz array from <script> inside HTML file safely
+      if (!loaded.length) {
+        const arr = await extractFromSandboxedIframe(raw);
+        if (arr.length) loaded = arr.map(normalizeAnyQ).filter(Boolean);
+      }
+      // 3. Static HTML DOM parser (Q1.. A).. B).. C).. D).. Ans:..)
       if (!loaded.length) {
         const doc = new DOMParser().parseFromString(raw, 'text/html');
         doc.querySelectorAll('script, style').forEach(el => el.remove());
-        doc.querySelectorAll('img').forEach(im => { im.setAttribute('src', toDirectImgUrl(im.getAttribute('src') || '')); });
-        // Replace <svg> and <img> with placeholders so innerText/lines keep them intact
+        doc.querySelectorAll('img').forEach(im => im.setAttribute('src', toDirectImgUrl(im.getAttribute('src') || '')));
         const mediaMap = {}; let mIdx = 0;
         doc.querySelectorAll('svg, img').forEach(el => {
           const key = ` __SSC_MEDIA_${mIdx++}__ `;
@@ -100,30 +155,22 @@
         doc.querySelectorAll('br').forEach(br => br.replaceWith(doc.createTextNode('\n')));
         doc.querySelectorAll('p, div, li, tr, h1, h2, h3, h4').forEach(blk => blk.append(doc.createTextNode('\n')));
         const plain = (doc.body ? doc.body.textContent : raw).replace(/\n{2,}/g, '\n');
-
-        // Parse Q1. ... A) ... B) ... C) ... D) ... Ans: ...
-        const lm = { a:0, b:1, c:2, d:3 };
-        let cur = null;
+        const lm = { a:0, b:1, c:2, d:3 }; let cur = null;
         const restore = s => s.replace(/__SSC_MEDIA_\d+__/g, k => mediaMap[k] || '');
-        const flush = () => {
-          if (cur && cur.q && cur.opts.length === 4) {
-            loaded.push({ q_en: restore(cur.q.trim()), opts_en: cur.opts.map(o => restore(o.trim())), ans: cur.ans });
-          }
-          cur = null;
-        };
+        const flush = () => { if (cur && cur.q && cur.opts.length === 4) loaded.push({ q_en: restore(cur.q.trim()), opts_en: cur.opts.map(o => restore(o.trim())), ans: cur.ans }); cur = null; };
         plain.split('\n').map(l => l.trim()).filter(Boolean).forEach(ln => {
           const am = ln.match(/^(?:Ans(?:wer)?|Correct(?:\s*Answer)?|Right\s*Answer|Sahi\s*Uttar|सही\s*उत्तर|उत्तर)\s*[:\-\.=]*\s*\(?([A-Da-d1-4])\)?/i);
           const om = ln.match(/^\(?([A-Da-d])\)?[\.\)\:]\s*(.+)/);
           const qm = ln.match(/^(?:Q\.?\s*\d+|\d+)[\.\)\:]\s*(.+)/i);
           if (am && cur) { const v = am[1].toLowerCase(); cur.ans = lm[v] !== undefined ? lm[v] : (parseInt(v) - 1 || 0); flush(); }
-          else if (om && cur) { cur.opts[lm[om[1].toLowerCase()]] = om[2]; }
+          else if (om && cur) cur.opts[lm[om[1].toLowerCase()]] = om[2];
           else if (qm) { flush(); cur = { q: qm[1], opts: [], ans: 0 }; }
           else if (cur && !cur.opts.length) cur.q += ' ' + ln;
         });
         flush();
       }
 
-      if (!loaded.length) throw new Error("HTML mein questions (Q1.. A).. B).. C).. D).. Ans:..) ya JSON format nahi mila!");
+      if (!loaded.length) throw new Error("Is HTML mein questions nahi mile! Kripya apni HTML file ka code bhejein taaki format check kar sakein.");
       admTempQs = admTempQs.concat(loaded);
       renderAdmQPreview();
       document.getElementById('adm-hq-text').value = '';
