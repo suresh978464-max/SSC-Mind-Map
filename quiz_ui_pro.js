@@ -1,6 +1,7 @@
 (function() {
   window.__sscQuizPaused = false;
   window.__sscForceExitQuiz = false;
+  let quizEntryDepth = 1;
 
   const _origSetInterval = window.setInterval;
   window.setInterval = function(fn, ms) {
@@ -21,12 +22,20 @@
       #quizModal .ssc-q-card { background: #fff !important; border: 1.5px solid #e2e8f0 !important; border-radius: 16px !important; padding: 14px !important; box-shadow: 0 2px 8px rgba(15,23,42,0.04) !important; font-size: 15px !important; line-height: 1.55 !important; }
       #quizModal .ssc-opt-btn, #quizModal .ssc-opt-btn * { font-weight: 700 !important; color: #0f172a !important; }
       #quizModal .ssc-opt-btn { border-radius: 14px !important; border-width: 1.5px !important; box-shadow: 0 1px 3px rgba(15,23,42,0.04) !important; }
-      #quizModal .ssc-bottom-bar { position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; background: #ffffff !important; border-top: 1.5px solid #e2e8f0 !important; padding: 10px 14px !important; display: grid !important; grid-template-columns: 1fr 1.4fr !important; gap: 10px !important; z-index: 48 !important; box-shadow: 0 -4px 16px rgba(15,23,42,0.08) !important; margin: 0 !important; }
+      #quizModal .ssc-bottom-bar { position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; background: #ffffff !important; border-top: 1.5px solid #e2e8f0 !important; padding: 10px 14px !important; display: grid !important; grid-template-columns: 1fr 1.4fr !important; gap: 10px !important; z-index: 45 !important; box-shadow: 0 -4px 16px rgba(15,23,42,0.08) !important; margin: 0 !important; }
       #quizModal .ssc-btn-prev { background: #f1f5f9 !important; color: #0f172a !important; border: 1.5px solid #cbd5e1 !important; border-radius: 12px !important; padding: 11px 10px !important; font-weight: 800 !important; font-size: 13px !important; width: 100% !important; text-align: center !important; }
       #quizModal .ssc-btn-next { background: linear-gradient(135deg, #2563eb, #1d4ed8) !important; color: #ffffff !important; border: none !important; border-radius: 12px !important; padding: 11px 12px !important; font-weight: 800 !important; font-size: 13px !important; width: 100% !important; text-align: center !important; box-shadow: 0 4px 12px rgba(37,99,235,0.28) !important; }
       #quizModal .ssc-top-strip { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 6px !important; }
       #quizModal .ssc-top-strip > button:not([data-ssc-hide="1"]) { width: 100% !important; font-size: 11px !important; font-weight: 700 !important; padding: 7px 4px !important; border-radius: 10px !important; line-height: 1.15 !important; }
     </style>`);
+  }
+
+  function isPaletteOpen() {
+    return [...document.querySelectorAll('div.fixed, aside.fixed')].some(el => {
+      if (el.id === 'quizModal' || el.id === 'ssc-pause-overlay' || el.id === 'ssc-wm-layer') return false;
+      if (el.classList.contains('hidden') || getComputedStyle(el).display === 'none') return false;
+      return /Not Visited|Color Symbols|INSTRUCTIONS/i.test(el.innerText || '');
+    });
   }
 
   function isQuizActive() {
@@ -42,7 +51,7 @@
     const qm = document.getElementById('quizModal');
     if (!qm) return;
     qm.insertAdjacentHTML('beforeend', `
-      <div id="ssc-pause-overlay" class="hidden fixed inset-0 bg-slate-900/90 backdrop-blur-sm z-[56] flex items-center justify-center p-5">
+      <div id="ssc-pause-overlay" class="hidden fixed inset-0 bg-slate-900/90 backdrop-blur-sm flex items-center justify-center p-5" style="z-index:9999;">
         <div class="bg-white w-full max-w-xs rounded-3xl p-6 text-center space-y-4 shadow-2xl">
           <div class="w-16 h-16 mx-auto rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-3xl font-extrabold">⏸</div>
           <h3 class="font-extrabold text-xl text-slate-900">Test Paused</h3>
@@ -67,7 +76,6 @@
     }
   };
 
-  // Back button interception (Phone Back + Top-Left Arrow)
   const _origAndroidBack = window.handleAndroidBack;
   const _origGoBack = window.goBack;
 
@@ -81,8 +89,14 @@
     try { if (_origGoBack) _origGoBack(); } finally { window.__sscForceExitQuiz = false; }
   };
 
+  function shouldInterceptForPause() {
+    if (!isQuizActive()) return false;
+    const hasSubOverlay = (typeof backStack !== 'undefined' && backStack.length > quizEntryDepth) || isPaletteOpen();
+    return !hasSubOverlay;
+  }
+
   window.handleAndroidBack = function() {
-    if (isQuizActive()) {
+    if (shouldInterceptForPause()) {
       window.togglePauseQuiz(true);
       return true;
     }
@@ -90,7 +104,7 @@
   };
 
   window.goBack = function() {
-    if (isQuizActive()) {
+    if (shouldInterceptForPause()) {
       window.togglePauseQuiz(true);
       return;
     }
@@ -99,13 +113,22 @@
 
   const qm = document.getElementById('quizModal');
   let qmObserver = null;
+  let wasHidden = true;
 
   function enhanceQuizUI() {
     const qb = document.getElementById('quiz-body');
-    if (!qm || !qb || qm.classList.contains('hidden')) {
+    const hiddenNow = !qm || qm.classList.contains('hidden');
+    if (hiddenNow) {
+      wasHidden = true;
       window.__sscQuizPaused = false;
       return;
     }
+    if (wasHidden) {
+      wasHidden = false;
+      setTimeout(() => { if (typeof backStack !== 'undefined') quizEntryDepth = Math.max(1, backStack.length); }, 60);
+    }
+    if (!qb) return;
+
     const isResult = (typeof quizSubmitted !== 'undefined' && quizSubmitted) || /Accuracy:|Right Answer:|Scorecard/i.test(qb.innerText || '');
     if (isResult) {
       window.__sscQuizPaused = false;
