@@ -1,5 +1,7 @@
 (function() {
   window.__sscQuizPaused = false;
+  window.__sscForceExitQuiz = false;
+
   const _origSetInterval = window.setInterval;
   window.setInterval = function(fn, ms) {
     if (typeof fn === 'function' && ms === 1000 && /quiz-timer|secs|timeLeft/i.test(fn.toString())) {
@@ -15,15 +17,24 @@
   if (!document.getElementById('ssc-quiz-pro-css')) {
     document.head.insertAdjacentHTML('beforeend', `<style id="ssc-quiz-pro-css">
       #quizModal #quiz-body { padding-bottom: 88px !important; background: #f8fafc !important; }
-      #quizModal .ssc-q-card { background: #fff !important; border: 1.5px solid #e2e8f0 !important; border-radius: 16px !important; padding: 14px !important; box-shadow: 0 2px 8px rgba(15,23,42,0.04) !important; font-weight: 700 !important; color: #0f172a !important; font-size: 15px !important; line-height: 1.55 !important; }
-      #quizModal .ssc-opt-btn { font-weight: 700 !important; color: #0f172a !important; border-radius: 14px !important; border-width: 1.5px !important; box-shadow: 0 1px 3px rgba(15,23,42,0.04) !important; }
-      #quizModal .ssc-opt-btn * { font-weight: 700 !important; }
+      #quizModal .ssc-q-card, #quizModal .ssc-q-card * { font-weight: 700 !important; color: #0f172a !important; }
+      #quizModal .ssc-q-card { background: #fff !important; border: 1.5px solid #e2e8f0 !important; border-radius: 16px !important; padding: 14px !important; box-shadow: 0 2px 8px rgba(15,23,42,0.04) !important; font-size: 15px !important; line-height: 1.55 !important; }
+      #quizModal .ssc-opt-btn, #quizModal .ssc-opt-btn * { font-weight: 700 !important; color: #0f172a !important; }
+      #quizModal .ssc-opt-btn { border-radius: 14px !important; border-width: 1.5px !important; box-shadow: 0 1px 3px rgba(15,23,42,0.04) !important; }
       #quizModal .ssc-bottom-bar { position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; background: #ffffff !important; border-top: 1.5px solid #e2e8f0 !important; padding: 10px 14px !important; display: grid !important; grid-template-columns: 1fr 1.4fr !important; gap: 10px !important; z-index: 48 !important; box-shadow: 0 -4px 16px rgba(15,23,42,0.08) !important; margin: 0 !important; }
       #quizModal .ssc-btn-prev { background: #f1f5f9 !important; color: #0f172a !important; border: 1.5px solid #cbd5e1 !important; border-radius: 12px !important; padding: 11px 10px !important; font-weight: 800 !important; font-size: 13px !important; width: 100% !important; text-align: center !important; }
       #quizModal .ssc-btn-next { background: linear-gradient(135deg, #2563eb, #1d4ed8) !important; color: #ffffff !important; border: none !important; border-radius: 12px !important; padding: 11px 12px !important; font-weight: 800 !important; font-size: 13px !important; width: 100% !important; text-align: center !important; box-shadow: 0 4px 12px rgba(37,99,235,0.28) !important; }
       #quizModal .ssc-top-strip { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 6px !important; }
-      #quizModal .ssc-top-strip > button { width: 100% !important; font-size: 11px !important; font-weight: 700 !important; padding: 7px 4px !important; border-radius: 10px !important; line-height: 1.15 !important; }
+      #quizModal .ssc-top-strip > button:not([data-ssc-hide="1"]) { width: 100% !important; font-size: 11px !important; font-weight: 700 !important; padding: 7px 4px !important; border-radius: 10px !important; line-height: 1.15 !important; }
     </style>`);
+  }
+
+  function isQuizActive() {
+    const qm = document.getElementById('quizModal');
+    const qb = document.getElementById('quiz-body');
+    if (window.__sscForceExitQuiz || !qm || qm.classList.contains('hidden') || !qb) return false;
+    const isResult = (typeof quizSubmitted !== 'undefined' && quizSubmitted) || /Accuracy:|Right Answer:|Scorecard/i.test(qb.innerText || '');
+    return !isResult;
   }
 
   function ensurePauseModal() {
@@ -35,9 +46,9 @@
         <div class="bg-white w-full max-w-xs rounded-3xl p-6 text-center space-y-4 shadow-2xl">
           <div class="w-16 h-16 mx-auto rounded-full bg-amber-100 text-amber-600 flex items-center justify-center text-3xl font-extrabold">⏸</div>
           <h3 class="font-extrabold text-xl text-slate-900">Test Paused</h3>
-          <p class="text-xs text-slate-500">Aapka timer ruk gaya hai. Time Left: <b id="ssc-pause-time" class="text-[#1e3a8a] font-mono">00:00</b></p>
+          <p class="text-xs text-slate-600">Timer ruk gaya hai! Time Left: <b id="ssc-pause-time" class="text-[#1e3a8a] font-mono">00:00</b></p>
           <button type="button" onclick="togglePauseQuiz(false)" class="w-full bg-[#2563eb] text-white py-3 rounded-2xl text-sm font-extrabold shadow-lg">▶ Resume Test</button>
-          <button type="button" onclick="togglePauseQuiz(false); goBack()" class="w-full bg-slate-100 text-slate-700 py-2.5 rounded-2xl text-xs font-bold">Exit Test</button>
+          <button type="button" onclick="exitPausedQuiz()" class="w-full bg-red-50 text-red-600 border border-red-200 py-2.5 rounded-2xl text-xs font-bold">Exit Test</button>
         </div>
       </div>
     `);
@@ -56,16 +67,45 @@
     }
   };
 
-  let busy = false;
+  // Back button interception (Phone Back + Top-Left Arrow)
+  const _origAndroidBack = window.handleAndroidBack;
+  const _origGoBack = window.goBack;
+
+  window.exitPausedQuiz = function() {
+    if (!confirm("Kya aap sach mein test beech mein chhod kar bahar nikalna chahte hain?")) return;
+    window.__sscForceExitQuiz = true;
+    window.__sscQuizPaused = false;
+    const ov = document.getElementById('ssc-pause-overlay');
+    if (ov) ov.classList.add('hidden');
+    if (typeof quizTimerInterval !== 'undefined') clearInterval(quizTimerInterval);
+    try { if (_origGoBack) _origGoBack(); } finally { window.__sscForceExitQuiz = false; }
+  };
+
+  window.handleAndroidBack = function() {
+    if (isQuizActive()) {
+      window.togglePauseQuiz(true);
+      return true;
+    }
+    return _origAndroidBack ? _origAndroidBack() : false;
+  };
+
+  window.goBack = function() {
+    if (isQuizActive()) {
+      window.togglePauseQuiz(true);
+      return;
+    }
+    if (_origGoBack) _origGoBack();
+  };
+
+  const qm = document.getElementById('quizModal');
+  let qmObserver = null;
+
   function enhanceQuizUI() {
-    if (busy) return;
-    const qm = document.getElementById('quizModal');
     const qb = document.getElementById('quiz-body');
     if (!qm || !qb || qm.classList.contains('hidden')) {
       window.__sscQuizPaused = false;
       return;
     }
-
     const isResult = (typeof quizSubmitted !== 'undefined' && quizSubmitted) || /Accuracy:|Right Answer:|Scorecard/i.test(qb.innerText || '');
     if (isResult) {
       window.__sscQuizPaused = false;
@@ -74,19 +114,22 @@
       return;
     }
 
-    busy = true;
+    if (qmObserver) qmObserver.disconnect();
     try {
       ensurePauseModal();
       const allBtns = [...qm.querySelectorAll('button')];
 
-      // 1. Top dark strip: hide Save & Next and Submit Section, inject Pause
-      const markBtn = allBtns.find(b => /mark.*review/i.test(b.innerText || ''));
+      // 1. Top dark strip: Hide "Save & Next" & "Submit Section", add Pause
+      const markBtn = allBtns.find(b => /mark\s*(?:for)?\s*review/i.test((b.textContent || '').replace(/\s+/g, ' ')));
       if (markBtn && markBtn.parentElement) {
         const strip = markBtn.parentElement;
         strip.classList.add('ssc-top-strip');
         [...strip.children].forEach(ch => {
-          const txt = (ch.innerText || '').trim();
-          if (/^save\s*&\s*next/i.test(txt) || /submit\s*section/i.test(txt)) ch.style.display = 'none';
+          const txt = (ch.textContent || '').replace(/\s+/g, ' ').trim();
+          if (/^save\s*&\s*next$/i.test(txt) || /submit\s*section/i.test(txt)) {
+            ch.dataset.sscHide = '1';
+            ch.style.setProperty('display', 'none', 'important');
+          }
         });
         if (!strip.querySelector('#ssc-pause-btn')) {
           const pBtn = document.createElement('button');
@@ -95,33 +138,33 @@
           pBtn.className = 'bg-amber-500 text-white font-bold';
           pBtn.innerText = '⏸ Pause';
           pBtn.onclick = () => window.togglePauseQuiz(true);
-          const subBtn = [...strip.children].find(ch => /submit\s*test/i.test(ch.innerText || ''));
+          const subBtn = [...strip.children].find(ch => /submit\s*test/i.test((ch.textContent || '').replace(/\s+/g, ' ')));
           if (subBtn) strip.insertBefore(pBtn, subBtn);
           else strip.appendChild(pBtn);
         }
       }
 
       // 2. Bottom Previous + Save & Next bar
-      const prevBtn = [...qb.querySelectorAll('button')].find(b => /previous|पिछला/i.test(b.innerText || ''));
-      const nextBtn = [...qb.querySelectorAll('button')].reverse().find(b => /save\s*&\s*next|finish/i.test(b.innerText || '') && !b.closest('.ssc-top-strip'));
-      if (prevBtn && nextBtn && prevBtn.parentElement === nextBtn.parentElement) {
+      const prevBtn = [...qb.querySelectorAll('button')].find(b => /previous|पिछला/i.test(b.textContent || ''));
+      if (prevBtn && prevBtn.parentElement) {
         const bar = prevBtn.parentElement;
-        bar.classList.add('ssc-bottom-bar');
-        prevBtn.classList.add('ssc-btn-prev');
-        nextBtn.classList.add('ssc-btn-next');
+        const nextBtn = [...bar.querySelectorAll('button')].find(b => b !== prevBtn && /save|next|finish/i.test(b.textContent || ''));
+        if (nextBtn) {
+          bar.classList.add('ssc-bottom-bar');
+          prevBtn.classList.add('ssc-btn-prev');
+          nextBtn.classList.add('ssc-btn-next');
+        }
       }
 
       // 3. Lift floating palette button above bottom bar
       allBtns.forEach(b => {
-        if (b.className.includes('fixed') && b.className.includes('bottom-')) {
-          b.style.bottom = '76px';
-        }
+        if (b.className.includes('fixed') && b.className.includes('bottom-')) b.style.bottom = '76px';
       });
 
       // 4. Bold Option Cards + Bold Question Card
-      const skipRx = /previous|पिछला|next|clear|report|save|submit|finish|back|review|mark|pause|gs|reasoning|math|computer|english|general|both|हिंदी/i;
+      const skipRx = /previous|पिछला|next|clear|report|save|submit|finish|back|review|mark|pause|exit|resume|gs|reasoning|math|computer|english|general/i;
       const optBtns = [...qb.querySelectorAll('button')].filter(b => {
-        const t = (b.innerText || '').trim();
+        const t = (b.textContent || '').replace(/\s+/g, ' ').trim();
         return t && !skipRx.test(t) && !/^\d+$/.test(t) && !b.closest('.ssc-top-strip') && !b.closest('.ssc-bottom-bar');
       });
       optBtns.forEach(b => b.classList.add('ssc-opt-btn'));
@@ -132,23 +175,22 @@
           if (el.querySelector('button, select, input')) return false;
           if (optBtns.some(b => b.contains(el) || el.contains(b))) return false;
           if (!(el.compareDocumentPosition(firstOpt) & Node.DOCUMENT_POSITION_FOLLOWING)) return false;
-          const t = (el.innerText || '').trim();
-          return t.length >= 6 && !/^(marks for correct|question no\.|report|save|time left|marks:)/i.test(t);
+          const t = (el.textContent || '').trim();
+          return t.length >= 4 && !/^(marks for correct|question no\.|report|save|time left|marks:)/i.test(t);
         });
         if (qCands.length) {
           const qEl = qCands[qCands.length - 1];
           const cardTarget = (qEl.parentElement && qEl.parentElement !== qb && !qEl.parentElement.querySelector('button')) ? qEl.parentElement : qEl;
           cardTarget.classList.add('ssc-q-card');
-          qEl.style.fontWeight = '700';
         }
       }
     } finally {
-      busy = false;
+      if (qmObserver) qmObserver.observe(qm, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     }
   }
 
-  const qb = document.getElementById('quiz-body');
-  if (qb) new MutationObserver(() => enhanceQuizUI()).observe(qb, { childList: true });
-  const qm = document.getElementById('quizModal');
-  if (qm) new MutationObserver(() => enhanceQuizUI()).observe(qm, { attributes: true, attributeFilter: ['class'] });
+  if (qm) {
+    qmObserver = new MutationObserver(() => enhanceQuizUI());
+    qmObserver.observe(qm, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  }
 })();
