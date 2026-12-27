@@ -76,12 +76,15 @@
     const rawArr = it.opts_en || it.options || it.opts || it.choices || [it.a ?? it.optA ?? it.A, it.b ?? it.optB ?? it.B, it.c ?? it.optC ?? it.C, it.d ?? it.optD ?? it.D];
     if (!Array.isArray(rawArr) || rawArr.length < 4) return null;
     let opts = rawArr.slice(0, 4).map(optStr);
+    if (Array.isArray(it.opts_svg) && it.opts_svg.length >= 4) {
+      opts = opts.map((o, i) => it.opts_svg[i] ? `${o ? o + '<br>' : ''}${it.opts_svg[i]}` : o);
+    }
     if (Array.isArray(it.opts_hi) && it.opts_hi.length >= 4) {
       opts = opts.map((o, i) => { const h = optStr(it.opts_hi[i]); return (h && h !== o) ? `${o} | ${h}` : o; });
     }
     const ra = it.ans ?? it.answer ?? it.correct ?? it.correctIndex ?? it.correctOption ?? it.right ?? 0;
     const ans = typeof ra === 'number' ? Math.min(3, Math.max(0, ra)) : (typeof resolveAnsIndex === 'function' ? resolveAnsIndex(ra, opts) : 0);
-    const section = String(it.section || it.subject || it.topic || it.category || '').trim().slice(0, 25);
+    const section = String(it.sec || it.section || it.subject || it.topic || it.category || '').trim().slice(0, 25);
     return (q && opts.every(Boolean)) ? { q_en: sanitizeMediaHtml(q), opts_en: opts.map(sanitizeMediaHtml), ans, ...(section ? { section } : {}) } : null;
   }
 
@@ -94,18 +97,23 @@
       const probe = `<script>
         setTimeout(function(){
           var out = [];
-          try {
+          var direct = window.QUESTIONS || window.questions || window.quizData || window.mcqs;
+          if (Array.isArray(direct) && direct.length) {
+            out = direct;
+          } else {
             var keys = Object.getOwnPropertyNames(window);
             for (var i = 0; i < keys.length; i++) {
-              var v = window[keys[i]];
-              if (Array.isArray(v) && v.length > 0 && v[0] && typeof v[0] === 'object') {
-                var s = JSON.stringify(v[0]);
-                if (/q_en|"q"|"question"|"text"|"options"|"opts"|"ans"|"correct"/i.test(s)) { out = v; break; }
-              }
+              try {
+                var v = window[keys[i]];
+                if (Array.isArray(v) && v.length > 0 && v[0] && typeof v[0] === 'object') {
+                  var s = JSON.stringify(v[0]);
+                  if (/q_en|"q"|"question"|"text"|"options"|"opts"|"ans"|"correct"/i.test(s)) { out = v; break; }
+                }
+              } catch(e) {}
             }
-          } catch(e) {}
+          }
           window.parent.postMessage({ type: 'SSC_HQ_DATA', items: out }, '*');
-        }, 300);
+        }, 250);
       <\/script>`;
       const srcdoc = modHtml.includes('</body>') ? modHtml.replace('</body>', probe + '</body>') : (modHtml + probe);
       const ifr = document.createElement('iframe');
@@ -120,7 +128,7 @@
       };
       const onMsg = ev => { if (ev.source === ifr.contentWindow && ev.data && ev.data.type === 'SSC_HQ_DATA') finish(ev.data.items); };
       window.addEventListener('message', onMsg);
-      setTimeout(() => finish([]), 1800);
+      setTimeout(() => finish([]), 2000);
       ifr.srcdoc = srcdoc;
       document.body.appendChild(ifr);
     });
@@ -132,16 +140,13 @@
     const b = document.getElementById('adm-hq-btn'); b.disabled = true; b.innerText = "HTML padh raha hoon...";
     try {
       let loaded = [];
-      // 1. Direct JSON array
       if (raw.startsWith('[')) {
         try { loaded = JSON.parse(raw.replace(/,\s*([\}\]])/g, '$1')).map(normalizeAnyQ).filter(Boolean); } catch (_) {}
       }
-      // 2. Extract JS/JSON quiz array from <script> inside HTML file safely
       if (!loaded.length) {
         const arr = await extractFromSandboxedIframe(raw);
         if (arr.length) loaded = arr.map(normalizeAnyQ).filter(Boolean);
       }
-      // 3. Static HTML DOM parser (Q1.. A).. B).. C).. D).. Ans:..)
       if (!loaded.length) {
         const doc = new DOMParser().parseFromString(raw, 'text/html');
         doc.querySelectorAll('script, style').forEach(el => el.remove());
@@ -170,12 +175,14 @@
         flush();
       }
 
-      if (!loaded.length) throw new Error("Is HTML mein questions nahi mile! Kripya apni HTML file ka code bhejein taaki format check kar sakein.");
+      if (!loaded.length) throw new Error("Is HTML mein questions nahi mile!");
       admTempQs = admTempQs.concat(loaded);
+      const tTitle = document.querySelector('#adm-hq-text')?.value?.match(/<title>(.*?)<\/title>/i);
+      if (tTitle && !V('adm-t-title')) document.getElementById('adm-t-title').value = tTitle[1].trim();
       renderAdmQPreview();
       document.getElementById('adm-hq-text').value = '';
       document.getElementById('adm-hq-file').value = '';
-      alert(`✅ HTML se ${loaded.length} Questions (Images/SVG ke saath) Load Ho Gaye!`);
+      alert(`✅ HTML se ${loaded.length} Questions (Real SVG Shapes aur Sections ke saath) Load Ho Gaye!`);
     } catch (e) {
       alert("❌ " + e.message);
     } finally {
