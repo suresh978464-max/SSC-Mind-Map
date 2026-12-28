@@ -2,8 +2,14 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://suresh978464-max.github.io/SSC-Mind-Map/</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2026-12-28</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://suresh978464-max.github.io/SSC-Mind-Map/about.html</loc>
+    <lastmod>2026-12-28</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
   </url>
 </urlset>
