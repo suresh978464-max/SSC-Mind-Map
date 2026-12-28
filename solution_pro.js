@@ -3,7 +3,7 @@
   const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const escJs = s => String(s || '').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
 
-  // Safe HTML/SVG renderer (Q74/Q75 jaise <br><svg> diagrams ko text ke bajaye asli diagram banayega)
+  // Safe HTML/SVG renderer (<br> aur <svg> ko asli diagram banayega)
   function sanitizeRichHtml(raw) {
     let s = String(raw || '').trim();
     if (!s) return '';
@@ -16,7 +16,6 @@
     return s;
   }
 
-  // Teacher-style step-by-step formatting for Solution & Alternative Point
   function formatTeacherText(raw) {
     const clean = sanitizeRichHtml(raw);
     if (!clean) return '';
@@ -26,14 +25,13 @@
   }
 
   function getSolText(q) {
-    return String(q.solution || q.sol || q.explanation || q.exp || q.detail || '').trim();
+    return String(q.exp || q.solution || q.sol || q.explanation || q.detail || '').trim();
   }
 
   function getAltText(q) {
     return String(q.alternative || q.alt || q.alt_point || q.altPoint || q.shortcut || q.trick || q.key_point || q.keyPoint || '').trim();
   }
 
-  // Scoped CSS for SVG diagrams & clean solution cards
   if (!byId('ssc-sol-pro-css')) {
     document.head.insertAdjacentHTML('beforeend', `<style id="ssc-sol-pro-css">
       .ssc-sol-rich svg { max-width: 100%; height: auto; display: block; margin-top: 8px; background: #fff; border-radius: 10px; padding: 6px; border: 1px solid #e2e8f0; }
@@ -43,7 +41,113 @@
   }
 
   // =========================================================================
-  // 1. STUDENT VIEW: SOLUTIONS & ANSWER KEY (Mock Test Submit hone ke baad)
+  // 1. IMPORTER FIX: JSON / Text se 'exp' aur 'alternative' ko bachakar save karna
+  // =========================================================================
+  function extractExtrasFromRaw(rawInput) {
+    const raw = String(rawInput || '').trim();
+    const list = [];
+    if (!raw) return list;
+
+    // A) JSON format (even with ```json or multiple arrays)
+    if (raw.includes('{') && (raw.includes('"q_en"') || raw.includes('"q"') || raw.includes('"question"'))) {
+      let s = raw.replace(/```json/gi, '').replace(/```/g, '').replace(/\]\s*,?\s*\[/g, ',').trim();
+      const first = s.indexOf('['), last = s.lastIndexOf(']');
+      if (first >= 0 && last > first) s = s.slice(first, last + 1);
+      else if (!s.startsWith('[')) s = '[' + s + ']';
+      s = s.replace(/,\s*([\}\]])/g, '$1');
+
+      let objs = null;
+      try {
+        const p = JSON.parse(s);
+        if (Array.isArray(p)) objs = p;
+      } catch (_) {}
+
+      if (!objs) {
+        objs = [];
+        let depth = 0, inStr = false, isEsc = false, start = -1;
+        for (let i = 0; i < s.length; i++) {
+          const ch = s[i];
+          if (isEsc) { isEsc = false; continue; }
+          if (ch === '\\' && inStr) { isEsc = true; continue; }
+          if (ch === '"') { inStr = !inStr; continue; }
+          if (inStr) continue;
+          if (ch === '{') { if (depth === 0) start = i; depth++; }
+          else if (ch === '}') {
+            depth--;
+            if (depth === 0 && start >= 0) {
+              try { objs.push(JSON.parse(s.slice(start, i + 1).replace(/,\s*\}/g, '}'))); } catch (_) {}
+              start = -1;
+            }
+          }
+        }
+      }
+
+      if (objs && objs.length) {
+        objs.forEach(it => {
+          if (!it) return;
+          const qKey = String(it.q_en || it.q || it.question || it.ques || '').trim();
+          const exp = String(it.exp ?? it.explanation ?? it.solution ?? it.sol ?? it.detail ?? '').trim();
+          const alt = String(it.alternative ?? it.alt ?? it.alt_point ?? it.altPoint ?? it.shortcut ?? it.trick ?? it.key_point ?? '').trim();
+          if (qKey) list.push({ qKey, exp, alt });
+        });
+        return list;
+      }
+    }
+
+    // B) Plain text / Explanation: / Alternative: lines
+    let cur = null, active = null;
+    raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(ln => {
+      const cl = ln.replace(/^[\s✅✔☑✓👉⭐•\-\–—]+/, '').replace(/\*\*/g, '').trim();
+      const qm = cl.match(/^(?:Q(?:ues(?:tion)?)?\.?\s*\d+|प्रश्न\.?\s*\d+|प्र\.?\s*\d+|\d+)(?:\s*[\.\)\:\-–—]\s*|\s+)(.+)/i);
+      const altM = cl.match(/^(?:alternative(?:\s*(?:method|point))?|alt(?:\s*point)?|shortcut|trick|key\s*point|वैकल्पिक(?:\s*(?:तरीका|बिंदु))?|शॉर्टकट|ट्रिक)\s*[:\-–—=>→\.]\s*(.+)$/i);
+      const expM = cl.match(/^(?:explanation|exp|sol(?:ution)?|व्याख्या|हल|विवरण|detail)\s*[:\-–—=>→\.]\s*(.+)$/i);
+
+      if (qm && !/^[A-Da-d1-4][\.\)]/.test(cl)) {
+        if (cur) list.push(cur);
+        cur = { qKey: qm[1].trim(), exp: '', alt: '' };
+        active = null;
+      } else if (altM && cur) {
+        active = 'alt';
+        cur.alt = (cur.alt ? cur.alt + '\n' : '') + altM[1].trim();
+      } else if (expM && cur && expM[1].trim().length > 6) {
+        active = 'exp';
+        cur.exp = (cur.exp ? cur.exp + '\n' : '') + expM[1].trim();
+      } else if (cur && active && !/^(?:\(?[A-Da-d1-4]\)?[\.\)\:]|Ans|Answer|Correct)/i.test(cl)) {
+        cur[active] = (cur[active] ? cur[active] + '\n' : '') + cl;
+      }
+    });
+    if (cur) list.push(cur);
+    return list;
+  }
+
+  const _origAdmParseBlock = window.admParseBlock;
+  if (typeof _origAdmParseBlock === 'function') {
+    window.admParseBlock = function() {
+      const blockEl = byId('adm-q-block');
+      const rawBefore = blockEl ? String(blockEl.value || '') : '';
+      const prevLen = (typeof admTempQs !== 'undefined') ? admTempQs.length : 0;
+      const extras = extractExtrasFromRaw(rawBefore);
+
+      const ret = _origAdmParseBlock.apply(this, arguments);
+
+      if (typeof admTempQs !== 'undefined' && admTempQs.length > prevLen) {
+        const added = admTempQs.slice(prevLen);
+        added.forEach((q, i) => {
+          const qText = String(q.q_en || '').trim();
+          const meta = extras.find(m => m.qKey && qText && (m.qKey === qText || qText.includes(m.qKey.slice(0, 40)))) || extras[i];
+          if (meta) {
+            if (meta.exp && !getSolText(q)) { q.exp = meta.exp; q.solution = meta.exp; }
+            if (meta.alt && !getAltText(q)) { q.alternative = meta.alt; }
+          }
+        });
+        if (window.renderAdmQPreview) renderAdmQPreview();
+      }
+      return ret;
+    };
+  }
+
+  // =========================================================================
+  // 2. STUDENT VIEW: SOLUTIONS & ANSWER KEY (Diagram + Solution + Alt Point)
   // =========================================================================
   let solStatusFilter = 'all';
   let solSectionFilter = 'All';
@@ -61,7 +165,6 @@
     const qs = (typeof activeQuestions !== 'undefined' && Array.isArray(activeQuestions)) ? activeQuestions : [];
     const ansArr = (typeof userAnswers !== 'undefined' && Array.isArray(userAnswers)) ? userAnswers : [];
 
-    // Header
     const hdr = qm.firstElementChild;
     if (hdr) {
       hdr.className = "rwa-header text-white px-4 py-3.5 flex items-center gap-3 shrink-0 shadow";
@@ -72,7 +175,6 @@
         <h3 class="font-extrabold text-base">Solutions & Answer Key</h3>`;
     }
 
-    // Counts for filters
     let cAll = qs.length, cCor = 0, cWrg = 0, cSkp = 0;
     const secs = [];
     qs.forEach((q, i) => {
@@ -86,7 +188,6 @@
 
     if (solSectionFilter !== 'All' && !secs.includes(solSectionFilter)) solSectionFilter = 'All';
 
-    // Top Filter Bar (All / Correct / Wrong / Skipped)
     if (qp) {
       qp.className = "bg-white border-b px-3 py-2.5 flex gap-2 overflow-x-auto no-scrollbar shrink-0";
       const tabs = [
@@ -100,7 +201,6 @@
       ).join('');
     }
 
-    // Filter questions
     const list = qs.map((q, idx) => {
       const u = ansArr[idx];
       const status = (u === null || u === undefined) ? 'skipped' : (Number(u) === Number(q.ans) ? 'correct' : 'wrong');
@@ -111,7 +211,6 @@
       return true;
     });
 
-    // Optional Subject Pills
     let bodyHtml = '';
     if (secs.length > 1) {
       bodyHtml += `<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
@@ -176,7 +275,6 @@
             Right Answer: ${rightLetter}) ${sanitizeRichHtml(rightOptText)}
           </div>
 
-          <!-- Teacher-style Solution Box -->
           <div class="bg-sky-50/90 border border-sky-200 border-l-4 border-l-sky-600 rounded-xl p-3 space-y-1">
             <p class="text-xs font-extrabold text-sky-900 flex items-center gap-1.5">👨‍🏫 Solution (सरल भाषा में हल)</p>
             <div class="ssc-sol-rich text-[12.5px] text-slate-800 leading-relaxed">
@@ -184,7 +282,6 @@
             </div>
           </div>
 
-          <!-- Alternative Point / Exam Trick Box -->
           ${altTxt ? `
           <div class="bg-amber-50/90 border border-amber-200 border-l-4 border-l-amber-500 rounded-xl p-3 space-y-1">
             <p class="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">⚡ Alternative Point / Short Trick</p>
@@ -208,7 +305,7 @@
   };
 
   // =========================================================================
-  // 2. ADMIN QUIZ BUILDER: MANUAL + BULK + 1-CLICK AI SOLUTION & ALT POINT
+  // 3. ADMIN PANEL: MANUAL FIELDS + PREVIEW EDIT BOXES + AI GENERATOR
   // =========================================================================
   function injectAdminSingleQFields() {
     const ansSel = byId('adm-q-ans');
@@ -221,7 +318,6 @@
   }
   injectAdminSingleQFields();
 
-  // Wrap single question Add button so Solution & Alternative Point save smoothly
   const _origAddOneQ = window.admAddOneQ;
   if (typeof _origAddOneQ === 'function') {
     window.admAddOneQ = function() {
@@ -231,8 +327,8 @@
       _origAddOneQ.apply(this, arguments);
       if (typeof admTempQs !== 'undefined' && admTempQs.length > prevLen) {
         const lastQ = admTempQs[admTempQs.length - 1];
-        if (solVal) lastQ.solution = solVal;
-        if (altVal) lastQ.alternative = altVal;
+        if (solVal) { lastQ.exp = solVal; lastQ.solution = solVal; }
+        if (altVal) { lastQ.alternative = altVal; }
         if (byId('adm-q-sol')) byId('adm-q-sol').value = '';
         if (byId('adm-q-alt')) byId('adm-q-alt').value = '';
         if (window.renderAdmQPreview) renderAdmQPreview();
@@ -240,7 +336,6 @@
     };
   }
 
-  // Add AI Auto-Generator button inside Quiz Builder Studio Bar
   function injectAiSolButton() {
     injectAdminSingleQFields();
     const bar = byId('qp-studio-bar');
@@ -255,7 +350,6 @@
   }
   injectAiSolButton();
 
-  // Ensure every preview card has editable Solution & Alternative Point boxes (even if old quiz_pro.js is active)
   function attachPreviewSolBoxes() {
     const box = byId('adm-q-preview');
     if (!box || typeof admTempQs === 'undefined') return;
@@ -268,12 +362,11 @@
       const idx = parseInt(m[1]);
       const q = admTempQs[idx];
       if (!q) return;
-      // Avoid duplicate if quiz_pro.js already rendered textareas for solution/alternative
       if (card.querySelector(`textarea[oninput*="admTempQs[${idx}].solution"]`)) return;
       card.insertAdjacentHTML('beforeend', `
         <div data-ssc-sol-wrap="1" class="grid grid-cols-1 gap-1 pt-1.5 mt-1 border-t border-slate-200">
-          <textarea rows="2" oninput="admTempQs[${idx}].solution=this.value" placeholder="👨‍🏫 Solution (Teacher jaise aasan bhasha mein hal)..." class="w-full px-2 py-1 rounded-lg border border-sky-200 bg-sky-50/70 text-[10px] text-slate-800">${esc(getSolText(q))}</textarea>
-          <textarea rows="1" oninput="admTempQs[${idx}].alternative=this.value" placeholder="⚡ Alternative Point / Short Trick / Extra Fact..." class="w-full px-2 py-1 rounded-lg border border-amber-200 bg-amber-50/70 text-[10px] text-amber-950">${esc(getAltText(q))}</textarea>
+          <textarea rows="2" oninput="admTempQs[${idx}].exp=this.value;admTempQs[${idx}].solution=this.value" placeholder="👨‍🏫 Solution (exp) yahan likhein..." class="w-full px-2 py-1 rounded-lg border border-sky-200 bg-sky-50/70 text-[10px] text-slate-800">${esc(getSolText(q))}</textarea>
+          <textarea rows="1" oninput="admTempQs[${idx}].alternative=this.value" placeholder="⚡ Alternative Point / Short Trick..." class="w-full px-2 py-1 rounded-lg border border-amber-200 bg-amber-50/70 text-[10px] text-amber-950">${esc(getAltText(q))}</textarea>
         </div>
       `);
     });
@@ -288,7 +381,6 @@
     };
   }
 
-  // 1-Click AI Generator: Teacher-Style Simple Solution + Alternative Point
   window.qpGenerateAiSolutions = async function() {
     if (typeof admTempQs === 'undefined' || !admTempQs.length) return alert("Pehle questions load karein!");
     if (typeof callApi !== 'function') return alert("AI API helper (callApi) available nahi hai!");
@@ -315,9 +407,9 @@
         }));
 
         const prompt = `You are a friendly Indian SSC teacher. For each MCQ below, write:
-1) "solution": Step-by-step, crystal-clear explanation in simple Hindi/Hinglish just like a teacher explains in class.
+1) "exp": Step-by-step, crystal-clear explanation in simple Hindi/Hinglish just like a teacher explains in class.
 2) "alternative": 1 helpful Alternative Point, Shortcut Trick, or Important Related Exam Fact in simple Hindi/Hinglish.
-Return ONLY a valid JSON array with no markdown: [{"idx":0,"solution":"...","alternative":"..."}]\n\nMCQs:\n${JSON.stringify(payload)}`;
+Return ONLY a valid JSON array with no markdown: [{"idx":0,"exp":"...","alternative":"..."}]\n\nMCQs:\n${JSON.stringify(payload)}`;
 
         try {
           const res = await callApi({ action: "ai", prompt: prompt.slice(0, 3800) }, 50000);
@@ -328,8 +420,10 @@ Return ONLY a valid JSON array with no markdown: [{"idx":0,"solution":"...","alt
               arr.forEach(it => {
                 const target = admTempQs[Number(it.idx)];
                 if (target) {
-                  if (it.solution && !getSolText(target)) target.solution = String(it.solution).trim();
-                  if (it.alternative && !getAltText(target)) target.alternative = String(it.alternative).trim();
+                  const eTxt = String(it.exp || it.solution || '').trim();
+                  const aTxt = String(it.alternative || it.alt || '').trim();
+                  if (eTxt && !getSolText(target)) { target.exp = eTxt; target.solution = eTxt; }
+                  if (aTxt && !getAltText(target)) { target.alternative = aTxt; }
                   done++;
                 }
               });
@@ -338,7 +432,7 @@ Return ONLY a valid JSON array with no markdown: [{"idx":0,"solution":"...","alt
         } catch (_) {}
       }
       if (window.renderAdmQPreview) renderAdmQPreview();
-      alert(`✅ ${done} Questions ke Teacher-Style Solutions aur Alternative Points add ho gaye! Ab 'Publish Quiz' par click karke save karein.`);
+      alert(`✅ ${done} Questions ke Teacher Solutions aur Alternative Points add ho gaye! Ab 'Publish Quiz' dabayein.`);
     } finally {
       if (btn) { btn.disabled = false; btn.innerText = oldTxt || '👨‍🏫 AI Teacher Solutions + Alt Points'; }
     }
