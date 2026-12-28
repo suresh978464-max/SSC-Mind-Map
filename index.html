@@ -70,7 +70,24 @@
     body.dark-ui{background:#0f172a;color:#f1f5f9}
     body.dark-ui .card-ui{background:#1e293b!important;border-color:#334155!important;color:#f1f5f9!important}
     html.ssc-authed #auth-gate{display:none!important}
-    .ssc-sol-rich svg,#quiz-body svg{max-width:100%;height:auto;display:block;margin:8px auto;background:#fff;border-radius:10px;padding:6px;border:1px solid #e2e8f0}
+    .ssc-sol-rich svg,#quiz-body svg{max-width:100%;height:auto;display:block;margin:8px auto;background:#fff;border-radius:10px;padding:6px;border:1px solid #e2e8f0}/* ===== SOLUTIONS & ALT POINTS: BIGGER + BOLD TEXT ===== */
+#ef-res-body .ef-rich,
+#quiz-body .ssc-sol-rich {
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  line-height: 1.75 !important;
+  color: #0f172a !important;
+}
+#ef-res-body .border-l-4 > p,
+#quiz-body .border-l-4 > p {
+  font-size: 15.5px !important;
+  font-weight: 800 !important;
+  margin-bottom: 6px !important;
+}
+#ef-res-body .border-l-4,
+#quiz-body .border-l-4 {
+  padding: 14px !important;
+}
   </style>
   <script>if(localStorage.getItem('ssc_logged_in')==='1')document.documentElement.classList.add('ssc-authed');</script>
 </head>
