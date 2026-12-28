@@ -157,3 +157,20 @@
 
   renderTopBatches();
 })();
+const wSt = document.createElement('style');
+  wSt.textContent = `
+    body:not(.dark-ui), #main-scroll, #tab-home, #tab-batches, #tab-tests, #tab-profile, #listModal, #courseModal {
+      background: #ffffff !important;
+    }
+    .hd-card {
+      background: #ffffff !important;
+      border: 1px solid #eceef2 !important;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04) !important;
+    }
+    footer.hd-nav-bar {
+      background: #ffffff !important;
+      border: 1px solid #eceef2 !important;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.09) !important;
+    }
+  `;
+  document.head.appendChild(wSt);
