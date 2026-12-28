@@ -18,22 +18,198 @@ window.showQuizToast = function(msg, bg) {
   el.innerText = msg; clearTimeout(el._tm); el._tm = setTimeout(() => el.classList.add('hidden'), 1800);
 };
 (function() {
+  const byId = id => document.getElementById(id);
   const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const escJs = s => String(s || '').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
 
   let rpTest = null, rpPos = 2, rpNeg = 0.25, rpQTimes = [], rpElapsed = 0, rpNeedsSave = false;
   let rpLeaderboard = [], rpRankInfo = { rank: 1, total: 1, percentile: 100 };
+  let solStatusFilter = 'all', solSectionFilter = 'All';
+
+  function sanitizeRichHtml(raw) {
+    let s = String(raw || '').trim();
+    if (!s) return '';
+    if (!/<(?:br|b|strong|i|em|u|sup|sub|p|div|span|ul|ol|li|img|svg)\b/i.test(s)) {
+      return esc(s).replace(/\r?\n/g, '<br>');
+    }
+    s = s.replace(/<\s*(script|iframe|object|embed|style|link)[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, '');
+    s = s.replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    s = s.replace(/javascript\s*:/gi, '');
+    return s.replace(/\r?\n/g, '<br>');
+  }
+
+  function formatTeacherText(raw) {
+    const clean = sanitizeRichHtml(raw);
+    if (!clean) return '';
+    return clean
+      .replace(/(?:^|<br>)\s*((?:Step\s*\d+|स्टेप\s*\d+|Trick|Formula|Shortcut|Note|Important|Concept|Rule|उत्तर|हल|नियम|सूत्र|ट्रिक|शॉर्टकट|स्मार्ट\s*ट्रिक|टीचर\s*फॉर्मूला|उदाहरण|तुलना|ध्यान\s*दें)\s*[^:<]{0,25}:)/gi, '<br><b class="text-slate-900">$1</b>')
+      .replace(/^<br>/, '');
+  }
+
+  function ensureSolCss() {
+    if (!byId('ssc-sol-pro-css')) {
+      document.head.insertAdjacentHTML('beforeend', `<style id="ssc-sol-pro-css">
+        .ssc-sol-rich svg { max-width: 100%; height: auto; display: block; margin: 8px auto; background: #fff; border-radius: 10px; padding: 6px; border: 1px solid #e2e8f0; }
+      </style>`);
+    }
+  }
 
   function fmtHMS(sec) {
     sec = Math.max(0, Math.floor(sec || 0));
     return `${String(Math.floor(sec/3600)).padStart(2,'0')}:${String(Math.floor((sec%3600)/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;
   }
   function fmtMin(sec) { return ((Math.max(0, Number(sec) || 0)) / 60).toFixed(2) + ' min'; }
-  function getSecs(qs) { const s = []; (qs || []).forEach(q => { const x = q.section || 'General'; if (!s.includes(x)) s.push(x); }); return s; }
+  function getSecs(qs) { const s = []; (qs || []).forEach(q => { const x = q.section || q.sec || 'General'; if (!s.includes(x)) s.push(x); }); return s; }
   function uidOf() { return (currentUser && currentUser.uid) ? currentUser.uid : 'guest'; }
   function locKey(testId) { return `ssc_att_${testId}_${uidOf()}`; }
   function getLocalAtt(testId) { try { return JSON.parse(localStorage.getItem(locKey(testId)) || 'null'); } catch(_) { return null; } }
   function setLocalAtt(testId, data) { try { localStorage.setItem(locKey(testId), JSON.stringify(data)); } catch(_) {} }
+
+  // Direct Solutions & Answer Key Renderer (No other file can overwrite this!)
+  window.sscOpenSolutionsPro = function(statusFilter, secFilter) {
+    ensureSolCss();
+    if (statusFilter) solStatusFilter = statusFilter;
+    if (secFilter) solSectionFilter = secFilter;
+
+    const qm = byId('quizModal');
+    const qb = byId('quiz-body');
+    const qp = byId('quiz-palette');
+    const qf = byId('quiz-footer');
+    if (!qm || !qb) return;
+
+    const qs = (typeof activeQuestions !== 'undefined' && Array.isArray(activeQuestions)) ? activeQuestions : [];
+    const ansArr = (typeof userAnswers !== 'undefined' && Array.isArray(userAnswers)) ? userAnswers : [];
+
+    const hdr = qm.firstElementChild;
+    if (hdr) {
+      hdr.className = "rwa-header text-white px-4 py-3.5 flex items-center gap-3 shrink-0 shadow";
+      hdr.innerHTML = `<button type="button" onclick="openRwaResultView('Overall')" class="p-1 bg-white/20 rounded-full"><i data-lucide="arrow-left" class="w-5 h-5"></i></button><h3 class="font-extrabold text-base">Solutions & Answer Key</h3>`;
+    }
+
+    let cAll = qs.length, cCor = 0, cWrg = 0, cSkp = 0;
+    const secs = getSecs(qs);
+    qs.forEach((q, i) => {
+      const u = ansArr[i];
+      if (u === null || u === undefined) cSkp++;
+      else if (Number(u) === Number(q.ans)) cCor++;
+      else cWrg++;
+    });
+
+    if (solSectionFilter !== 'All' && !secs.includes(solSectionFilter)) solSectionFilter = 'All';
+
+    if (qp) {
+      qp.className = "bg-white border-b px-3 py-2.5 flex gap-2 overflow-x-auto no-scrollbar shrink-0";
+      const tabs = [
+        ['all', `All (${cAll})`, 'bg-[#3b5bdb] text-white'],
+        ['correct', `✅ Correct (${cCor})`, 'bg-emerald-600 text-white'],
+        ['wrong', `❌ Wrong (${cWrg})`, 'bg-rose-600 text-white'],
+        ['skipped', `⚪ Skipped (${cSkp})`, 'bg-slate-700 text-white']
+      ];
+      qp.innerHTML = tabs.map(([k, lbl, actCls]) =>
+        `<button type="button" onclick="window.sscOpenSolutionsPro('${k}','${escJs(solSectionFilter)}')" class="px-3.5 py-1.5 rounded-xl text-xs font-extrabold shrink-0 border ${solStatusFilter === k ? actCls + ' border-transparent shadow-sm' : 'bg-slate-100 text-slate-700 border-slate-200'}">${lbl}</button>`
+      ).join('');
+    }
+
+    const list = qs.map((q, idx) => {
+      const u = ansArr[idx];
+      const status = (u === null || u === undefined) ? 'skipped' : (Number(u) === Number(q.ans) ? 'correct' : 'wrong');
+      return { q, idx, u, status, sec: (q.section || q.sec || 'General').trim() };
+    }).filter(item => {
+      if (solStatusFilter !== 'all' && item.status !== solStatusFilter) return false;
+      if (solSectionFilter !== 'All' && item.sec !== solSectionFilter) return false;
+      return true;
+    });
+
+    let bodyHtml = '';
+    if (secs.length > 1) {
+      bodyHtml += `<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+        ${['All', ...secs].map(s => `<button type="button" onclick="window.sscOpenSolutionsPro('${solStatusFilter}','${escJs(s)}')" class="px-3 py-1 rounded-full text-[11px] font-bold shrink-0 border ${solSectionFilter===s ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200'}">${esc(s)}</button>`).join('')}
+      </div>`;
+    }
+
+    if (!list.length) {
+      bodyHtml += `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs font-bold text-slate-500">Is filter mein koi question nahi mila.</div>`;
+    } else {
+      bodyHtml += list.map(({ q, idx, u, status, sec }) => {
+        const opts = q.opts_en || q.options || [];
+        const rightIdx = Number(q.ans ?? 0);
+        const rightLetter = String.fromCharCode(65 + rightIdx);
+        const rightOptText = (q.opts_svg && q.opts_svg[rightIdx]) ? q.opts_svg[rightIdx] : (opts[rightIdx] || '');
+
+        const statusBadge = status === 'correct'
+          ? `<span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">✅ +${rpPos}</span>`
+          : status === 'wrong'
+          ? `<span class="text-[11px] font-extrabold text-rose-700 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-full">❌ -${rpNeg}</span>`
+          : `<span class="text-[11px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full">⚪ Skipped (0)</span>`;
+
+        const qEnHtml = sanitizeRichHtml(q.q_en || q.q || '');
+        const qSvgHtml = (q.svg && !qEnHtml.includes('<svg')) ? `<div class="mt-2">${sanitizeRichHtml(q.svg)}</div>` : '';
+        const qHiHtml = (q.q_hi && q.q_hi.trim() && q.q_hi.trim() !== (q.q_en || '').trim())
+          ? `<div class="text-[13px] text-slate-700 mt-1.5 pt-1.5 border-t border-dashed border-slate-200">${sanitizeRichHtml(q.q_hi)}</div>` : '';
+
+        const optsHtml = opts.map((o, oi) => {
+          const isRight = oi === rightIdx;
+          const isUserWrong = (u !== null && u !== undefined && Number(u) === oi && !isRight);
+          let cls = 'bg-slate-50 border-slate-200 text-slate-800', tag = '';
+          if (isRight) {
+            cls = 'bg-emerald-50 border-emerald-500 text-emerald-950 font-bold';
+            tag = `<span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full shrink-0">✓ Right</span>`;
+          } else if (isUserWrong) {
+            cls = 'bg-rose-50 border-rose-400 text-rose-950 font-bold';
+            tag = `<span class="text-[10px] font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full shrink-0">✗ Your Ans</span>`;
+          }
+          const optContent = (q.opts_svg && q.opts_svg[oi]) ? q.opts_svg[oi] : o;
+          return `<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs ${cls}">
+            <div class="ssc-sol-rich leading-snug"><b class="mr-1">${String.fromCharCode(65 + oi)})</b> ${sanitizeRichHtml(optContent)}</div>
+            ${tag}
+          </div>`;
+        }).join('');
+
+        const solTxt = String(q.exp || q.solution || q.sol || q.explanation || q.detail || '').trim();
+        const altTxt = String(q.alternative || q.alt || q.alt_point || q.altPoint || q.shortcut || q.trick || q.key_point || q.keyPoint || '').trim();
+        const isMR = /math|गणित|reason|रीजनिंग|numeric/i.test(sec);
+        const boxTitle = isMR ? '👨‍🏫 टीचर सॉल्यूशन (Step-by-Step + Trick)' : '📚 महत्वपूर्ण वैकल्पिक बिंदु (Extra Exam Points)';
+
+        return `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-extrabold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2.5 py-0.5 rounded-full">${esc(sec)}</span>
+            ${statusBadge}
+          </div>
+          <div class="ssc-sol-rich text-[14px] font-bold text-slate-900 leading-relaxed">
+            <span class="text-[#2740a8] mr-1">Q${idx + 1}.</span>${qEnHtml}${qSvgHtml}${qHiHtml}
+          </div>
+          <div class="space-y-1.5">${optsHtml}</div>
+          <div class="ssc-sol-rich text-xs font-extrabold text-emerald-700 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-2">
+            Right Answer: ${rightLetter}) ${sanitizeRichHtml(rightOptText)}
+          </div>
+          <div class="${isMR ? 'bg-amber-50/90 border-amber-200 border-l-amber-500' : 'bg-sky-50/90 border-sky-200 border-l-sky-600'} border border-l-4 rounded-xl p-3 space-y-1">
+            <p class="text-xs font-extrabold ${isMR ? 'text-amber-950' : 'text-sky-900'}">${boxTitle}</p>
+            <div class="ssc-sol-rich text-[12.5px] text-slate-800 leading-relaxed">
+              ${solTxt ? formatTeacherText(solTxt) : '<span class="text-slate-400 italic">Is prashn mein solution save nahi hai — naya Mock (exp ke sath) import/publish karein.</span>'}
+            </div>
+          </div>
+          ${altTxt ? `
+          <div class="bg-amber-50/90 border border-amber-200 border-l-4 border-l-amber-500 rounded-xl p-3 space-y-1">
+            <p class="text-xs font-extrabold text-amber-950">⚡ Alternative Point / Short Trick</p>
+            <div class="ssc-sol-rich text-[12.5px] text-amber-950 leading-relaxed">${formatTeacherText(altTxt)}</div>
+          </div>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    qb.className = "flex-1 p-3.5 pb-24 overflow-y-auto space-y-3.5 bg-[#f4f6fb]";
+    qb.innerHTML = bodyHtml;
+
+    if (qf) {
+      qf.className = "p-3 bg-white border-t grid grid-cols-2 gap-2.5 shrink-0 shadow-[0_-4px_12px_rgba(15,23,42,0.05)]";
+      qf.innerHTML = `
+        <button type="button" onclick="openRwaResultView('Overall')" class="w-full bg-slate-100 border border-slate-300 text-slate-800 py-3 rounded-xl text-xs font-extrabold">← Back to Result</button>
+        <button type="button" onclick="goBack()" class="w-full bg-[#3b5bdb] text-white py-3 rounded-xl text-xs font-extrabold shadow-md">Close Test</button>`;
+    }
+    if (window.lucide) lucide.createIcons();
+  };
+  window.openRwaSolutions = window.sscOpenSolutionsPro;
 
   // Track real per-question time every second during active quiz
   setInterval(() => {
@@ -164,7 +340,9 @@ window.showQuizToast = function(msg, bg) {
     rpLeaderboard = rows;
     rpRankInfo = { rank, total, percentile };
     updateLeaderboardAndRankUI();
-  }function updateLeaderboardAndRankUI() {
+  }
+
+  function updateLeaderboardAndRankUI() {
     if ($('rp-rank-val')) $('rp-rank-val').innerHTML = `${rpRankInfo.rank} <span class="text-[11px] font-semibold text-slate-400">/ ${rpRankInfo.total}</span>`;
     if ($('rp-pct-val')) $('rp-pct-val').innerText = `${rpRankInfo.percentile}%`;
     const box = $('rp-top10-box');
@@ -220,7 +398,7 @@ window.showQuizToast = function(msg, bg) {
     qs.forEach((q, i) => {
       const u = userAnswers[i], qt = Number(rpQTimes[i] || 0), ok = u !== null && Number(u) === Number(q.ans);
       if (u === null) ovS++; else if (ok) ovC++; else ovW++;
-      if (secFilter !== 'Overall' && (q.section || 'General') !== secFilter) return;
+      if (secFilter !== 'Overall' && (q.section || q.sec || 'General') !== secFilter) return;
       tot++;
       if (u === null) { s++; tSkp += qt; }
       else if (ok) { c++; tCor += qt; }
@@ -235,11 +413,10 @@ window.showQuizToast = function(msg, bg) {
     const ovMax = Math.round((qs.length * rpPos) * 100) / 100;
     const ovAcc = (ovC + ovW) > 0 ? Math.round((ovC / (ovC + ovW)) * 100) : 0;
 
-    // Subject-Wise Analysis table rows (Photo 1 exact layout)
     const secRows = secs.map(sec => {
       let st = 0, sc = 0, sw = 0;
       qs.forEach((q, i) => {
-        if ((q.section || 'General') !== sec) return;
+        if ((q.section || q.sec || 'General') !== sec) return;
         st++;
         const u = userAnswers[i];
         if (u !== null) { if (Number(u) === Number(q.ans)) sc++; else sw++; }
@@ -305,7 +482,7 @@ window.showQuizToast = function(msg, bg) {
       </div>`;
 
     $('quiz-footer').className = "p-3 bg-white border-t shrink-0";
-    $('quiz-footer').innerHTML = `<button onclick="openRwaSolutions('all')" class="w-full bg-[#3b5bdb] text-white py-3 rounded-xl text-sm font-extrabold shadow-md">View Solutions</button>`;
+    $('quiz-footer').innerHTML = `<button type="button" onclick="window.sscOpenSolutionsPro('all')" class="w-full bg-[#3b5bdb] text-white py-3 rounded-xl text-sm font-extrabold shadow-md">View Solutions</button>`;
     lucide.createIcons();
 
     saveAttemptAndFetchLeaderboard(ovScore, ovC, ovW, ovS, ovAcc, ovMax);
