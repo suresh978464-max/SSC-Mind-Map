@@ -3,10 +3,74 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SSC MIND MAP</title>
+  <title>SSC MIND MAP — Founder Suresh Choudhary | CEO Manasvi Choudhary</title>
   <meta name="google-site-verification" content="kpzkW_ZbYQSSxQqSCwPnKVTuOPhCYf0PGkcZY4gTYO8" />
-  <meta name="description" content="SSC MIND MAP - SSC CGL, SSC CHSL, SSC GD, Delhi Police, SSC MTS & Railway Exam Coaching. Free Weekly Tests, Free PDF Notes, Paid Batches & Test Series." />
-  <meta name="keywords" content="SSC MIND MAP, SSC CGL, SSC CHSL, SSC GD, Delhi Police, SSC MTS, Railway Exams, Free PDF, Mock Test" />
+  <meta name="description" content="SSC MIND MAP is an online competitive exam coaching platform founded by Suresh Choudhary with CEO Manasvi Choudhary. Free Weekly Tests, Paid Test Series, Free PDF Notes &amp; Batches for SSC CGL, CHSL, GD, Delhi Police, MTS &amp; Railway." />
+  <meta name="keywords" content="SSC MIND MAP, SSC Mind Map Founder Suresh Choudhary, SSC Mind Map CEO Manasvi Choudhary, SSC CGL, SSC CHSL, SSC GD, Delhi Police, SSC MTS, Railway Exams, Free PDF, Mock Test" />
+  <meta name="author" content="Suresh Choudhary" />
+  <meta property="og:title" content="SSC MIND MAP — Founder: Suresh Choudhary | CEO: Manasvi Choudhary" />
+  <meta property="og:description" content="Official SSC MIND MAP learning platform. Founder: Suresh Choudhary. CEO: Manasvi Choudhary. Best mock tests, PDFs &amp; courses for SSC, Delhi Police &amp; Railway exams." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://suresh978464-max.github.io/SSC-Mind-Map/" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": ["EducationalOrganization", "Organization"],
+        "@id": "https://suresh978464-max.github.io/SSC-Mind-Map/#organization",
+        "name": "SSC MIND MAP",
+        "alternateName": ["SSC Mind Map", "SSCMindMap"],
+        "url": "https://suresh978464-max.github.io/SSC-Mind-Map/",
+        "description": "SSC MIND MAP is an Indian online coaching platform for SSC CGL, CHSL, GD, Delhi Police, MTS, and Railway exams, founded by Suresh Choudhary with Manasvi Choudhary as Chief Executive Officer (CEO).",
+        "founder": {
+          "@type": "Person",
+          "name": "Suresh Choudhary",
+          "jobTitle": "Founder"
+        },
+        "employee": [
+          {
+            "@type": "Person",
+            "name": "Suresh Choudhary",
+            "jobTitle": "Founder"
+          },
+          {
+            "@type": "Person",
+            "name": "Manasvi Choudhary",
+            "jobTitle": "Chief Executive Officer (CEO)"
+          }
+        ],
+        "email": "suresh978464@gmail.com",
+        "address": {
+          "@type": "PostalAddress",
+          "addressRegion": "Rajasthan",
+          "addressCountry": "IN"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Who is the Founder of SSC MIND MAP?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Suresh Choudhary is the Founder of SSC MIND MAP."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Who is the CEO of SSC MIND MAP?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Manasvi Choudhary is the CEO (Chief Executive Officer) of SSC MIND MAP."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -16,7 +80,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
-    body{font-family:'Inter',sans-serif;background:#f4f6fb;-webkit-tap-highlight-color:transparent;user-select:none}
+    body{font-family:'Inter',sans-serif;background:#ffffff;-webkit-tap-highlight-color:transparent;user-select:none}
     .no-scrollbar::-webkit-scrollbar{display:none}.no-scrollbar{-ms-overflow-style:none;scrollbar-width:none}
     .rwa-header{background:linear-gradient(135deg,#2b44b8 0%,#1a2e8a 100%)}
     body.dark-ui{background:#0f172a;color:#f1f5f9}
@@ -25,7 +89,7 @@
   </style>
   <script>if(localStorage.getItem('ssc_logged_in')==='1')document.documentElement.classList.add('ssc-authed');</script>
 </head>
-<body class="w-full h-screen bg-[#f4f6fb] overflow-hidden flex flex-col">
+<body class="w-full h-screen bg-white overflow-hidden flex flex-col">
 
   <!-- LIVE NOTIFICATION TOAST -->
   <div id="live-toast" onclick="openNotifications()" class="hidden fixed top-14 inset-x-3 bg-[#1a2e8a] text-white px-4 py-3 rounded-2xl shadow-2xl z-50 flex items-center justify-between border border-indigo-400">
@@ -54,6 +118,10 @@
         <button onclick="switchGate('register')" class="w-full bg-white border-2 border-[#3b5bdb] text-[#3b5bdb] font-bold py-3 rounded-xl text-sm">Register (New Student OTP)</button>
         <button onclick="forgotPassword()" class="w-full text-center text-xs text-slate-500 font-semibold">Forgot Password? Reset via Email</button>
         <a href="https://github.com/suresh978464-max/SSC-Mind-Map/releases/download/latest-apk/SSC-MIND-MAP.apk" target="_blank" class="block w-full text-center bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs shadow">📲 Download Android App (APK)</a>
+        <div class="pt-2 text-center text-[11px] text-slate-600 space-y-1">
+          <p><b>SSC MIND MAP</b> • Founder: <b>Suresh Choudhary</b> | CEO: <b>Manasvi Choudhary</b></p>
+          <a href="about.html" class="text-[#3b5bdb] font-bold underline">About SSC MIND MAP &amp; Leadership →</a>
+        </div>
       </div>
       <div id="gate-register-box" class="hidden space-y-2.5">
         <div id="gate-reg-step1" class="space-y-2.5">
@@ -174,10 +242,8 @@
         <button onclick="openTestsByTag('All')" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400" data-tab="tests"><i data-lucide="clipboard-list" class="w-5 h-5"></i><span class="text-[10px] font-medium">Tests</span></button>
         <button onclick="switchTab('profile')" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400" data-tab="profile"><i data-lucide="user" class="w-5 h-5"></i><span class="text-[10px] font-medium">Profile</span></button>
       </nav>
-    </footer>
-
-    <!-- MODALS -->
-    <div id="courseModal" class="hidden fixed inset-0 bg-[#f4f6fb] z-40 flex flex-col">
+    </footer><!-- MODALS -->
+    <div id="courseModal" class="hidden fixed inset-0 bg-white z-40 flex flex-col">
       <div class="rwa-header text-white px-4 py-3.5 flex items-center gap-3 shrink-0 shadow"><button onclick="goBack()" class="p-1 bg-white/15 rounded-full"><i data-lucide="arrow-left" class="w-5 h-5"></i></button><h3 class="font-bold text-base">Course</h3></div>
       <div id="cm-tabs" class="flex gap-2 px-4 py-2.5 bg-white border-b shrink-0"></div>
       <div id="cm-scroll" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
@@ -209,7 +275,7 @@
       </div>
     </div>
 
-    <div id="listModal" class="hidden fixed inset-0 bg-[#f4f6fb] z-40 flex flex-col">
+    <div id="listModal" class="hidden fixed inset-0 bg-white z-40 flex flex-col">
       <div class="rwa-header text-white px-4 py-3.5 flex items-center gap-3 shrink-0 shadow"><button onclick="goBack()" class="p-1.5 bg-white/15 rounded-full"><i data-lucide="arrow-left" class="w-5 h-5"></i></button><h3 id="list-modal-title" class="font-bold text-base truncate">Content</h3></div>
       <div id="list-modal-scroll" class="flex-1 overflow-y-auto p-4"><div id="list-modal-body" class="space-y-3"></div></div>
     </div>
@@ -357,17 +423,20 @@
   <script src="pay_fix.js?v=1"></script>
   <script src="batch_students.js?v=1"></script>
   <script src="quiz_pro.js?v=1"></script>
-  <script src="result_pro.js?v=1"></script>
-  <script src="auto_unlock.js?v=1"></script>
+  <script src="result_pro.js?v=2"></script>
+  <script src="auto_unlock.js?v=3"></script>
   <script src="policies.js?v=2"></script>
   <script src="content_guard.js?v=1"></script>
   <script src="course_ui.js?v=1"></script>
-  
   <script src="pdf_quiz.js?v=2"></script>
   <script src="parse_fix.js?v=5"></script>
   <script src="html_media_fix.js?v=4"></script>
   <script src="pyq_series.js?v=1"></script>
   <script src="quiz_ui_pro.js?v=4"></script>
-  <script src="boot_fix.js?v=1"></script><script src="exam_fix.js?v=3"></script><script src="smooth_pro.js?v=1"></script><script src="dashboard_hd.js?v=2"></script>
+  <script src="boot_fix.js?v=1"></script>
+  <script src="exam_fix.js?v=3"></script>
+  <script src="first_attempt.js?v=1"></script>
+  <script src="smooth_pro.js?v=1"></script>
+  <script src="dashboard_hd.js?v=2"></script>
 </body>
 </html>
