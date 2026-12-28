@@ -2,7 +2,7 @@
   const MEDIA_TAG_RX = /<(?:img|svg|br|b|strong|i|u|sup|sub|table)\b/i;
 
   if (!document.getElementById('ssc-media-css')) {
-    document.head.insertAdjacentHTML('beforeend', `<style id="ssc-media-css">#quiz-body svg,#adm-q-preview svg{max-width:100%;height:auto;display:inline-block;margin:6px 0}#quiz-body img,#adm-q-preview img{max-width:100%;max-height:240px;border-radius:10px;margin:6px 0;object-fit:contain;background:#fff}</style>`);
+    document.head.insertAdjacentHTML('beforeend', `<style id="ssc-media-css">#quiz-body svg,#adm-q-preview svg,#ef-res-body svg{max-width:100%;height:auto;display:inline-block;margin:6px 0;background:#fff;border-radius:8px;padding:4px}#quiz-body img,#adm-q-preview img,#ef-res-body img{max-width:100%;max-height:240px;border-radius:10px;margin:6px 0;object-fit:contain;background:#fff}</style>`);
   }
 
   function toDirectImgUrl(u) {
@@ -40,7 +40,7 @@
   if (anchor && !document.getElementById('adm-hq-card')) {
     anchor.insertAdjacentHTML('beforebegin', `
       <div id="adm-hq-card" class="bg-gradient-to-r from-amber-50 to-orange-50 border-2 border-orange-300 p-3 rounded-xl space-y-2">
-        <p class="font-extrabold text-xs text-orange-900">🌐 HTML File / HTML Code → Mock Test (Images & SVG)</p>
+        <p class="font-extrabold text-xs text-orange-900">🌐 HTML File / HTML Code → Mock Test (Images, SVG & Solutions)</p>
         <input id="adm-hq-file" type="file" accept=".html,.htm,.txt,.json" onchange="admReadHtmlFile(this)" class="w-full bg-white border rounded-lg p-1.5 text-xs">
         <textarea id="adm-hq-text" rows="3" placeholder="Apni poori .html file chunein ya HTML code yahan paste karein..." class="w-full bg-white border rounded-lg p-2 text-xs font-mono"></textarea>
         <button id="adm-hq-btn" type="button" onclick="admLoadHtmlQuiz()" class="w-full bg-orange-500 text-white py-2 rounded-lg text-xs font-bold shadow">⚡ HTML se Mock Test Load Karein</button>
@@ -85,7 +85,17 @@
     const ra = it.ans ?? it.answer ?? it.correct ?? it.correctIndex ?? it.correctOption ?? it.right ?? 0;
     const ans = typeof ra === 'number' ? Math.min(3, Math.max(0, ra)) : (typeof resolveAnsIndex === 'function' ? resolveAnsIndex(ra, opts) : 0);
     const section = String(it.sec || it.section || it.subject || it.topic || it.category || '').trim().slice(0, 25);
-    return (q && opts.every(Boolean)) ? { q_en: sanitizeMediaHtml(q), opts_en: opts.map(sanitizeMediaHtml), ans, ...(section ? { section } : {}) } : null;
+
+    // ✅ FIXED: Preserve exp, solution & alternative!
+    const exp = String(it.exp ?? it.solution ?? it.sol ?? it.explanation ?? it.detail ?? '').trim();
+    const alternative = String(it.alternative ?? it.alt ?? it.alt_point ?? it.altPoint ?? it.shortcut ?? it.trick ?? it.key_point ?? it.keyPoint ?? '').trim();
+
+    if (!q || !opts.every(Boolean)) return null;
+    const out = { q_en: sanitizeMediaHtml(q), opts_en: opts.map(sanitizeMediaHtml), ans };
+    if (section) out.section = section;
+    if (exp) { out.exp = exp; out.solution = exp; }
+    if (alternative) out.alternative = alternative;
+    return out;
   }
 
   function extractFromSandboxedIframe(htmlRaw) {
@@ -182,7 +192,9 @@
       renderAdmQPreview();
       document.getElementById('adm-hq-text').value = '';
       document.getElementById('adm-hq-file').value = '';
-      alert(`✅ HTML se ${loaded.length} Questions (Real SVG Shapes aur Sections ke saath) Load Ho Gaye!`);
+      const solCnt = loaded.filter(x => x.exp).length;
+      const altCnt = loaded.filter(x => x.alternative).length;
+      alert(`✅ HTML se ${loaded.length} Questions Load Ho Gaye!\n\n👨‍🏫 Solutions: ${solCnt}/${loaded.length}\n⚡ Alt Points: ${altCnt}/${loaded.length}\n\nAb 'Publish Quiz' dabao!`);
     } catch (e) {
       alert("❌ " + e.message);
     } finally {
@@ -190,11 +202,14 @@
     }
   };
 
-  ['quiz-body', 'adm-q-preview'].forEach(id => {
+  function observeBox(id) {
     const box = document.getElementById(id);
-    if (box) {
+    if (box && !box.dataset.sscMediaObs) {
+      box.dataset.sscMediaObs = '1';
       renderHtmlInElement(box);
       new MutationObserver(() => renderHtmlInElement(box)).observe(box, { childList: true, subtree: true });
     }
-  });
+  }
+  ['quiz-body', 'adm-q-preview', 'ef-res-body'].forEach(observeBox);
+  window.addEventListener('load', () => ['quiz-body', 'adm-q-preview', 'ef-res-body'].forEach(observeBox));
 })();
