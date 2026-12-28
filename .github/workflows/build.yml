@@ -69,8 +69,8 @@ jobs:
                   applicationId = "com.sscmindmap.app"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 8
-                  versionName = "8.0.0"
+                  versionCode = 9
+                  versionName = "9.0.0"
               }
               signingConfigs {
                   create("release") {
@@ -242,7 +242,7 @@ jobs:
                   webView.webViewClient = object : WebViewClient() {
                       override fun shouldOverrideUrlLoading(v: WebView?, req: WebResourceRequest?): Boolean {
                           val u = req?.url?.toString() ?: return false
-                          if (u.startsWith("https://suresh978464-max.github.io/") || u.startsWith("file://")) return false
+                          if (u.startsWith("https://sscmindmap.in/") || u.startsWith("https://www.sscmindmap.in/") || u.startsWith("https://suresh978464-max.github.io/") || u.startsWith("file://")) return false
                           try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } catch (_: Exception) {}
                           return true
                       }
@@ -263,7 +263,7 @@ jobs:
                           return true
                       }
                   }
-                  webView.loadUrl("https://suresh978464-max.github.io/SSC-Mind-Map/")
+                  webView.loadUrl("https://sscmindmap.in/")
                   onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
                       override fun handleOnBackPressed() {
                           webView.evaluateJavascript("(function(){ return window.handleAndroidBack ? window.handleAndroidBack() : false; })()") { res ->
