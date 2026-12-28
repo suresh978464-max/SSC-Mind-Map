@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2f4ee0"/>
+      <stop offset="100%" stop-color="#14236e"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="50%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#f59e0b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Emblem -->
+  <circle cx="96" cy="96" r="92" fill="url(#bg)"/>
+  <circle cx="96" cy="96" r="84" fill="none" stroke="url(#gold)" stroke-width="6"/>
+  <circle cx="96" cy="96" r="78" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+
+  <!-- Mind Map Brain Icon -->
+  <g fill="none" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M96 34 C81 34 71 42 68 53 C57 55 50 64 50 74 C50 82 54 89 61 93 C59 101 65 109 75 112 C81 114 87 113 92 110 C94 112 95 113 96 113 V34 Z" stroke="#38bdf8"/>
+    <path d="M96 34 C111 34 121 42 124 53 C135 55 142 64 142 74 C142 82 138 89 131 93 C133 101 127 109 117 112 C111 114 105 113 100 110 C98 112 97 113 96 113 V34 Z" stroke="#fb923c"/>
+    <path d="M70 72 H84 M75 88 H88" stroke="#7dd3fc" stroke-width="3.5"/>
+    <path d="M108 72 H122 M104 88 H117" stroke="#fdba74" stroke-width="3.5"/>
+  </g>
+  <circle cx="67" cy="72" r="4" fill="#38bdf8"/>
+  <circle cx="72" cy="88" r="4" fill="#38bdf8"/>
+  <circle cx="125" cy="72" r="4" fill="#fb923c"/>
+  <circle cx="120" cy="88" r="4" fill="#fb923c"/>
+  <circle cx="96" cy="54" r="4.5" fill="#fde047"/>
+
+  <!-- Brand Text -->
+  <text x="96" y="143" font-family="Arial,Helvetica,sans-serif" font-size="31" font-weight="900" text-anchor="middle" fill="#ffffff" letter-spacing="2">SSC</text>
+  <text x="96" y="162" font-family="Arial,Helvetica,sans-serif" font-size="14.5" font-weight="800" text-anchor="middle" fill="#fde047" letter-spacing="1.4">MIND MAP</text>
+</svg>
