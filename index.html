@@ -37,49 +37,19 @@
         "url": "https://suresh978464-max.github.io/SSC-Mind-Map/",
         "logo": "https://suresh978464-max.github.io/SSC-Mind-Map/favicon.svg",
         "description": "SSC MIND MAP is an Indian online coaching platform for SSC CGL, CHSL, GD, Delhi Police, MTS, and Railway exams, founded by Suresh Choudhary with Manasvi Choudhary as Chief Executive Officer (CEO).",
-        "founder": {
-          "@type": "Person",
-          "name": "Suresh Choudhary",
-          "jobTitle": "Founder"
-        },
+        "founder": { "@type": "Person", "name": "Suresh Choudhary", "jobTitle": "Founder" },
         "employee": [
-          {
-            "@type": "Person",
-            "name": "Suresh Choudhary",
-            "jobTitle": "Founder"
-          },
-          {
-            "@type": "Person",
-            "name": "Manasvi Choudhary",
-            "jobTitle": "Chief Executive Officer (CEO)"
-          }
+          { "@type": "Person", "name": "Suresh Choudhary", "jobTitle": "Founder" },
+          { "@type": "Person", "name": "Manasvi Choudhary", "jobTitle": "Chief Executive Officer (CEO)" }
         ],
         "email": "suresh978464@gmail.com",
-        "address": {
-          "@type": "PostalAddress",
-          "addressRegion": "Rajasthan",
-          "addressCountry": "IN"
-        }
+        "address": { "@type": "PostalAddress", "addressRegion": "Rajasthan", "addressCountry": "IN" }
       },
       {
         "@type": "FAQPage",
         "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "Who is the Founder of SSC MIND MAP?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Suresh Choudhary is the Founder of SSC MIND MAP."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Who is the CEO of SSC MIND MAP?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Manasvi Choudhary is the CEO (Chief Executive Officer) of SSC MIND MAP."
-            }
-          }
+          { "@type": "Question", "name": "Who is the Founder of SSC MIND MAP?", "acceptedAnswer": { "@type": "Answer", "text": "Suresh Choudhary is the Founder of SSC MIND MAP." } },
+          { "@type": "Question", "name": "Who is the CEO of SSC MIND MAP?", "acceptedAnswer": { "@type": "Answer", "text": "Manasvi Choudhary is the CEO (Chief Executive Officer) of SSC MIND MAP." } }
         ]
       }
     ]
@@ -100,6 +70,7 @@
     body.dark-ui{background:#0f172a;color:#f1f5f9}
     body.dark-ui .card-ui{background:#1e293b!important;border-color:#334155!important;color:#f1f5f9!important}
     html.ssc-authed #auth-gate{display:none!important}
+    .ssc-sol-rich svg,#quiz-body svg{max-width:100%;height:auto;display:block;margin:8px auto;background:#fff;border-radius:10px;padding:6px;border:1px solid #e2e8f0}
   </style>
   <script>if(localStorage.getItem('ssc_logged_in')==='1')document.documentElement.classList.add('ssc-authed');</script>
 </head>
@@ -256,7 +227,9 @@
         <button onclick="openTestsByTag('All')" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400" data-tab="tests"><i data-lucide="clipboard-list" class="w-5 h-5"></i><span class="text-[10px] font-medium">Tests</span></button>
         <button onclick="switchTab('profile')" class="nav-btn flex flex-col items-center gap-0.5 text-slate-400" data-tab="profile"><i data-lucide="user" class="w-5 h-5"></i><span class="text-[10px] font-medium">Profile</span></button>
       </nav>
-    </footer><!-- MODALS -->
+    </footer>
+
+    <!-- MODALS -->
     <div id="courseModal" class="hidden fixed inset-0 bg-white z-40 flex flex-col">
       <div class="rwa-header text-white px-4 py-3.5 flex items-center gap-3 shrink-0 shadow"><button onclick="goBack()" class="p-1 bg-white/15 rounded-full"><i data-lucide="arrow-left" class="w-5 h-5"></i></button><h3 class="font-bold text-base">Course</h3></div>
       <div id="cm-tabs" class="flex gap-2 px-4 py-2.5 bg-white border-b shrink-0"></div>
@@ -409,8 +382,15 @@
             <input id="adm-t-title" type="text" placeholder="Test Title" class="w-full border rounded-xl p-2 text-xs">
             <div class="grid grid-cols-3 gap-1.5"><select id="adm-t-tag" class="border rounded-xl p-2 text-xs"><option>Free Weekly Test</option><option>Paid Test Series</option><option>Daily Quiz</option></select><select id="adm-t-exam" class="border rounded-xl p-2 text-xs exam-select"></select><input id="adm-t-mins" type="number" value="60" class="border rounded-xl p-2 text-xs"></div>
             <select id="adm-t-batch" class="w-full border rounded-xl p-2 text-xs"><option value="FREE">Free for All</option></select>
-            <div class="bg-slate-50 p-2.5 rounded-xl border space-y-1.5"><input id="adm-q-en" type="text" placeholder="Question..." class="w-full border rounded-lg p-1.5 text-xs"><div class="grid grid-cols-2 gap-1.5"><input id="adm-q-o0" type="text" placeholder="Opt A" class="border rounded-lg p-1.5 text-xs"><input id="adm-q-o1" type="text" placeholder="Opt B" class="border rounded-lg p-1.5 text-xs"><input id="adm-q-o2" type="text" placeholder="Opt C" class="border rounded-lg p-1.5 text-xs"><input id="adm-q-o3" type="text" placeholder="Opt D" class="border rounded-lg p-1.5 text-xs"></div><select id="adm-q-ans" class="w-full border rounded-lg p-1.5 text-xs font-bold text-emerald-700"><option value="0">Right: A</option><option value="1">Right: B</option><option value="2">Right: C</option><option value="3">Right: D</option></select><button onclick="admAddOneQ()" class="w-full bg-slate-800 text-white py-1.5 rounded-lg text-xs font-bold">+ Add Question</button></div>
-            <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl space-y-2"><textarea id="adm-q-block" rows="4" placeholder="Paste 100+ questions block..." class="w-full border rounded-lg p-2 text-xs font-mono"></textarea><button onclick="admParseBlock()" class="w-full bg-emerald-600 text-white py-2 rounded-lg text-xs font-bold">Load Questions</button></div>
+            <div class="bg-slate-50 p-2.5 rounded-xl border space-y-1.5">
+              <input id="adm-q-en" type="text" placeholder="Question..." class="w-full border rounded-lg p-1.5 text-xs">
+              <div class="grid grid-cols-2 gap-1.5"><input id="adm-q-o0" type="text" placeholder="Opt A" class="border rounded-lg p-1.5 text-xs"><input id="adm-q-o1" type="text" placeholder="Opt B" class="border rounded-lg p-1.5 text-xs"><input id="adm-q-o2" type="text" placeholder="Opt C" class="border rounded-lg p-1.5 text-xs"><input id="adm-q-o3" type="text" placeholder="Opt D" class="border rounded-lg p-1.5 text-xs"></div>
+              <select id="adm-q-ans" class="w-full border rounded-lg p-1.5 text-xs font-bold text-emerald-700"><option value="0">Right: A</option><option value="1">Right: B</option><option value="2">Right: C</option><option value="3">Right: D</option></select>
+              <textarea id="adm-q-sol" rows="2" placeholder="👨‍🏫 Solution (Teacher jaise aasan bhasha mein hal likhein...)" class="w-full border border-sky-200 bg-sky-50/60 rounded-lg p-1.5 text-xs"></textarea>
+              <textarea id="adm-q-alt" rows="1" placeholder="⚡ Alternative Point / Short Trick / Extra Exam Fact..." class="w-full border border-amber-200 bg-amber-50/60 rounded-lg p-1.5 text-xs"></textarea>
+              <button onclick="admAddOneQ()" class="w-full bg-slate-800 text-white py-1.5 rounded-lg text-xs font-bold">+ Add Question</button>
+            </div>
+            <div class="bg-emerald-50 border border-emerald-200 p-3 rounded-xl space-y-2"><textarea id="adm-q-block" rows="4" placeholder="Paste full Mock HTML / JSON / 100+ questions block (with exp & alternative)..." class="w-full border rounded-lg p-2 text-xs font-mono"></textarea><button onclick="admParseBlock()" class="w-full bg-emerald-600 text-white py-2 rounded-lg text-xs font-bold">Load Questions</button></div>
             <div class="flex justify-between bg-slate-100 px-3 py-2 rounded-xl text-xs font-bold"><span>Ready: <span id="adm-q-count" class="text-[#2740a8]">0</span> Qs</span><button onclick="admClearQs()" class="text-red-600">Clear</button></div>
             <div id="adm-q-preview" class="space-y-2 max-h-52 overflow-y-auto"></div>
             <button id="adm-t-btn" onclick="admPublishTest()" class="w-full bg-[#2740a8] text-white py-2.5 rounded-xl text-xs font-bold">Publish Quiz</button>
@@ -451,6 +431,7 @@
   <script src="exam_fix.js?v=3"></script>
   <script src="first_attempt.js?v=1"></script>
   <script src="smooth_pro.js?v=1"></script>
-  <script src="dashboard_hd.js?v=2"></script><script src="solution_pro.js?v=2"></script>
+  <script src="dashboard_hd.js?v=2"></script>
+  <script src="solution_pro.js?v=3"></script>
 </body>
 </html>
