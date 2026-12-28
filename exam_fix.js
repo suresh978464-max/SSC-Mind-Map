@@ -1,9 +1,36 @@
 (function() {
+  const byId = id => document.getElementById(id);
   const esc = s => String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   const escJs = s => String(s || '').replace(/\\/g,'\\\\').replace(/'/g,"\\'");
   function fmtHMS(sec) { sec = Math.max(0, Math.floor(sec || 0)); return `${String(Math.floor(sec/3600)).padStart(2,'0')}:${String(Math.floor((sec%3600)/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; }
 
-  let efElapsed = 0, efLastFirstQ = '', efSavedDone = false, efRank = { rank: 1, total: 1, percentile: 100 }, efBoard = [];
+  function sanitizeRichHtml(raw) {
+    let s = String(raw || '').trim();
+    if (!s) return '';
+    if (!/<(?:br|b|strong|i|em|u|sup|sub|p|div|span|ul|ol|li|img|svg)\b/i.test(s)) {
+      return esc(s).replace(/\r?\n/g, '<br>');
+    }
+    s = s.replace(/<\s*(script|iframe|object|embed|style|link)[^>]*>[\s\S]*?<\/\s*\1\s*>/gi, '');
+    s = s.replace(/\son\w+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+    s = s.replace(/javascript\s*:/gi, '');
+    return s.replace(/\r?\n/g, '<br>');
+  }
+
+  function formatTeacherText(raw) {
+    const clean = sanitizeRichHtml(raw);
+    if (!clean) return '';
+    return clean
+      .replace(/(?:^|<br>)\s*((?:Step\s*\d+|स्टेप\s*\d+|Trick|Formula|Shortcut|Note|Important|Concept|Rule|उत्तर|हल|नियम|सूत्र|ट्रिक|शॉर्टकट|स्मार्ट\s*ट्रिक|टीचर\s*फॉर्मूला|उदाहरण|तुलना|ध्यान\s*दें)\s*[^:<]{0,25}:)/gi, '<br><b class="text-slate-900">$1</b>')
+      .replace(/^<br>/, '');
+  }
+
+  if (!byId('ef-sol-rich-css')) {
+    document.head.insertAdjacentHTML('beforeend', `<style id="ef-sol-rich-css">
+      .ef-rich svg { max-width: 100%; height: auto; display: block; margin: 8px auto; background: #fff; border-radius: 10px; padding: 6px; border: 1px solid #e2e8f0; }
+    </style>`);
+  }
+
+  let efElapsed = 0, efLastFirstQ = '', efSavedDone = false, efRank = { rank: 1, total: 1, percentile: 100 }, efBoard = [], efSolSec = 'All';
 
   setInterval(() => {
     const qm = $('quizModal');
@@ -23,7 +50,7 @@
 
   function getSecsLocal(qs) {
     const out = [];
-    (qs || []).forEach(q => { const s = q.section || 'General'; if (!out.includes(s)) out.push(s); });
+    (qs || []).forEach(q => { const s = (q.section || q.sec || 'General').trim(); if (!out.includes(s)) out.push(s); });
     return out;
   }
 
@@ -98,7 +125,7 @@
     const secs = getSecsLocal(qs);
     $('ef-sum-body').innerHTML = secs.map((s, si) => {
       let tot = 0, ans = 0, notAns = 0;
-      qs.forEach((q, i) => { if ((q.section || 'General') === s) { tot++; if (userAnswers && userAnswers[i] !== null && userAnswers[i] !== undefined) ans++; else notAns++; } });
+      qs.forEach((q, i) => { if ((q.section || q.sec || 'General').trim() === s) { tot++; if (userAnswers && userAnswers[i] !== null && userAnswers[i] !== undefined) ans++; else notAns++; } });
       return `<div class="bg-white rounded-2xl border border-slate-200 p-4 space-y-2 shadow-sm"><div><p class="text-[10px] font-bold text-slate-400">Section ${si+1}</p><h4 class="font-extrabold text-sm text-slate-900">${esc(s)}</h4></div><div class="space-y-1.5 text-xs text-slate-600 pt-1"><div class="flex justify-between"><span>❓ Number of Questions</span><b class="text-slate-900">${tot}</b></div><div class="flex justify-between"><span>✅ Answered Questions</span><b class="text-emerald-700">${ans}</b></div><div class="flex justify-between"><span>⚪ Unanswered</span><b class="text-slate-700">${notAns}</b></div></div></div>`;
     }).join('');
     $('efSubmitOverlay').style.display = 'flex';
@@ -116,7 +143,9 @@
   window.submitQuiz = function(auto = false) {
     if (auto) window.confirmFinalSubmit();
     else window.openSubmitSummary();
-  };async function syncResultAndTop10(tObj, ovScore, ovMax, ovC, ovW, ovS, ovAcc) {
+  };
+
+  async function syncResultAndTop10(tObj, ovScore, ovMax, ovC, ovW, ovS, ovAcc) {
     const qs = activeQuestions || [];
     const uid = (currentUser && currentUser.uid) ? currentUser.uid : 'guest';
     const testId = tObj ? tObj.id : null;
@@ -178,7 +207,7 @@
     qs.forEach((q, i) => {
       const u = userAnswers ? userAnswers[i] : null, ok = u !== null && u !== undefined && Number(u) === Number(q.ans);
       if (u === null || u === undefined) ovS++; else if (ok) ovC++; else ovW++;
-      if (secFilter !== 'Overall' && (q.section || 'General') !== secFilter) return;
+      if (secFilter !== 'Overall' && (q.section || q.sec || 'General').trim() !== secFilter) return;
       tot++; if (u === null || u === undefined) s++; else if (ok) c++; else w++;
     });
     const att = c + w, net = Math.round(((c * pos) - (w * neg)) * 100) / 100, maxM = Math.round((tot * pos) * 100) / 100, acc = att ? Math.round((c / att) * 100) : 0;
@@ -186,7 +215,7 @@
 
     const secRows = secs.map(sec => {
       let st = 0, sc = 0, sw = 0;
-      qs.forEach((q, i) => { if ((q.section || 'General') !== sec) return; st++; const u = userAnswers[i]; if (u !== null && u !== undefined) { if (Number(u) === Number(q.ans)) sc++; else sw++; } });
+      qs.forEach((q, i) => { if ((q.section || q.sec || 'General').trim() !== sec) return; st++; const u = userAnswers[i]; if (u !== null && u !== undefined) { if (Number(u) === Number(q.ans)) sc++; else sw++; } });
       const sAtt = sc + sw, sNet = Math.round(((sc * pos) - (sw * neg)) * 100) / 100, sMax = Math.round((st * pos) * 100) / 100;
       return `<tr class="border-t border-slate-200"><td class="py-2.5 px-2.5 font-bold text-slate-800 text-[11px] bg-slate-50/70">${esc(sec)}</td><td class="py-2.5 px-2 text-center text-xs"><b class="text-slate-900">${sNet}</b><span class="text-[10px] text-slate-400"> /${sMax}</span></td><td class="py-2.5 px-2 text-center text-xs ${sAtt>0?'border-l-2 border-[#3b5bdb]':''}"><b class="text-slate-900">${sAtt}</b><span class="text-[10px] text-slate-400"> /${st}</span></td></tr>`;
     }).join('');
@@ -219,22 +248,92 @@
         <div class="flex justify-between items-center"><h4 class="font-extrabold text-sm text-slate-900">🏆 Top 10 Leaderboard</h4><span class="text-[10px] font-bold bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full">Live Rank</span></div>
         <div id="ef-top10" class="space-y-2"><p class="text-xs text-slate-400 text-center py-2">Loading Top 10...</p></div>
       </div>`;
-    $('ef-res-foot').innerHTML = `<button type="button" onclick="efRenderSolutions('all')" class="w-full bg-[#3b5bdb] text-white py-3 rounded-xl text-sm font-extrabold shadow-md">View Solutions</button>`;
+    $('ef-res-foot').innerHTML = `<button type="button" onclick="efRenderSolutions('all','All')" class="w-full bg-[#3b5bdb] text-white py-3 rounded-xl text-sm font-extrabold shadow-md">View Solutions</button>`;
     $('efResultOverlay').style.display = 'flex';
     syncResultAndTop10(tObj, ovScore, ovMax, ovC, ovW, ovS, ovAcc);
   };
 
-  window.efRenderSolutions = function(filter = 'all') {
-    const qs = activeQuestions || [], tObj = findCurTest();
+  // ✅ FIXED SOLUTIONS VIEW: Real SVG Diagrams + All 4 Options + Teacher Solution + Alternative Point!
+  window.efRenderSolutions = function(filter = 'all', secFilter) {
+    if (secFilter !== undefined) efSolSec = secFilter;
+    const qs = activeQuestions || [], tObj = findCurTest(), secs = getSecsLocal(qs);
     const pos = Number((tObj && tObj.posMarks) ?? 2), neg = Number((tObj && tObj.negMarks) ?? 0.25);
+
+    let cCor = 0, cWrg = 0, cSkp = 0;
+    qs.forEach((q, i) => {
+      const u = userAnswers ? userAnswers[i] : null;
+      if (u === null || u === undefined) cSkp++;
+      else if (Number(u) === Number(q.ans)) cCor++;
+      else cWrg++;
+    });
+    if (efSolSec !== 'All' && !secs.includes(efSolSec)) efSolSec = 'All';
+
     $('ef-res-hdr').innerHTML = `<button type="button" onclick="efRenderResult('Overall')" class="p-1.5 bg-white/20 rounded-full text-white font-bold text-sm">←</button><h3 class="font-extrabold text-base">Solutions & Answer Key</h3>`;
-    $('ef-res-tabs').innerHTML = [['all','All'],['correct','✅ Correct'],['wrong','❌ Wrong'],['skipped','⚪ Skipped']].map(([k,l]) => `<button type="button" onclick="efRenderSolutions('${k}')" class="px-3.5 py-1.5 rounded-lg text-xs font-bold shrink-0 ${filter===k?'bg-[#3b5bdb] text-white':'bg-slate-100 text-slate-700'}">${l}</button>`).join('');
+    $('ef-res-tabs').innerHTML = [
+      ['all', `All (${qs.length})`],
+      ['correct', `✅ Correct (${cCor})`],
+      ['wrong', `❌ Wrong (${cWrg})`],
+      ['skipped', `⚪ Skipped (${cSkp})`]
+    ].map(([k, l]) => `<button type="button" onclick="efRenderSolutions('${k}','${escJs(efSolSec)}')" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold shrink-0 ${filter===k?'bg-[#3b5bdb] text-white shadow':'bg-slate-100 text-slate-700'}">${l}</button>`).join('');
+
+    let html = '';
+    if (secs.length > 1) {
+      html += `<div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">${['All', ...secs].map(s => `<button type="button" onclick="efRenderSolutions('${filter}','${escJs(s)}')" class="px-3 py-1 rounded-full text-[11px] font-bold shrink-0 border ${efSolSec===s?'bg-slate-900 text-white border-slate-900':'bg-white text-slate-600 border-slate-200'}">${esc(s)}</button>`).join('')}</div>`;
+    }
+
     const cards = qs.map((q, i) => {
-      const u = userAnswers ? userAnswers[i] : null, r = Number(q.ans), o = q.opts_en || [], ok = u !== null && u !== undefined && Number(u) === r;
-      if (filter === 'correct' && !ok) return ''; if (filter === 'wrong' && (u === null || u === undefined || ok)) return ''; if (filter === 'skipped' && u !== null && u !== undefined) return '';
-      return `<div class="bg-white p-3.5 rounded-2xl border text-xs space-y-1.5 shadow-sm ${u===null||u===undefined?'border-slate-200':(ok?'border-emerald-300 bg-emerald-50/40':'border-rose-300 bg-rose-50/40')}"><div class="flex justify-between items-center"><span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${esc(q.section||'General')}</span><span class="text-[10px] font-extrabold ${u===null||u===undefined?'text-slate-500':(ok?'text-emerald-700':'text-rose-600')}">${u===null||u===undefined?'Skipped (0)':(ok?`✅ +${pos}`:`❌ -${neg}`)}</span></div><p class="font-bold text-slate-900 leading-relaxed">Q${i+1}. ${esc(q.q_en)}</p>${q.q_hi && q.q_hi !== q.q_en ? `<p class="text-slate-700">${esc(q.q_hi)}</p>` : ''}${u!==null&&u!==undefined?`<p class="text-slate-700">Your Answer: <b class="${ok?'text-emerald-700':'text-rose-600'}">${String.fromCharCode(65+Number(u))}) ${esc(o[Number(u)])}</b></p>`:''}<p class="text-emerald-700 font-semibold">Right Answer: <b>${String.fromCharCode(65+r)}) ${esc(o[r])}</b></p></div>`;
+      const sec = (q.section || q.sec || 'General').trim();
+      if (efSolSec !== 'All' && sec !== efSolSec) return '';
+      const u = userAnswers ? userAnswers[i] : null, r = Number(q.ans ?? 0), o = q.opts_en || q.options || [];
+      const ok = u !== null && u !== undefined && Number(u) === r;
+      if (filter === 'correct' && !ok) return '';
+      if (filter === 'wrong' && (u === null || u === undefined || ok)) return '';
+      if (filter === 'skipped' && u !== null && u !== undefined) return '';
+
+      const qEnHtml = sanitizeRichHtml(q.q_en || q.q || '');
+      const qSvgHtml = (q.svg && !qEnHtml.includes('<svg')) ? `<div class="mt-2">${sanitizeRichHtml(q.svg)}</div>` : '';
+      const qHiHtml = (q.q_hi && q.q_hi.trim() && q.q_hi.trim() !== (q.q_en || '').trim())
+        ? `<div class="text-[13px] text-slate-700 mt-1.5 pt-1.5 border-t border-dashed border-slate-200">${sanitizeRichHtml(q.q_hi)}</div>` : '';
+
+      const optsHtml = o.map((optTxt, oi) => {
+        const isRight = oi === r, isUserWrong = (u !== null && u !== undefined && Number(u) === oi && !isRight);
+        const cls = isRight ? 'bg-emerald-50 border-emerald-500 text-emerald-950 font-bold'
+                  : (isUserWrong ? 'bg-rose-50 border-rose-400 text-rose-950 font-bold' : 'bg-slate-50 border-slate-200 text-slate-800');
+        const tag = isRight ? `<span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full shrink-0">✓ Right</span>`
+                  : (isUserWrong ? `<span class="text-[10px] font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full shrink-0">✗ Your Ans</span>` : '');
+        const content = (q.opts_svg && q.opts_svg[oi]) ? q.opts_svg[oi] : optTxt;
+        return `<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs ${cls}">
+          <div class="ef-rich leading-snug"><b class="mr-1">${String.fromCharCode(65+oi)})</b> ${sanitizeRichHtml(content)}</div>
+          ${tag}
+        </div>`;
+      }).join('');
+
+      const rightContent = (q.opts_svg && q.opts_svg[r]) ? q.opts_svg[r] : (o[r] || '');
+      const solTxt = String(q.exp || q.solution || q.sol || q.explanation || q.detail || '').trim();
+      const altTxt = String(q.alternative || q.alt || q.alt_point || q.altPoint || q.shortcut || q.trick || q.key_point || q.keyPoint || '').trim();
+      const isMR = /math|गणित|reason|रीजनिंग|numeric/i.test(sec);
+      const boxTitle = isMR ? '👨‍🏫 टीचर सॉल्यूशन (Step-by-Step + Trick)' : '📚 महत्वपूर्ण वैकल्पिक बिंदु (Extra Exam Points)';
+
+      return `<div class="bg-white p-4 rounded-2xl border text-xs space-y-2.5 shadow-sm ${u===null||u===undefined?'border-slate-200':(ok?'border-emerald-300':'border-rose-300')}">
+        <div class="flex justify-between items-center gap-2">
+          <span class="text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800">${esc(sec)}</span>
+          <span class="text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full ${u===null||u===undefined?'bg-slate-100 text-slate-600':(ok?'bg-emerald-50 text-emerald-700 border border-emerald-200':'bg-rose-50 text-rose-600 border border-rose-200')}">${u===null||u===undefined?'⚪ Skipped (0)':(ok?`✅ +${pos}`:`❌ -${neg}`)}</span>
+        </div>
+        <div class="ef-rich text-[14px] font-bold text-slate-900 leading-relaxed"><span class="text-[#2740a8] mr-1">Q${i+1}.</span>${qEnHtml}${qSvgHtml}${qHiHtml}</div>
+        <div class="space-y-1.5">${optsHtml}</div>
+        <div class="ef-rich text-emerald-700 bg-emerald-50/70 border border-emerald-200 rounded-xl px-3 py-2 font-extrabold">Right Answer: ${String.fromCharCode(65+r)}) ${sanitizeRichHtml(rightContent)}</div>
+        <div class="${isMR ? 'bg-amber-50/90 border-amber-200 border-l-amber-500' : 'bg-sky-50/90 border-sky-200 border-l-sky-600'} border border-l-4 rounded-xl p-3 space-y-1">
+          <p class="text-xs font-extrabold ${isMR ? 'text-amber-950' : 'text-sky-900'}">${boxTitle}</p>
+          <div class="ef-rich text-[12.5px] text-slate-800 leading-relaxed">${solTxt ? formatTeacherText(solTxt) : '<span class="text-slate-400 italic">Is prashn ka solution save nahi hua — Mock ko dobara Import/Publish karein.</span>'}</div>
+        </div>
+        ${altTxt ? `<div class="bg-amber-50/90 border border-amber-200 border-l-4 border-l-amber-500 rounded-xl p-3 space-y-1">
+          <p class="text-xs font-extrabold text-amber-950">⚡ Alternative Point / Short Trick</p>
+          <div class="ef-rich text-[12.5px] text-amber-950 leading-relaxed">${formatTeacherText(altTxt)}</div>
+        </div>` : ''}
+      </div>`;
     }).filter(Boolean).join('');
-    $('ef-res-body').innerHTML = cards || `<p class="text-xs text-slate-400 text-center py-10">Is filter mein koi question nahi hai.</p>`;
+
+    $('ef-res-body').innerHTML = html + (cards || `<p class="text-xs text-slate-400 text-center py-10">Is filter mein koi question nahi hai.</p>`);
     $('ef-res-foot').innerHTML = `<div class="grid grid-cols-2 gap-2"><button type="button" onclick="efRenderResult('Overall')" class="bg-slate-200 text-slate-800 py-2.5 rounded-xl text-xs font-bold">← Back to Result</button><button type="button" onclick="efCloseResultAll()" class="bg-[#3b5bdb] text-white py-2.5 rounded-xl text-xs font-bold">Close Test</button></div>`;
   };
 
