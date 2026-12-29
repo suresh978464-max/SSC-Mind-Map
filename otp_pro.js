@@ -1,5 +1,5 @@
 (function() {
-  const RESEND_OTP_URL = "YAHAN_APNA_DEPLOYED_WEB_APP_URL_PASTE_KAREIN";
+  const RESEND_OTP_URL = "https://script.google.com/macros/s/AKfycbz5wQBhXo9DHvW9OHDGefykudgWSfpEIqhVaAUR08Ci57h0oXt67SATLMogJiw50ZtI/exec";
 
   const byId = id => document.getElementById(id);
   const val = id => (byId(id) ? byId(id).value.trim() : "");
