@@ -5,9 +5,6 @@
   const val = id => (byId(id) ? byId(id).value.trim() : "");
 
   function callOtpApi(params, timeoutMs = 30000) {
-    if (!RESEND_OTP_URL || RESEND_OTP_URL.includes("YAHAN_APNA")) {
-      return Promise.reject(new Error("otp_pro.js mein apna deployed Apps Script URL paste karein!"));
-    }
     return new Promise((resolve, reject) => {
       const cb = "otpCb_" + Date.now() + "_" + Math.floor(Math.random() * 9999);
       const s = document.createElement("script");
@@ -34,9 +31,6 @@
     });
   }
 
-  // =========================================================================
-  // 1. SIGN-IN BOX MEIN "OTP LOGIN" + "PASSWORD LOGIN" TABS ADD KAREIN
-  // =========================================================================
   const siBox = byId("gate-signin-box");
   const siEmail = byId("gate-si-email");
   const siPass = byId("gate-si-pass");
@@ -81,7 +75,6 @@
     if (byId("ssc-otp-login-panel")) byId("ssc-otp-login-panel").classList.toggle("hidden", !isOtp);
   };
 
-  // Default: OTP Login tab open rakhein
   window.setLoginMode("otp");
 
   window.sendLoginOtp = async function() {
@@ -129,9 +122,6 @@
     }
   };
 
-  // =========================================================================
-  // 2. REGISTER (NEW STUDENT) PAR BHI RESEND INBOX OTP WAPAS CHALU KAREIN
-  // =========================================================================
   if (regOpenBtn) regOpenBtn.innerText = "Register (New Student OTP)";
   if (byId("gate-otp-btn")) byId("gate-otp-btn").innerText = "Get 6-Digit Email OTP";
   if (byId("gate-reg-email")) byId("gate-reg-email").placeholder = "Email Address (OTP Inbox mein aayega)";
