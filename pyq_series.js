@@ -127,20 +127,19 @@
     ].map(([k, l]) => `<button onclick="${k==='tab_pyq'?'openPyqFolderPage()':`openTestsByTag('${k}')`}" class="flex-1 py-2 rounded-xl text-[11px] font-bold ${(activeKey==='pyq'&&k==='tab_pyq')||(activeKey===k)?'bg-[#3b5bdb] text-white shadow':'bg-white card-ui border text-slate-600'}">${l}</button>`).join('');
   }
 
-  // 5. Wrap openTestsByTag to add Previous Year Folder inside Test Series + 3rd Tab
+  // 5. Fixed: Forward ALL arguments (tag, subMode, subFilter) so Subject-Wise opens properly!
   const _origOpenTests = window.openTestsByTag;
-  window.openTestsByTag = function(tag) {
+  window.openTestsByTag = function(tag, subMode = 'folders', subFilter = 'All') {
     if (tag === 'Previous Year' || tag === 'tab_pyq') {
       window.openPyqFolderPage();
       return;
     }
-    _origOpenTests(tag);
+    _origOpenTests.apply(this, arguments);
     if (tag === 'All' || tag === 'tab_free' || tag === 'tab_paid') {
       renderTestsNavBar(tag === 'tab_paid' ? 'tab_paid' : 'tab_free');
     }
-    // Also show a crisp Previous Year Folder card inside Test Series view!
     const cont = document.getElementById('tests-container');
-    if (cont && (tag === 'Paid Test Series' || tag === 'Free Test Series' || tag === 'All' || tag === 'tab_free' || tag === 'tab_paid')) {
+    if (subMode !== 'subject' && cont && (tag === 'Paid Test Series' || tag === 'Free Test Series' || tag === 'All' || tag === 'tab_free' || tag === 'tab_paid')) {
       const pyqCount = liveBatches.filter(b => b.isTestSeries && b.isPyq).length + liveTests.filter(t => t.tag === 'Previous Year').length;
       const pyqBanner = `
         <div onclick="openPyqFolderPage()" class="bg-gradient-to-r from-amber-50 to-orange-50 rounded-2xl border-2 border-amber-300 shadow-sm p-3.5 flex items-center justify-between gap-3 cursor-pointer">
