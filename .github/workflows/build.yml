@@ -69,8 +69,8 @@ jobs:
                   applicationId = "com.sscmindmap.app"
                   minSdk = 24
                   targetSdk = 34
-                  versionCode = 9
-                  versionName = "9.0.0"
+                  versionCode = 11
+                  versionName = "11.0.0"
               }
               signingConfigs {
                   create("release") {
@@ -105,7 +105,7 @@ jobs:
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-              <application android:allowBackup="true" android:icon="@drawable/ic_app_logo" android:roundIcon="@drawable/ic_app_logo" android:label="@string/app_name" android:supportsRtl="true" android:theme="@style/Theme.SSCMindMap">
+              <application android:allowBackup="true" android:largeHeap="true" android:hardwareAccelerated="true" android:icon="@drawable/ic_app_logo" android:roundIcon="@drawable/ic_app_logo" android:label="@string/app_name" android:supportsRtl="true" android:theme="@style/Theme.SSCMindMap">
                   <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="ssc_alerts" />
                   <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_notif" />
                   <service android:name=".MyFirebaseMessagingService" android:exported="false">
@@ -215,6 +215,16 @@ jobs:
                   val res: Array<Uri>? = if (result.resultCode == RESULT_OK && result.data?.data != null) arrayOf(result.data!!.data!!) else null
                   filePathCallback?.onReceiveValue(res); filePathCallback = null
               }
+
+              inner class WebAppBridge {
+                  @JavascriptInterface
+                  fun openExternal(url: String) {
+                      runOnUiThread {
+                          try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: Exception) {}
+                      }
+                  }
+              }
+
               @SuppressLint("SetJavaScriptEnabled")
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
@@ -235,40 +245,89 @@ jobs:
                   webView = findViewById(R.id.webView)
                   webView.overScrollMode = View.OVER_SCROLL_NEVER
                   val s = webView.settings
-                  s.javaScriptEnabled = true; s.domStorageEnabled = true; s.databaseEnabled = true
-                  s.allowFileAccess = true; s.allowContentAccess = true
-                  s.userAgentString = s.userAgentString + " SSCMindMapVer/8"
-                  s.cacheMode = WebSettings.LOAD_DEFAULT; s.setSupportZoom(false); s.builtInZoomControls = false; s.displayZoomControls = false
+                  s.javaScriptEnabled = true
+                  s.domStorageEnabled = true
+                  s.databaseEnabled = true
+                  s.allowFileAccess = true
+                  s.allowContentAccess = true
+                  s.mediaPlaybackRequiresUserGesture = false
+                  s.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+                  s.setSupportMultipleWindows(false)
+                  s.javaScriptCanOpenWindowsAutomatically = false
+                  s.userAgentString = s.userAgentString + " SSCMindMapVer/11"
+                  s.cacheMode = WebSettings.LOAD_DEFAULT
+                  s.setSupportZoom(false)
+                  s.builtInZoomControls = false
+                  s.displayZoomControls = false
+
+                  webView.addJavascriptInterface(WebAppBridge(), "AndroidBridge")
+
                   webView.webViewClient = object : WebViewClient() {
                       override fun shouldOverrideUrlLoading(v: WebView?, req: WebResourceRequest?): Boolean {
+                          if (req?.isForMainFrame == false) return false
                           val u = req?.url?.toString() ?: return false
-                          if (u.startsWith("https://sscmindmap.in/") || u.startsWith("https://www.sscmindmap.in/") || u.startsWith("https://suresh978464-max.github.io/") || u.startsWith("file://")) return false
-                          try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } catch (_: Exception) {}
-                          return true
+                          val low = u.lowercase()
+                          val isExternalOnly = low.startsWith("upi:") || low.startsWith("intent:") ||
+                              low.startsWith("tel:") || low.startsWith("mailto:") ||
+                              low.startsWith("whatsapp:") || low.contains("rzp.io") ||
+                              low.contains("razorpay.com") || low.contains("wa.me") ||
+                              low.contains("t.me") || low.endsWith(".apk")
+                          if (isExternalOnly) {
+                              try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) } catch (_: Exception) {}
+                              return true
+                          }
+                          return false
+                      }
+                      override fun onPageFinished(view: WebView?, url: String?) {
+                          super.onPageFinished(view, url)
+                          view?.evaluateJavascript(
+                              "(function(){if(!document.getElementById('apk-gpu-safe')){var st=document.createElement('style');st.id='apk-gpu-safe';st.textContent='.backdrop-blur{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.hd-card-icon{filter:none!important}';document.head.appendChild(st);}})()",
+                              null
+                          )
                       }
                       override fun onReceivedError(v: WebView?, req: WebResourceRequest?, err: WebResourceError?) {
                           if (req?.isForMainFrame == true && v?.url?.startsWith("http") == true) {
                               v.loadUrl("file:///android_asset/index.html")
                           }
                       }
+                      override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                          try { view?.reload() } catch (_: Exception) {}
+                          return true
+                      }
                   }
+
                   webView.webChromeClient = object : WebChromeClient() {
                       override fun onJsAlert(v: WebView?, u: String?, m: String?, r: JsResult?): Boolean {
-                          AlertDialog.Builder(this@MainActivity).setTitle("SSC MIND MAP").setMessage(m).setPositiveButton("OK") { _, _ -> r?.confirm() }.setOnCancelListener { r?.cancel() }.show()
+                          if (isFinishing || isDestroyed) { r?.cancel(); return true }
+                          try {
+                              AlertDialog.Builder(this@MainActivity).setTitle("SSC MIND MAP").setMessage(m).setPositiveButton("OK") { _, _ -> r?.confirm() }.setOnCancelListener { r?.cancel() }.show()
+                          } catch (_: Exception) { r?.cancel() }
+                          return true
+                      }
+                      override fun onJsConfirm(v: WebView?, u: String?, m: String?, r: JsResult?): Boolean {
+                          if (isFinishing || isDestroyed) { r?.cancel(); return true }
+                          try {
+                              AlertDialog.Builder(this@MainActivity).setTitle("SSC MIND MAP").setMessage(m).setPositiveButton("Haan") { _, _ -> r?.confirm() }.setNegativeButton("Nahi") { _, _ -> r?.cancel() }.setOnCancelListener { r?.cancel() }.show()
+                          } catch (_: Exception) { r?.cancel() }
                           return true
                       }
                       override fun onShowFileChooser(v: WebView?, cb: ValueCallback<Array<Uri>>?, p: FileChooserParams?): Boolean {
                           filePathCallback?.onReceiveValue(null); filePathCallback = cb
-                          fileChooserLauncher.launch(p?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply { type = "*/*" })
+                          try {
+                              fileChooserLauncher.launch(p?.createIntent() ?: Intent(Intent.ACTION_GET_CONTENT).apply { type = "*/*" })
+                          } catch (_: Exception) { filePathCallback = null }
                           return true
                       }
                   }
+
                   webView.loadUrl("https://sscmindmap.in/")
                   onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
                       override fun handleOnBackPressed() {
                           webView.evaluateJavascript("(function(){ return window.handleAndroidBack ? window.handleAndroidBack() : false; })()") { res ->
-                              if (res != "true") {
-                                  AlertDialog.Builder(this@MainActivity).setTitle("Exit SSC MIND MAP?").setMessage("Kya aap app band karna chahte hain?").setPositiveButton("Haan") { _, _ -> finish() }.setNegativeButton("Nahi", null).show()
+                              if (res != "true" && !isFinishing && !isDestroyed) {
+                                  try {
+                                      AlertDialog.Builder(this@MainActivity).setTitle("Exit SSC MIND MAP?").setMessage("Kya aap app band karna chahte hain?").setPositiveButton("Haan") { _, _ -> finish() }.setNegativeButton("Nahi", null).show()
+                                  } catch (_: Exception) { finish() }
                               }
                           }
                       }
