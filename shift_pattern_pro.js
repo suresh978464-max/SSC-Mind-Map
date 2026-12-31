@@ -25,15 +25,11 @@
     return s;
   }
 
-  // =========================================================================
-  // 1. IMPORTER HOOK: JSON / TEXT SE SHIFT PATTERN & REPEAT COUNT SAVE KARNA
-  // =========================================================================
   function extractShiftMeta(rawInput) {
     const raw = String(rawInput || '').trim();
     const list = [];
     if (!raw) return list;
 
-    // A) JSON format
     if (raw.includes('{') && (raw.includes('"q_en"') || raw.includes('"q"') || raw.includes('"question"'))) {
       let s = raw.replace(/```json/gi, '').replace(/```/g, '').replace(/\]\s*,?\s*\[/g, ',').trim();
       const first = s.indexOf('['), last = s.lastIndexOf(']');
@@ -77,7 +73,6 @@
       }
     }
 
-    // B) Plain text lines (Shift: ... / Pattern: ... / Repeat: ...)
     let cur = null;
     raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean).forEach(ln => {
       const cl = ln.replace(/^[\s✅✔☑✓👉⭐•\-\–—]+/, '').replace(/\*\*/g, '').trim();
@@ -97,64 +92,6 @@
     return list;
   }
 
-  const _origAdmParseSP = window.admParseBlock;
-  if (typeof _origAdmParseSP === 'function') {
-    window.admParseBlock = function() {
-      const el = byId('adm-q-block');
-      const rawBefore = el ? String(el.value || '') : '';
-      const prevLen = (typeof admTempQs !== 'undefined') ? admTempQs.length : 0;
-      const metaList = extractShiftMeta(rawBefore);
-
-      const res = _origAdmParseSP.apply(this, arguments);
-
-      if (typeof admTempQs !== 'undefined' && admTempQs.length > prevLen && metaList.length) {
-        const added = admTempQs.slice(prevLen);
-        added.forEach((q, i) => {
-          const qText = String(q.q_en || '').trim();
-          const m = metaList.find(x => x.qKey && qText && (x.qKey === qText || qText.includes(x.qKey.slice(0, 40)))) || metaList[i];
-          if (m) {
-            if (m.shiftPattern && !getShiftText(q)) q.shiftPattern = m.shiftPattern;
-            if (m.repeatRaw !== '' && m.repeatRaw !== undefined && !getRepeatText(q)) q.repeatCount = String(m.repeatRaw).trim();
-          }
-        });
-        if (window.renderAdmQPreview) window.renderAdmQPreview();
-      }
-      return res;
-    };
-  }
-
-  // Admin Preview mein Shift Pattern aur Repeat Count dikhana & edit karne ka option
-  function decorateAdminPreviewSP() {
-    const box = byId('adm-q-preview');
-    if (!box || typeof admTempQs === 'undefined') return;
-    [...box.children].forEach(card => {
-      if (card.tagName !== 'DIV' || card.querySelector('[data-sp-adm="1"]')) return;
-      const delBtn = card.querySelector('button[onclick*="admTempQs.splice"]');
-      const m = delBtn && (delBtn.getAttribute('onclick') || '').match(/admTempQs\.splice\((\d+)/);
-      if (!m) return;
-      const idx = parseInt(m[1]);
-      const q = admTempQs[idx];
-      if (!q) return;
-      card.insertAdjacentHTML('beforeend', `
-        <div data-sp-adm="1" class="grid grid-cols-2 gap-1 pt-1">
-          <input type="text" value="${esc(getShiftText(q))}" oninput="admTempQs[${idx}].shiftPattern=this.value" placeholder="🎯 Shift Pattern (e.g. CGL 14 Sep S-1)" class="px-2 py-1 rounded-lg border border-indigo-200 bg-indigo-50/60 text-[10px] text-indigo-950">
-          <input type="text" value="${esc(q.repeatCount ?? q.repeat ?? '')}" oninput="admTempQs[${idx}].repeatCount=this.value" placeholder="🔁 Repeat Shifts (e.g. 5)" class="px-2 py-1 rounded-lg border border-rose-200 bg-rose-50/60 text-[10px] text-rose-950">
-        </div>
-      `);
-    });
-  }
-
-  const _origPrevSP = window.renderAdmQPreview;
-  if (typeof _origPrevSP === 'function') {
-    window.renderAdmQPreview = function() {
-      _origPrevSP.apply(this, arguments);
-      decorateAdminPreviewSP();
-    };
-  }
-
-  // =========================================================================
-  // 2. SOLUTIONS SCREEN: SHIFT PATTERN & REPEAT COUNT BADGES DIKHANA
-  // =========================================================================
   function injectShiftBadgesInContainer(container) {
     if (!container || typeof activeQuestions === 'undefined' || !Array.isArray(activeQuestions)) return;
     const cards = [...container.children].filter(el => el.tagName === 'DIV' && el.querySelector('.ef-rich, .ssc-sol-rich'));
@@ -175,26 +112,90 @@
           ${shiftTxt ? `<span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-indigo-900 bg-white border border-indigo-200 px-2.5 py-0.5 rounded-lg shadow-sm">🎯 Pattern: ${esc(shiftTxt)}</span>` : ''}
           ${repTxt ? `<span class="inline-flex items-center gap-1 text-[11px] font-extrabold text-rose-700 bg-rose-100/80 border border-rose-200 px-2.5 py-0.5 rounded-lg">🔁 ${esc(repTxt)}</span>` : ''}
         </div>`;
-
-      // Insert cleanly right after header row (1st child)
       if (card.firstElementChild) card.firstElementChild.insertAdjacentHTML('afterend', stripHtml);
       else card.insertAdjacentHTML('afterbegin', stripHtml);
     });
   }
 
-  const _origEfSol = window.efRenderSolutions;
-  if (typeof _origEfSol === 'function') {
-    window.efRenderSolutions = function() {
-      _origEfSol.apply(this, arguments);
-      injectShiftBadgesInContainer(byId('ef-res-body'));
-    };
+  function decorateAdminPreviewSP() {
+    const box = byId('adm-q-preview');
+    if (!box || typeof admTempQs === 'undefined') return;
+    [...box.children].forEach(card => {
+      if (card.tagName !== 'DIV' || card.querySelector('[data-sp-adm="1"]')) return;
+      const delBtn = card.querySelector('button[onclick*="admTempQs.splice"]');
+      const m = delBtn && (delBtn.getAttribute('onclick') || '').match(/admTempQs\.splice\((\d+)/);
+      if (!m) return;
+      const idx = parseInt(m[1]);
+      const q = admTempQs[idx];
+      if (!q) return;
+      card.insertAdjacentHTML('beforeend', `
+        <div data-sp-adm="1" class="grid grid-cols-2 gap-1 pt-1">
+          <input type="text" value="${esc(getShiftText(q))}" oninput="admTempQs[${idx}].shiftPattern=this.value" placeholder="🎯 Shift Pattern (e.g. CGL 14 Sep S-1)" class="px-2 py-1 rounded-lg border border-indigo-200 bg-indigo-50/60 text-[10px] text-indigo-950">
+          <input type="text" value="${esc(q.repeatCount ?? q.repeat ?? '')}" oninput="admTempQs[${idx}].repeatCount=this.value" placeholder="🔁 Repeat Shifts (e.g. 5)" class="px-2 py-1 rounded-lg border border-rose-200 bg-rose-50/60 text-[10px] text-rose-950">
+        </div>
+      `);
+    });
   }
 
-  const _origRwaSol = window.openRwaSolutions;
-  if (typeof _origRwaSol === 'function') {
-    window.openRwaSolutions = function() {
-      _origRwaSol.apply(this, arguments);
-      injectShiftBadgesInContainer(byId('quiz-body'));
-    };
+  function wrapFn(name, wrapperFactory) {
+    const fn = window[name];
+    if (typeof fn === 'function' && !fn._spWrapped) {
+      const wrapped = wrapperFactory(fn);
+      wrapped._spWrapped = true;
+      window[name] = wrapped;
+    }
   }
+
+  function installAllShiftHooks() {
+    wrapFn('admParseBlock', orig => function() {
+      const el = byId('adm-q-block');
+      const rawBefore = el ? String(el.value || '') : '';
+      const prevLen = (typeof admTempQs !== 'undefined') ? admTempQs.length : 0;
+      const metaList = extractShiftMeta(rawBefore);
+      const res = orig.apply(this, arguments);
+      if (typeof admTempQs !== 'undefined' && admTempQs.length > prevLen && metaList.length) {
+        const added = admTempQs.slice(prevLen);
+        added.forEach((q, i) => {
+          const qText = String(q.q_en || '').trim();
+          const m = metaList.find(x => x.qKey && qText && (x.qKey === qText || qText.includes(x.qKey.slice(0, 40)))) || metaList[i];
+          if (m) {
+            if (m.shiftPattern && !getShiftText(q)) q.shiftPattern = m.shiftPattern;
+            if (m.repeatRaw !== '' && m.repeatRaw !== undefined && !getRepeatText(q)) q.repeatCount = String(m.repeatRaw).trim();
+          }
+        });
+        if (window.renderAdmQPreview) window.renderAdmQPreview();
+      }
+      return res;
+    });
+
+    wrapFn('renderAdmQPreview', orig => function() {
+      const r = orig.apply(this, arguments);
+      decorateAdminPreviewSP();
+      return r;
+    });
+
+    wrapFn('efRenderSolutions', orig => function() {
+      const r = orig.apply(this, arguments);
+      injectShiftBadgesInContainer(byId('ef-res-body'));
+      return r;
+    });
+
+    wrapFn('openRwaSolutions', orig => function() {
+      const r = orig.apply(this, arguments);
+      injectShiftBadgesInContainer(byId('quiz-body'));
+      return r;
+    });
+
+    wrapFn('sscOpenSolutionsPro', orig => function() {
+      const r = orig.apply(this, arguments);
+      injectShiftBadgesInContainer(byId('quiz-body'));
+      return r;
+    });
+  }
+
+  installAllShiftHooks();
+  window.addEventListener('load', () => {
+    installAllShiftHooks();
+    setTimeout(installAllShiftHooks, 1000);
+  });
 })();
