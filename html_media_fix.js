@@ -1,5 +1,5 @@
 (function() {
-  const MEDIA_TAG_RX = /<(?:img|svg|br|b|strong|i|u|sup|sub|table)\b/i;
+  const MEDIA_TAG_RX = /<(?:img|svg|br|b|strong|i|u|sup|sub|table)(?:\s[^>]*)?>/i;
 
   if (!document.getElementById('ssc-media-css')) {
     document.head.insertAdjacentHTML('beforeend', `<style id="ssc-media-css">#quiz-body svg,#adm-q-preview svg,#ef-res-body svg{max-width:100%;height:auto;display:inline-block;margin:6px 0;background:#fff;border-radius:8px;padding:4px}#quiz-body img,#adm-q-preview img,#ef-res-body img{max-width:100%;max-height:240px;border-radius:10px;margin:6px 0;object-fit:contain;background:#fff}</style>`);
@@ -25,12 +25,14 @@
     const nodes = [];
     let n;
     while ((n = walker.nextNode())) {
-      if (n.parentElement && n.parentElement.tagName !== 'TEXTAREA' && n.parentElement.tagName !== 'SCRIPT' && MEDIA_TAG_RX.test(n.nodeValue)) {
-        nodes.push(n);
-      }
+      const p = n.parentElement;
+      if (!p) continue;
+      if (p.closest('[data-ssc-media-done="1"], svg, textarea, script, style, pre, code')) continue;
+      if (MEDIA_TAG_RX.test(n.nodeValue)) nodes.push(n);
     }
     nodes.forEach(tn => {
       const span = document.createElement('span');
+      span.dataset.sscMediaDone = '1';
       span.innerHTML = sanitizeMediaHtml(tn.nodeValue);
       if (tn.parentNode) tn.parentNode.replaceChild(span, tn);
     });
@@ -86,15 +88,18 @@
     const ans = typeof ra === 'number' ? Math.min(3, Math.max(0, ra)) : (typeof resolveAnsIndex === 'function' ? resolveAnsIndex(ra, opts) : 0);
     const section = String(it.sec || it.section || it.subject || it.topic || it.category || '').trim().slice(0, 25);
 
-    // ✅ FIXED: Preserve exp, solution & alternative!
     const exp = String(it.exp ?? it.solution ?? it.sol ?? it.explanation ?? it.detail ?? '').trim();
     const alternative = String(it.alternative ?? it.alt ?? it.alt_point ?? it.altPoint ?? it.shortcut ?? it.trick ?? it.key_point ?? it.keyPoint ?? '').trim();
+    const shiftPattern = String(it.shiftPattern ?? it.shift_pattern ?? it.shift ?? it.pattern ?? it.exam_shift ?? it.examShift ?? it.asked_in ?? it.askedIn ?? it.pyq ?? it.source ?? '').trim();
+    const repeatCount = String(it.repeatCount ?? it.repeat_count ?? it.repeat ?? it.repeats ?? it.repeated ?? it.repeat_shifts ?? it.repeatShifts ?? it.shift_count ?? it.shiftCount ?? it.frequency ?? it.freq ?? '').trim();
 
     if (!q || !opts.every(Boolean)) return null;
     const out = { q_en: sanitizeMediaHtml(q), opts_en: opts.map(sanitizeMediaHtml), ans };
     if (section) out.section = section;
     if (exp) { out.exp = exp; out.solution = exp; }
     if (alternative) out.alternative = alternative;
+    if (shiftPattern) out.shiftPattern = shiftPattern;
+    if (repeatCount && repeatCount !== '0') out.repeatCount = repeatCount;
     return out;
   }
 
@@ -206,8 +211,16 @@
     const box = document.getElementById(id);
     if (box && !box.dataset.sscMediaObs) {
       box.dataset.sscMediaObs = '1';
+      let timer = null;
+      const obs = new MutationObserver(() => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          obs.disconnect();
+          try { renderHtmlInElement(box); } finally { obs.observe(box, { childList: true, subtree: true }); }
+        }, 0);
+      });
       renderHtmlInElement(box);
-      new MutationObserver(() => renderHtmlInElement(box)).observe(box, { childList: true, subtree: true });
+      obs.observe(box, { childList: true, subtree: true });
     }
   }
   ['quiz-body', 'adm-q-preview', 'ef-res-body'].forEach(observeBox);
