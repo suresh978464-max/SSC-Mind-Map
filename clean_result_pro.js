@@ -62,10 +62,22 @@
   }
   ensureCleanOverlay();
 
-  let rfpTest = null, rfpElapsed = 0, rfpPos = 2, rfpNeg = 0.25;
+  let rfpTest = null, rfpElapsed = 0, rfpLastFirstQ = '', rfpPos = 2, rfpNeg = 0.25;
   let rfpRank = { rank: 1, total: 1, percentile: 100 };
   let rfpMode = 'closed'; // 'closed' | 'result' | 'solutions'
   let rfpSolFilter = 'all', rfpSolSec = 'All';
+  const rfpBoardCache = {};
+
+  // Track real elapsed seconds during active quiz
+  setInterval(() => {
+    const qm = byId('quizModal');
+    if (qm && !qm.classList.contains('hidden') && (typeof quizSubmitted === 'undefined' || !quizSubmitted) &&
+        typeof activeQuestions !== 'undefined' && activeQuestions.length) {
+      const fq = (activeQuestions[0] && activeQuestions[0].q_en) || '';
+      if (fq !== rfpLastFirstQ) { rfpLastFirstQ = fq; rfpElapsed = 0; }
+      rfpElapsed++;
+    }
+  }, 1000);
 
   function uidOf() { return (typeof currentUser !== 'undefined' && currentUser && currentUser.uid) ? currentUser.uid : 'guest'; }
   function locKey(tid) { return `ssc_att_${tid}_${uidOf()}`; }
@@ -100,40 +112,17 @@
     if (byId('sscCleanResultOverlay')) byId('sscCleanResultOverlay').style.display = 'none';
     hideOldOverlays();
     try { if (typeof quizTimerInterval !== 'undefined') clearInterval(quizTimerInterval); } catch (_) {}
+    try {
+      if (typeof backStack !== 'undefined' && Array.isArray(backStack)) {
+        backStack = backStack.filter(x => {
+          const s = x && x.fn ? x.fn.toString() : '';
+          return !/quizModal|testTermsModal|testStartModal|rwaSubmitSummary/i.test(s);
+        });
+      }
+    } catch (_) {}
   };
 
-  async function loadLeaderboard(tObj, ovScore, ovMax, ovC, ovW, ovS, ovAcc, saveNow) {
-    const qs = (typeof activeQuestions !== 'undefined' && activeQuestions) ? activeQuestions : [];
-    const uid = uidOf();
-    const testId = tObj ? tObj.id : null;
-    const payload = {
-      testId: testId || 'custom',
-      testTitle: (tObj && tObj.title) || (byId('quiz-title') && byId('quiz-title').innerText) || 'Test',
-      userId: uid,
-      userName: (typeof userProfile !== 'undefined' && userProfile && userProfile.name) || (typeof currentUser !== 'undefined' && currentUser && currentUser.email ? currentUser.email.split('@')[0] : 'Student'),
-      score: ovScore, maxMarks: ovMax, correct: ovC, wrong: ovW, skipped: ovS,
-      total: qs.length, accuracy: ovAcc, timeSecs: rfpElapsed,
-      answers: (typeof userAnswers !== 'undefined' ? userAnswers : []).map(v => (v === null || v === undefined) ? null : Number(v)),
-      createdAt: Date.now()
-    };
-
-    if (saveNow && testId) {
-      setLocalAtt(testId, payload);
-      if (typeof currentUser !== 'undefined' && currentUser) {
-        try { await db.collection('test_attempts').doc(`${testId}_${currentUser.uid}`).set(payload); } catch (_) {}
-      }
-    }
-
-    let rows = [];
-    if (testId && typeof currentUser !== 'undefined' && currentUser) {
-      try {
-        const snap = await db.collection('test_attempts').where('testId', '==', testId).get();
-        rows = snap.docs.map(d => d.data());
-      } catch (_) {}
-    }
-    if (!rows.length) rows = [payload];
-    else if (!rows.some(r => r.userId === uid)) rows.push(payload);
-
+  function renderLeaderboardRows(rows, uid, ovScore, ovMax, ovC) {
     rows.sort((a, b) => (Number(b.score || 0) - Number(a.score || 0)) || (Number(a.timeSecs || 99999) - Number(b.timeSecs || 99999)));
     const total = rows.length;
     const myIdx = rows.findIndex(r => r.userId === uid);
@@ -160,6 +149,52 @@
         <div class="text-right shrink-0"><b class="text-xs text-[#2740a8]">${Number(r.score||0)}</b><p class="text-[9px] text-slate-400">/ ${Number(r.maxMarks||ovMax)}</p></div>
       </div>`;
     }).join('');
+  }
+
+  async function loadLeaderboard(tObj, ovScore, ovMax, ovC, ovW, ovS, ovAcc, saveNow) {
+    const qs = (typeof activeQuestions !== 'undefined' && activeQuestions) ? activeQuestions : [];
+    const uid = uidOf();
+    const testId = tObj ? tObj.id : null;
+    const payload = {
+      testId: testId || 'custom',
+      testTitle: (tObj && tObj.title) || (byId('quiz-title') && byId('quiz-title').innerText) || 'Test',
+      userId: uid,
+      userName: (typeof userProfile !== 'undefined' && userProfile && userProfile.name) || (typeof currentUser !== 'undefined' && currentUser && currentUser.email ? currentUser.email.split('@')[0] : 'Student'),
+      score: ovScore, maxMarks: ovMax, correct: ovC, wrong: ovW, skipped: ovS,
+      total: qs.length, accuracy: ovAcc, timeSecs: rfpElapsed,
+      answers: (typeof userAnswers !== 'undefined' ? userAnswers : []).map(v => (v === null || v === undefined) ? null : Number(v)),
+      createdAt: Date.now()
+    };
+
+    if (saveNow && testId) {
+      setLocalAtt(testId, payload);
+      delete rfpBoardCache[testId];
+      if (typeof currentUser !== 'undefined' && currentUser) {
+        try { await db.collection('test_attempts').doc(`${testId}_${currentUser.uid}`).set(payload); } catch (_) {}
+      }
+    }
+
+    // Use short in-memory cache when switching section tabs (0 extra Firestore reads!)
+    const cached = testId ? rfpBoardCache[testId] : null;
+    if (!saveNow && cached && (Date.now() - cached.at) < 120000) {
+      const rowsCopy = cached.rows.slice();
+      if (!rowsCopy.some(r => r.userId === uid)) rowsCopy.push(payload);
+      renderLeaderboardRows(rowsCopy, uid, ovScore, ovMax, ovC);
+      return;
+    }
+
+    let rows = [];
+    if (testId && typeof currentUser !== 'undefined' && currentUser) {
+      try {
+        const snap = await db.collection('test_attempts').where('testId', '==', testId).limit(50).get();
+        rows = snap.docs.map(d => d.data());
+        rfpBoardCache[testId] = { rows: rows.slice(), at: Date.now() };
+      } catch (_) {}
+    }
+    if (!rows.length) rows = [payload];
+    else if (!rows.some(r => r.userId === uid)) rows.push(payload);
+
+    renderLeaderboardRows(rows, uid, ovScore, ovMax, ovC);
   }
 
   window.rfpRenderResult = function(secFilter = 'Overall', saveNow = false) {
@@ -344,13 +379,12 @@
     rfpNeg = Number(t.negMarks ?? 0.25);
 
     let saved = getLocalAtt(testId);
-    if (typeof currentUser !== 'undefined' && currentUser && testId) {
+    if (!saved && typeof currentUser !== 'undefined' && currentUser && testId) {
       try {
         const doc = await db.collection('test_attempts').doc(`${testId}_${currentUser.uid}`).get();
         if (doc.exists) {
           const d = doc.data();
           if (d && Array.isArray(d.answers)) { setLocalAtt(testId, d); saved = d; }
-          else if (saved) saved = Object.assign({}, d, { answers: saved.answers });
           else saved = d;
         }
       } catch (_) {}
