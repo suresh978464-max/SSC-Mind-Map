@@ -50,15 +50,16 @@
   }
 
   async function buildFullCatalogPayload() {
-    if (!_rawDb) throw new Error('Database ready nahi hai!');
+    const fsDb = _rawDb || (firebase.apps && firebase.apps.length ? _origFs() : null);
+    if (!fsDb) throw new Error('Database ready nahi hai!');
     const cols = {};
     for (const col of PUBLIC_COLS) {
-      const snap = await _rawDb.collection(col).get({ source: 'server' }).catch(() => _rawDb.collection(col).get());
+      const snap = await fsDb.collection(col).get({ source: 'server' }).catch(() => fsDb.collection(col).get());
       cols[col] = snap.docs.map(d => ({ id: d.id, ...d.data() }));
     }
     let appCfg = {};
     try {
-      const cfgDoc = await _rawDb.collection('app_config').doc('main').get({ source: 'server' });
+      const cfgDoc = await fsDb.collection('app_config').doc('main').get({ source: 'server' });
       if (cfgDoc.exists) appCfg = cfgDoc.data() || {};
     } catch (_) {}
     return { updatedAt: Date.now(), cols, appConfig: appCfg };
