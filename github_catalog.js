@@ -9,6 +9,7 @@
 
   const _origFs = firebase.firestore;
   let _rawDb = null;
+  let _dbProxy = null;
   let catalogPromise = null;
 
   function makeSnap(items) {
@@ -30,7 +31,6 @@
 
   function fetchCatalogJson() {
     if (catalogPromise) return catalogPromise;
-    // 1-minute cache buster so updates appear quickly while staying 100% free on GitHub CDN
     const ver = Math.floor(Date.now() / 60000);
     const url = (location.protocol === 'file:' ? 'https://sscmindmap.in/' : '') + 'catalog.json?t=' + ver;
     catalogPromise = fetch(url, { cache: 'no-store' })
@@ -65,84 +65,93 @@
     return { updatedAt: Date.now(), cols, appConfig: appCfg };
   }
 
-  // Wrap firebase.firestore before app.js initializes db
+  // Wrap firebase.firestore safely (NO infinite recursion when addons override db.collection)
   const wrappedFs = function() {
     const realDb = _origFs.apply(this, arguments);
     _rawDb = realDb;
-    if (realDb.__sscGhWrapped) return realDb;
+    if (_dbProxy) return _dbProxy;
 
     try { realDb.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (_) {}
 
-    const dbProxy = new Proxy(realDb, {
-      get(target, prop) {
-        if (prop === '__sscGhWrapped') return true;
-        if (prop === 'collection') {
-          return function(colName) {
-            const realCol = target.collection(colName);
-            const isAdminCached = localStorage.getItem('ssc_is_adm') === '1';
+    const _realCollection = realDb.collection.bind(realDb);
+    let _customCollection = null;
 
-            // Serve app_config/main from catalog.json for students (0 Firestore reads)
-            if (colName === 'app_config' && !isAdminCached) {
-              return new Proxy(realCol, {
-                get(cTarget, cProp) {
-                  if (cProp === 'doc') {
-                    return function(docId) {
-                      const realDoc = cTarget.doc(docId);
-                      if (docId !== 'main') return realDoc;
-                      return new Proxy(realDoc, {
-                        get(dTarget, dProp) {
-                          if (dProp === 'onSnapshot') {
-                            return function(onNext, onErr) {
-                              if (typeof onNext !== 'function') return dTarget.onSnapshot.apply(dTarget, arguments);
-                              fetchCatalogJson().then(cat => {
-                                if (cat && cat.appConfig) onNext(makeDocSnap(cat.appConfig));
-                                else dTarget.get().then(onNext).catch(e => onErr && onErr(e));
-                              });
-                              return () => {};
-                            };
-                          }
-                          const dv = dTarget[dProp];
-                          return typeof dv === 'function' ? dv.bind(dTarget) : dv;
-                        }
-                      });
-                    };
+    function __sscGhCol(colName) {
+      const realCol = _realCollection(colName);
+      const isAdminCached = localStorage.getItem('ssc_is_adm') === '1';
+
+      if (colName === 'app_config' && !isAdminCached) {
+        return new Proxy(realCol, {
+          get(cTarget, cProp) {
+            if (cProp === 'doc') {
+              return function(docId) {
+                const realDoc = cTarget.doc(docId);
+                if (docId !== 'main') return realDoc;
+                return new Proxy(realDoc, {
+                  get(dTarget, dProp) {
+                    if (dProp === 'onSnapshot') {
+                      return function(onNext, onErr) {
+                        if (typeof onNext !== 'function') return dTarget.onSnapshot.apply(dTarget, arguments);
+                        fetchCatalogJson().then(cat => {
+                          if (cat && cat.appConfig) onNext(makeDocSnap(cat.appConfig));
+                          else dTarget.get().then(onNext).catch(e => onErr && onErr(e));
+                        });
+                        return () => {};
+                      };
+                    }
+                    const dv = dTarget[dProp];
+                    return typeof dv === 'function' ? dv.bind(dTarget) : dv;
                   }
-                  const cv = cTarget[cProp];
-                  return typeof cv === 'function' ? cv.bind(cTarget) : cv;
+                });
+              };
+            }
+            const cv = cTarget[cProp];
+            return typeof cv === 'function' ? cv.bind(cTarget) : cv;
+          }
+        });
+      }
+
+      if (!PUBLIC_COLS.includes(colName) || isAdminCached) return realCol;
+
+      return new Proxy(realCol, {
+        get(cTarget, cProp) {
+          if (cProp === 'onSnapshot') {
+            return function(onNext, onErr) {
+              if (typeof onNext !== 'function') return cTarget.onSnapshot.apply(cTarget, arguments);
+              fetchCatalogJson().then(cat => {
+                if (cat && cat.cols && Array.isArray(cat.cols[colName])) {
+                  try { onNext(makeSnap(cat.cols[colName])); } catch (_) {}
+                } else {
+                  cTarget.get().then(onNext).catch(e => { if (typeof onErr === 'function') onErr(e); });
                 }
               });
-            }
-
-            if (!PUBLIC_COLS.includes(colName) || isAdminCached) return realCol;
-
-            // Serve 7 public catalog collections from GitHub catalog.json (0 Firestore reads!)
-            return new Proxy(realCol, {
-              get(cTarget, cProp) {
-                if (cProp === 'onSnapshot') {
-                  return function(onNext, onErr) {
-                    if (typeof onNext !== 'function') return cTarget.onSnapshot.apply(cTarget, arguments);
-                    fetchCatalogJson().then(cat => {
-                      if (cat && cat.cols && Array.isArray(cat.cols[colName])) {
-                        try { onNext(makeSnap(cat.cols[colName])); } catch (_) {}
-                      } else {
-                        cTarget.get().then(onNext).catch(e => { if (typeof onErr === 'function') onErr(e); });
-                      }
-                    });
-                    return () => {};
-                  };
-                }
-                const cv = cTarget[cProp];
-                return typeof cv === 'function' ? cv.bind(cTarget) : cv;
-              }
-            });
-          };
+              return () => {};
+            };
+          }
+          const cv = cTarget[cProp];
+          return typeof cv === 'function' ? cv.bind(cTarget) : cv;
         }
+      });
+    }
+
+    _dbProxy = new Proxy(realDb, {
+      get(target, prop) {
+        if (prop === '__sscGhWrapped') return true;
+        if (prop === 'collection') return _customCollection || __sscGhCol;
         const v = target[prop];
         return typeof v === 'function' ? v.bind(target) : v;
+      },
+      set(target, prop, value) {
+        if (prop === 'collection') {
+          _customCollection = (!value || value === __sscGhCol || value.name === 'bound __sscGhCol') ? null : value;
+          return true;
+        }
+        target[prop] = value;
+        return true;
       }
     });
 
-    return dbProxy;
+    return _dbProxy;
   };
 
   Object.keys(_origFs).forEach(k => { wrappedFs[k] = _origFs[k]; });
